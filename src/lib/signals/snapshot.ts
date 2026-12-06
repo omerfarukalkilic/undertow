@@ -24,6 +24,9 @@ type Status = Signal['status'];
 const num = formatNum;
 const usd = formatUsd;
 
+// minutes and hours of a data span the summary prints as "last 5 hours" / "last 30 minutes" (none when not printed)
+const spanDetails = (ms: number | null): Record<string, number> => (ms === null ? {} : { spanMinutes: ms / 60_000, spanHours: ms / 3_600_000 });
+
 // severity for "bigger is worse" metrics, strictly greater than each threshold
 function above(v: number, medium: number, high: number, critical?: number): Severity {
   if (critical !== undefined && v > critical) return 'critical';
@@ -56,13 +59,15 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
     summary: st === 'not_checked' ? `${what}: not checked in quick mode` : `${what}: data unavailable`,
     evidence: [],
   });
-  const ok = (id: SnapshotSignalId, severity: Severity, value: number | boolean | null, summary: string, evidence: EvidenceId[]): Signal => ({
+  // details: every number the summary prints besides `value`, unrounded (cited through the derived evidence)
+  const ok = (id: SnapshotSignalId, severity: Severity, value: number | boolean | null, summary: string, evidence: EvidenceId[], details?: Record<string, number>): Signal => ({
     id,
     status: 'ok',
     severity,
     value,
     summary,
     evidence,
+    ...(details ? { details } : {}),
   });
 
   const top: PoolSnap | undefined = [...s.pools].sort((a, b) => b.reserveUsd - a.reserveUsd)[0];
@@ -92,7 +97,7 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
       const first = items.slice(0, 10);
       const share = first.reduce((sum, h) => sum + h.percentage, 0);
       const who = first.length === 10 ? 'Top 10 holders' : `Top ${first.length} holders`;
-      out.push(ok('top10_share', above(share, 50, 80, 95), share, `${who} own ${num(share)}% of supply`, [s.topHolders.evidenceId]));
+      out.push(ok('top10_share', above(share, 50, 80, 95), share, `${who} own ${num(share)}% of supply`, [s.topHolders.evidenceId], { holders: first.length }));
     }
   }
 
@@ -103,7 +108,7 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
     else if (s.pools.length === 0) out.push(ok('liquidity', 'high', 0, 'No trading pools found', s.poolsEvidenceId ? [s.poolsEvidenceId] : []));
     else {
       const sev = below(totalLiq, 100_000, 10_000);
-      out.push(ok('liquidity', sev, totalLiq, `Total liquidity is ${usd(totalLiq)} across ${plural(s.pools.length, 'pool')}`, poolEv));
+      out.push(ok('liquidity', sev, totalLiq, `Total liquidity is ${usd(totalLiq)} across ${plural(s.pools.length, 'pool')}`, poolEv, { pools: s.pools.length }));
     }
   }
 
@@ -114,7 +119,7 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
     if (g !== 'go' || !top || vol === null || top.reserveUsd <= 0) out.push(miss('vol_liq_ratio', g === 'go' ? 'unavailable' : g, 'Volume to liquidity'));
     else {
       const r = vol / top.reserveUsd;
-      out.push(ok('vol_liq_ratio', above(r, 5, 20), r, `24h volume is ${num(r)}x liquidity (${usd(vol)} vs ${usd(top.reserveUsd)})`, [top.evidenceId]));
+      out.push(ok('vol_liq_ratio', above(r, 5, 20), r, `24h volume is ${num(r)}x liquidity (${usd(vol)} vs ${usd(top.reserveUsd)})`, [top.evidenceId], { volumeUsd: vol, liquidityUsd: top.reserveUsd }));
     }
   }
 
@@ -127,6 +132,7 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
     let buyUsd: number | null = null;
     let ev: EvidenceId[] = [];
     let tail = '24h';
+    let span: number | null = null;
     if (av.poolDetails === 'ok' && pd && buy !== null && sell !== null) {
       sellUsd = sell;
       buyUsd = buy;
@@ -143,18 +149,19 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
         hi = Math.max(hi, t.t);
       }
       tail = `${formatWindow(hi - lo)} of trades`;
+      span = hi - lo;
       ev = [s.trades.evidenceId];
     }
     if (sellUsd === null || buyUsd === null || (sellUsd === 0 && buyUsd === 0)) {
       const st = av.poolDetails === 'skipped' && av.trades === 'skipped' ? 'not_checked' : 'unavailable';
       out.push(miss('buy_sell_imbalance', st, 'Buy/sell balance'));
     } else if (buyUsd === 0) {
-      out.push(ok('buy_sell_imbalance', 'high', sellUsd, `Only sells in ${tail === '24h' ? 'last 24h' : tail} (${usd(sellUsd)})`, ev));
+      out.push(ok('buy_sell_imbalance', 'high', sellUsd, `Only sells in ${tail === '24h' ? 'last 24h' : tail} (${usd(sellUsd)})`, ev, spanDetails(span)));
     } else {
       const r = sellUsd / buyUsd;
       const label = tail === '24h' ? '24h' : `(${tail})`;
       const text = tail === '24h' ? `24h sell volume is ${num(r)}x buy volume` : `Sell volume is ${num(r)}x buy volume ${label}`;
-      out.push(ok('buy_sell_imbalance', above(r, 2, 5), r, text, ev));
+      out.push(ok('buy_sell_imbalance', above(r, 2, 5), r, text, ev, { sellUsd, buyUsd, ...spanDetails(span) }));
     }
   }
 
@@ -187,7 +194,7 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
     if (g !== 'go' || !top || fdv === null || totalLiq <= 0) out.push(miss('fdv_liq_ratio', g === 'go' ? 'unavailable' : g, 'FDV to liquidity'));
     else {
       const r = fdv / totalLiq;
-      out.push(ok('fdv_liq_ratio', (r > 200 ? 'medium' : r > 50 ? 'low' : 'none') satisfies Severity, r, `FDV is ${num(r)}x liquidity (${usd(fdv)} vs ${usd(totalLiq)})`, [top.evidenceId, ...poolEv.filter((e) => e !== top.evidenceId)]));
+      out.push(ok('fdv_liq_ratio', (r > 200 ? 'medium' : r > 50 ? 'low' : 'none') satisfies Severity, r, `FDV is ${num(r)}x liquidity (${usd(fdv)} vs ${usd(totalLiq)})`, [top.evidenceId, ...poolEv.filter((e) => e !== top.evidenceId)], { fdvUsd: fdv, liquidityUsd: totalLiq }));
     }
   }
 
@@ -196,7 +203,7 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
     const g = status('info');
     const score = s.info?.gtScore ?? null;
     if (g !== 'go' || !s.info || score === null) out.push(miss('gt_score', g === 'go' ? 'unavailable' : g, 'GeckoTerminal score'));
-    else out.push(ok('gt_score', below(score, 50, 30), score, `GeckoTerminal score is ${num(score)} out of 100`, [s.info.evidenceId]));
+    else out.push(ok('gt_score', below(score, 50, 30), score, `GeckoTerminal score is ${num(score)} out of 100`, [s.info.evidenceId], { max: 100 }));
   }
 
   // --- holder_trend
@@ -211,7 +218,7 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
       const days = (b.t - a.t) / 86_400_000;
       const sev: Severity = decline >= 25 ? 'high' : decline >= 10 ? 'medium' : 'none';
       const verb = decline > 0 ? `fell ${num(decline)}%` : `changed by +${num(-decline)}%`;
-      out.push(ok('holder_trend', sev, decline, `Holder count ${verb} over ${plural(days, 'day')} (${num(a.count, 0)} to ${num(b.count, 0)})`, [s.holdersHistory.evidenceId]));
+      out.push(ok('holder_trend', sev, decline, `Holder count ${verb} over ${plural(days, 'day')} (${num(a.count, 0)} to ${num(b.count, 0)})`, [s.holdersHistory.evidenceId], { days, from: a.count, to: b.count }));
     }
   }
 

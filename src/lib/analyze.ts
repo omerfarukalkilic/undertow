@@ -71,20 +71,24 @@ type Prepared = { snapshot: TokenSnapshot; signals: Signal[]; events: TimelineEv
 
 const defaultCollect = (mint: string, store: EvidenceStore) => collectTokenData(mint, store);
 
-/** Record each ok numeric snapshot signal as derived evidence so the agent can cite computed values. */
-function addDerivedEvidence(signals: Signal[], store: EvidenceStore): Signal[] {
+/**
+ * Record each ok numeric signal (snapshot and event signals) as derived evidence so the agent can cite computed values:
+ * `value`, `inputs` and the named summary numbers (`details`; spread first so they cannot shadow value/inputs).
+ */
+export function addDerivedEvidence(signals: Signal[], store: EvidenceStore): Signal[] {
   return signals.map((s) => {
     if (s.status !== 'ok' || typeof s.value !== 'number') return s;
-    const id = store.add(`derived:${s.id}`, s.summary, { value: s.value, inputs: s.evidence });
+    if (s.id.startsWith('event_') && !s.details) return s; // an event count with no printed numbers has nothing to cite
+    const id = store.add(`derived:${s.id}`, s.summary, { ...s.details, value: s.value, inputs: s.evidence });
     return { ...s, evidence: [...s.evidence, id] };
   });
 }
 
-/** Record each code event's magnitude (what the agent sees and cites, e.g. % of liquidity) as derived evidence on the event. */
-function addEventEvidence(events: TimelineEvent[], store: EvidenceStore): TimelineEvent[] {
+/** Record each code event's magnitude (what the agent sees and cites, e.g. % of liquidity) and its named details as derived evidence on the event. */
+export function addEventEvidence(events: TimelineEvent[], store: EvidenceStore): TimelineEvent[] {
   return events.map((e) => {
     if (!Number.isFinite(e.magnitude)) return e;
-    const id = store.add(`derived:event:${e.kind}`, `${e.kind} magnitude ${e.magnitude}: ${e.summary}`, { value: e.magnitude, inputs: e.evidence });
+    const id = store.add(`derived:event:${e.kind}`, `${e.kind} magnitude ${e.magnitude}: ${e.summary}`, { ...e.details, value: e.magnitude, inputs: e.evidence });
     return { ...e, evidence: [...e.evidence, id] };
   });
 }
@@ -100,8 +104,9 @@ async function prepare(mint: string, store: EvidenceStore, collect: NonNullable<
   }
   const snap = addDerivedEvidence(snapshotSignals(snapshot, now), store);
   const detected = detectEvents(snapshot, now);
+  const eventSignals = addDerivedEvidence(detected.signals, store);
   const events = addEventEvidence(detected.events, store);
-  const signals = [...snap, ...detected.signals];
+  const signals = [...snap, ...eventSignals];
   return { snapshot, signals, events, level: computeLevel(signals) };
 }
 

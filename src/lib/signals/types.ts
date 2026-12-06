@@ -28,4 +28,6 @@ export interface Signal {
   value: number | boolean | null;
   summary: string;
   evidence: EvidenceId[];
+  // every number the summary prints, unrounded: becomes citable fields of the derived evidence
+  details?: Record<string, number>;
 }

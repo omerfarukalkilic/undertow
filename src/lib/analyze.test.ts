@@ -224,7 +224,8 @@ describe('analyzeToken', () => {
     const top10 = res.signals.find((s) => s.id === 'top10_share')!;
     const d = res.evidence.find((e) => e.source === 'derived:top10_share')!;
     expect(top10.evidence).toContain(d.id);
-    expect(d.value).toEqual({ value: top10.value, inputs: top10.evidence.filter((id) => id !== d.id) });
+    expect(d.value).toEqual({ holders: 10, value: top10.value, inputs: top10.evidence.filter((id) => id !== d.id) });
+    expect(top10.details).toEqual({ holders: 10 });
     expect(d.label).toBe(top10.summary);
     const ids = new Set(res.evidence.map((e) => e.id));
     for (const s of res.signals) for (const id of s.evidence) expect(ids.has(id)).toBe(true);
@@ -248,7 +249,9 @@ describe('analyzeToken', () => {
       const d = res.evidence.find((x) => x.id === id)!;
       expect(d.source).toBe(`derived:event:${e.kind}`);
       expect(d.label).toContain(String(e.magnitude));
-      expect(d.value).toEqual({ value: e.magnitude, inputs: e.evidence.slice(0, -1) });
+      const details = res.timeline.find((t) => t.evidence.at(-1) === id)?.details;
+      expect(Object.keys(details ?? {}).length).toBeGreaterThan(0);
+      expect(d.value).toEqual({ ...details, value: e.magnitude, inputs: e.evidence.slice(0, -1) });
     }
     expect(res.timeline.some((t) => t.evidence.includes(seen!.events[0].evidence.at(-1)!))).toBe(true);
     expect(res.report!.keyPoints).toHaveLength(3);
