@@ -1,5 +1,6 @@
 import type { AvailabilityKey, PoolSnap, TokenSnapshot } from '@/lib/collect';
 import type { EvidenceId } from '@/lib/evidence';
+import { formatNum, formatUsd, formatWindow, plural } from '@/lib/format';
 import type { Severity, Signal, SnapshotSignalId } from './types';
 
 /*
@@ -20,8 +21,8 @@ import type { Severity, Signal, SnapshotSignalId } from './types';
 
 type Status = Signal['status'];
 
-const num = (x: number, dp = 1) => String(Number(x.toFixed(dp)));
-const usd = (x: number) => `$${Math.round(x)}`;
+const num = formatNum;
+const usd = formatUsd;
 
 // severity for "bigger is worse" metrics, strictly greater than each threshold
 function above(v: number, medium: number, high: number, critical?: number): Severity {
@@ -102,7 +103,7 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
     else if (s.pools.length === 0) out.push(ok('liquidity', 'high', 0, 'No trading pools found', s.poolsEvidenceId ? [s.poolsEvidenceId] : []));
     else {
       const sev = below(totalLiq, 100_000, 10_000);
-      out.push(ok('liquidity', sev, totalLiq, `Total liquidity is ${usd(totalLiq)} across ${s.pools.length} pools`, poolEv));
+      out.push(ok('liquidity', sev, totalLiq, `Total liquidity is ${usd(totalLiq)} across ${plural(s.pools.length, 'pool')}`, poolEv));
     }
   }
 
@@ -141,7 +142,7 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
         lo = Math.min(lo, t.t);
         hi = Math.max(hi, t.t);
       }
-      tail = `last ${num((hi - lo) / 3_600_000)} hours of trades`;
+      tail = `${formatWindow(hi - lo)} of trades`;
       ev = [s.trades.evidenceId];
     }
     if (sellUsd === null || buyUsd === null || (sellUsd === 0 && buyUsd === 0)) {
@@ -164,7 +165,7 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
     if (g !== 'go' || !top || Number.isNaN(created)) out.push(miss('pool_age', g === 'go' ? 'unavailable' : g, 'Pool age'));
     else {
       const days = (now - created) / 86_400_000;
-      out.push(ok('pool_age', below(days, 7, 3), days, `Most liquid pool is ${num(days)} days old`, [top.evidenceId]));
+      out.push(ok('pool_age', below(days, 7, 3), days, `Most liquid pool is ${plural(days, 'day')} old`, [top.evidenceId]));
     }
   }
 
@@ -210,7 +211,7 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
       const days = (b.t - a.t) / 86_400_000;
       const sev: Severity = decline >= 25 ? 'high' : decline >= 10 ? 'medium' : 'none';
       const verb = decline > 0 ? `fell ${num(decline)}%` : `changed by +${num(-decline)}%`;
-      out.push(ok('holder_trend', sev, decline, `Holder count ${verb} over ${num(days)} days (${a.count} to ${b.count})`, [s.holdersHistory.evidenceId]));
+      out.push(ok('holder_trend', sev, decline, `Holder count ${verb} over ${plural(days, 'day')} (${num(a.count, 0)} to ${num(b.count, 0)})`, [s.holdersHistory.evidenceId]));
     }
   }
 

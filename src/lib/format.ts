@@ -17,6 +17,35 @@ export function formatUsd(v: number): string {
   return `${sign}$${abs >= 1 ? Math.round(abs) : Number(abs.toPrecision(2))}`;
 }
 
+/** Number rounded to `dp` decimals with en-US thousands separators: 1767861.4 -> "1,767,861.4". */
+export function formatNum(v: number, dp = 1): string {
+  if (!Number.isFinite(v)) return '—';
+  const r = Number(v.toFixed(dp)) + 0; // + 0 turns -0 into 0
+  return r.toLocaleString('en-US', { maximumFractionDigits: dp });
+}
+
+/** "1 pool", "2 pools": the noun agrees with the number as displayed (1.04 days shows as "1 day"). */
+export function plural(n: number, one: string, many = `${one}s`, dp = 1): string {
+  const shown = formatNum(n, dp);
+  return `${shown} ${shown === '1' ? one : many}`;
+}
+
+const MINUTE = 60_000;
+const HOUR = 3_600_000;
+
+/** Length of a time span: "under 1 minute", "28 minutes", "1 hour", "5.5 hours". */
+export function formatDuration(ms: number): string {
+  const v = Math.max(ms, 0);
+  if (v < MINUTE) return 'under 1 minute';
+  if (v < HOUR) return plural(v / MINUTE, 'minute', 'minutes', 0);
+  return plural(v / HOUR, 'hour');
+}
+
+/** Data window ending now: "last 5 hours", "last 30 minutes", or "a span under 1 minute". */
+export function formatWindow(ms: number): string {
+  return ms < MINUTE ? 'a span under 1 minute' : `last ${formatDuration(ms)}`;
+}
+
 /** Token amount with up to 4 significant decimals, grouped with commas (fixed en-US so server and client agree). */
 export function formatAmount(v: number): string {
   if (!Number.isFinite(v)) return '—';

@@ -62,6 +62,18 @@ describe('detectEvents', () => {
     expect(sig(r, 'event_pump_dump')).toMatchObject({ severity: 'high', value: 1 });
   });
 
+  it('event summaries use the shared USD formatter (M1)', () => {
+    const r = detectEvents(withTrades([trade(NOW - HOUR, 'sell', 120_000), trade(NOW - 2 * HOUR, 'buy', 500_000)]), NOW);
+    expect(r.events.find((e) => e.kind === 'large_sell')!.summary).toBe('Single sell of $120K by W1 = 12% of pool liquidity');
+  });
+
+  it('a zero-length trades window does not say "0 hours"', () => {
+    const r = detectEvents(withTrades([trade(NOW - HOUR, 'sell', 100), trade(NOW - HOUR, 'buy', 100)]), NOW);
+    const text = sig(r, 'event_large_sell').summary;
+    expect(text).not.toContain('0 hours');
+    expect(text).toContain('in the trades from a span under 1 minute');
+  });
+
   it('events sorted ascending and each has evidence', () => {
     const t0 = NOW - 5 * HOUR;
     const s = withTrades([trade(t0 + 3 * HOUR, 'sell', 150_000), trade(t0, 'sell', 30_000, 'W2'), trade(t0 + HOUR, 'sell', 120_000, 'W3')], {
@@ -141,7 +153,7 @@ describe('coverage summaries', () => {
     s.availability.ohlcv = 'ok';
     const x = sig(detectEvents(s, NOW), 'event_liquidity_drop');
     expect(x.severity).toBe('none');
-    expect(x.summary).toContain('hours with trade data (last 0.5 hours)');
+    expect(x.summary).toContain('hours with trade data (last 30 minutes)');
   });
 
   it('new_pool_drain: old pool says its first 72h are outside the window; young pool has no doubled words', () => {

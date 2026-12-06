@@ -151,6 +151,30 @@ describe('snapshotSignals', () => {
     expect(g.summary).toContain('(last 5 hours of trades)');
   });
 
+  it('summaries use the shared formatter and agree in number (M1)', () => {
+    const s = healthy();
+    s.pools = [pool({ reserveUsd: 1_767_861 })];
+    expect(sig(s, 'liquidity').summary).toBe('Total liquidity is $1.77M across 1 pool');
+    s.pools = [pool({ reserveUsd: 1_000_000 }), pool({ address: 'P2', reserveUsd: 767_861, evidenceId: 'E9' })];
+    expect(sig(s, 'liquidity').summary).toBe('Total liquidity is $1.77M across 2 pools');
+    s.pools = [pool({ reserveUsd: 100, fdvUsd: 1_234_567_890 })];
+    expect(sig(s, 'fdv_liq_ratio').summary).toBe('FDV is 12,345,678.9x liquidity ($1.23B vs $100)');
+    s.pools = [pool({ poolCreatedAt: new Date(NOW - 1 * DAY).toISOString() })];
+    expect(sig(s, 'pool_age').summary).toBe('Most liquid pool is 1 day old');
+  });
+
+  it('a zero-length trades window does not say "last 0 hours"', () => {
+    const s = healthy();
+    s.poolDetails = undefined;
+    s.availability.poolDetails = 'error';
+    s.availability.trades = 'ok';
+    const tr = (kind: string, t: number, volumeUsd: number) => ({ t, kind, volumeUsd }) as never;
+    s.trades = { items: [tr('sell', NOW, 600), tr('buy', NOW, 100)], evidenceId: 'E9' };
+    const g = sig(s, 'buy_sell_imbalance');
+    expect(g.summary).not.toContain('0 hours');
+    expect(g.summary).toContain('(a span under 1 minute of trades)');
+  });
+
   it('buy_sell_imbalance unavailable without poolDetails or trades', () => {
     const s = healthy();
     s.poolDetails = undefined;

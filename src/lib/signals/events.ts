@@ -1,5 +1,6 @@
 import type { PoolSnap, TokenSnapshot, TradeSnap } from '@/lib/collect';
 import type { EvidenceId } from '@/lib/evidence';
+import { formatDuration, formatNum, formatUsd, formatWindow, plural } from '@/lib/format';
 import { sourceStatus } from './snapshot';
 import type { Severity, Signal } from './types';
 
@@ -55,12 +56,13 @@ const LABEL: Record<EventKind, string> = {
 type Ev = { event: TimelineEvent; sev: Severity };
 type Result = { status: Signal['status']; events: Ev[]; covered: string; evidence: EvidenceId[]; noneText?: string };
 
-const num = (x: number, dp = 1) => String(Number(x.toFixed(dp)));
-const usd = (x: number) => `$${Math.round(x).toLocaleString('en-US')}`;
+const num = formatNum;
+const usd = formatUsd;
 const clip = (s: string) => (s.length <= 140 ? s : `${s.slice(0, 137)}...`);
 const short = (w: string) => (w.length > 10 ? `${w.slice(0, 4)}..${w.slice(-4)}` : w);
 const uniq = (ids: EvidenceId[]) => [...new Set(ids)];
-const hoursText = (ms: number) => `${num(Math.max(ms, 0) / HOUR)} hours`;
+// trades window as a noun phrase after "in the" / "last": never "0 hours"
+const tradeWindow = (ms: number) => (ms < 60_000 ? 'trades from a span under 1 minute' : `last ${formatDuration(ms)} of trades`);
 
 function mkEvent(kind: EventKind, t: number, magnitude: number, summary: string, evidence: EvidenceId[], sev: Severity): Ev {
   return { sev, event: { at: new Date(t).toISOString(), kind, magnitude, summary: clip(summary), evidence: uniq(evidence), origin: 'code' } };
@@ -80,7 +82,7 @@ export function detectEvents(s: TokenSnapshot, now: number = Date.now()): { even
   const tradeGate = sourceStatus(av, 'pools', 'trades');
   const trades: TradeSnap[] = (s.trades?.items ?? []).filter((t) => inWin(t.t)).sort((a, b) => a.t - b.t);
   const tradeOk = tradeGate === 'go' && !!s.trades && liq !== null;
-  const tradeCovered = trades.length ? `last ${hoursText(trades[trades.length - 1].t - trades[0].t)} of trades` : 'trades in the last 7 days (none found)';
+  const tradeCovered = trades.length ? tradeWindow(trades[trades.length - 1].t - trades[0].t) : 'trades in the last 7 days (none found)';
   const tradeEv = [...(s.trades ? [s.trades.evidenceId] : []), ...poolEv];
   const tradeStatus: Signal['status'] = tradeOk ? 'ok' : tradeGate === 'go' ? 'unavailable' : tradeGate;
   const sells = trades.filter((t) => t.kind === 'sell' && t.volumeUsd !== null && t.volumeUsd > 0);
@@ -113,7 +115,7 @@ export function detectEvents(s: TokenSnapshot, now: number = Date.now()): { even
           const total = group.reduce((a, t) => a + (t.volumeUsd ?? 0), 0);
           if (group.length >= 3 && (total / liq) * 100 >= 5) {
             const pct = (total / liq) * 100;
-            evs.push(mkEvent('repeated_sells', group[group.length - 1].t, pct, `${short(wallet)} made ${group.length} sells in ${num((group[group.length - 1].t - group[0].t) / 60_000, 0)} min totaling ${usd(total)} = ${num(pct)}% of liquidity`, tradeEv, 'high'));
+            evs.push(mkEvent('repeated_sells', group[group.length - 1].t, pct, `${short(wallet)} made ${group.length} sells in ${formatDuration(group[group.length - 1].t - group[0].t)} totaling ${usd(total)} = ${num(pct)}% of liquidity`, tradeEv, 'high'));
             i = j + 1;
           } else i++;
         }
@@ -127,7 +129,7 @@ export function detectEvents(s: TokenSnapshot, now: number = Date.now()): { even
     const gate = sourceStatus(av, 'holdersHistory');
     const pts = (s.holdersHistory?.items ?? []).filter((p) => inWin(p.t)).sort((a, b) => a.t - b.t);
     const ev = s.holdersHistory ? [s.holdersHistory.evidenceId] : [];
-    const covered = pts.length >= 2 ? `holder counts over ${hoursText(pts[pts.length - 1].t - pts[0].t)}` : '';
+    const covered = pts.length >= 2 ? `holder counts over ${formatDuration(pts[pts.length - 1].t - pts[0].t)}` : '';
     const status: Signal['status'] = gate === 'go' && pts.length < 2 ? 'unavailable' : gate === 'go' ? 'ok' : gate;
     const drops: Ev[] = [];
     const spikes: Ev[] = [];
@@ -140,7 +142,7 @@ export function detectEvents(s: TokenSnapshot, now: number = Date.now()): { even
         const abs = Math.abs(best.pct);
         const sev: Severity = abs >= 25 ? 'high' : 'medium';
         const word = run.dir === 'drop' ? 'fell' : 'rose';
-        const e = mkEvent(run.dir === 'drop' ? 'holder_drop' : 'holder_spike', best.t, abs, `Holder count ${word} ${num(abs)}% in 24h (${best.from} to ${best.to})`, ev, sev);
+        const e = mkEvent(run.dir === 'drop' ? 'holder_drop' : 'holder_spike', best.t, abs, `Holder count ${word} ${num(abs)}% in 24h (${num(best.from, 0)} to ${num(best.to, 0)})`, ev, sev);
         (run.dir === 'drop' ? drops : spikes).push(e);
         run = null;
       };
@@ -167,7 +169,7 @@ export function detectEvents(s: TokenSnapshot, now: number = Date.now()): { even
   const candleGate = sourceStatus(av, 'ohlcv');
   const candles = (s.ohlcvHour?.items ?? []).filter((c) => inWin(c.t)).sort((a, b) => a.t - b.t);
   const candleEv = s.ohlcvHour ? [s.ohlcvHour.evidenceId] : [];
-  const candleCovered = candles.length ? `hourly candles over ${hoursText(candles[candles.length - 1].t - candles[0].t + HOUR)}` : '';
+  const candleCovered = candles.length ? `hourly candles over ${formatDuration(candles[candles.length - 1].t - candles[0].t + HOUR)}` : '';
 
   // volume_spike
   {
@@ -219,7 +221,7 @@ export function detectEvents(s: TokenSnapshot, now: number = Date.now()): { even
         // skip p when a higher close inside the same swing exists (the true peak is reported instead)
         if (after.some((c) => c.t < dn.t && c.close > p.close)) continue;
         const rise = (p.close / lo.close - 1) * 100;
-        evs.push(mkEvent('pump_dump', p.t, drop, `Price rose ${num(rise, 0)}% to a peak, then fell ${num(drop, 0)}% from it within ${hoursText(dn.t - lo.t)}`, candleEv, 'high'));
+        evs.push(mkEvent('pump_dump', p.t, drop, `Price rose ${num(rise, 0)}% to a peak, then fell ${num(drop, 0)}% from it within ${formatDuration(dn.t - lo.t)}`, candleEv, 'high'));
         lastEnd = dn.t;
       }
     }
@@ -251,7 +253,7 @@ export function detectEvents(s: TokenSnapshot, now: number = Date.now()): { even
       // the detector needs a candle and a sell in the same hour: real coverage is the trade/candle overlap
       const lo = Math.max(trades[0].t, candles[0].t);
       const hi = Math.min(trades[trades.length - 1].t, candles[candles.length - 1].t + HOUR);
-      noneText = hi > lo ? `No suspected liquidity pulls in hours with trade data (last ${hoursText(hi - lo)})` : 'No suspected liquidity pulls: trades and hourly candles do not overlap in time';
+      noneText = hi > lo ? `No suspected liquidity pulls in hours with trade data (${formatWindow(hi - lo)})` : 'No suspected liquidity pulls: trades and hourly candles do not overlap in time';
     }
     res.liquidity_drop = { status, events: evs, covered: candleCovered || tradeCovered, evidence: uniq([...candleEv, ...tradeEv]), noneText };
   }
@@ -270,7 +272,7 @@ export function detectEvents(s: TokenSnapshot, now: number = Date.now()): { even
         const pct = liq !== null ? (total / liq) * 100 : null;
         const sev: Severity = pct !== null && pct >= 10 ? 'critical' : 'high';
         const tail = pct !== null ? ` = ${num(pct)}% of liquidity` : '';
-        evs.push(mkEvent('dev_sell', ds[ds.length - 1].t, total, `Developer wallet ${short(s.developer?.address ?? '')} sold ${usd(total)} in ${ds.length} trades${tail}`, pct !== null ? [...ev, ...poolEv] : ev, sev));
+        evs.push(mkEvent('dev_sell', ds[ds.length - 1].t, total, `Developer wallet ${short(s.developer?.address ?? '')} sold ${usd(total)} in ${plural(ds.length, 'trade')}${tail}`, pct !== null ? [...ev, ...poolEv] : ev, sev));
       }
     }
     res.dev_sell = { status, events: evs, covered: 'developer trades of the last 7 days', evidence: uniq([...ev, ...poolEv]) };
@@ -297,7 +299,7 @@ export function detectEvents(s: TokenSnapshot, now: number = Date.now()): { even
         .sort((a, b) => Date.parse(a.event.at) - Date.parse(b.event.at))[0];
       if (trig) {
         const age = Date.parse(trig.event.at) - created;
-        evs.push(mkEvent('new_pool_drain', Date.parse(trig.event.at), age / HOUR, `${trig.event.kind === 'pump_dump' ? 'Pump and dump' : 'Suspected liquidity pull'} ${num(age / HOUR)} hours after the pool was created`, [...trig.event.evidence, ...poolEv], 'critical'));
+        evs.push(mkEvent('new_pool_drain', Date.parse(trig.event.at), age / HOUR, `${trig.event.kind === 'pump_dump' ? 'Pump and dump' : 'Suspected liquidity pull'} ${formatDuration(age)} after the pool was created`, [...trig.event.evidence, ...poolEv], 'critical'));
       }
     }
     const outside = !Number.isNaN(created) && created + 72 * HOUR < from;
