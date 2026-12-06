@@ -131,5 +131,8 @@ Claims kept and rejected by model and run (key points / findings / events). Cost
 | Haiku 5.5 | before fixes | 2 / 2 / 0 | 10 | 0 / 1 / 0 | 12 | ~$0.01 |
 | Haiku 5.5 | after derived and path fixes | 3 / 3 / 1 | 8 | 3 / 2 / 0 | 8 | $0.010 |
 | Haiku 5.5 | after round 2 (address strip, partial) | 3 / 8 / 1 | 1 | 2 / 2 / 1 | 7 | $0.007 |
+| Haiku 5.5 (default) | with the feedback round (3957913) | 3 / 9 / 1 | 1 (10 before feedback) | 3 / 9 / 1 | 0 (5 before feedback) | $0.011 / $0.015 |
 
 Most of the remaining rejections are agent citation mistakes: a % figure without `unit: "pct"`, a USD figure marked as pct, clock times in the text, and a duration with no figure.
+
+The feedback round sends the rejected claims back to the agent once, with a reason and a fix hint for each. The agent then fixed nearly all of them. The cost is one extra API call, about $0.003 to $0.005.
