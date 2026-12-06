@@ -1,0 +1,9 @@
+# Extends gitleaks' default ruleset with a CoinGecko API key rule.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "coingecko-api-key"
+description = "CoinGecko API key"
+regex = '''\bCG-[A-Za-z0-9]{20,32}\b'''
+keywords = ["cg-"]
