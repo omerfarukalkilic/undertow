@@ -104,6 +104,8 @@ export function WalletScan({ initial }: { initial?: ScanResult }) {
 }
 
 function ScanList({ wallet, items, truncated }: ScanResult) {
+  const [selectedMint, setSelectedMint] = useState<string | null>(null);
+  const selected = items.find(item => item.mint === selectedMint) ?? items[0];
   return (
     <section aria-labelledby="scan-h" className="space-y-3">
       <div>
@@ -119,11 +121,16 @@ function ScanList({ wallet, items, truncated }: ScanResult) {
       {items.length === 0 ? (
         <Notice title="No tokens found">This wallet holds no SPL tokens with a balance.</Notice>
       ) : (
-        <ul className="border-t border-rule">
-          {items.map((it) => (
-            <ScanItem key={it.mint} it={it} />
-          ))}
-        </ul>
+        <div className="studio-grid holdings-grid">
+          <div className="wallet-holdings"><h3>Holdings</h3>
+            <div className="hold-head"><span>Token</span><span>Holding</span><span>Quick check</span></div>
+            {items.map(it => <button type="button" key={it.mint} aria-pressed={selected?.mint===it.mint} onClick={()=>setSelectedMint(it.mint)}>
+              <b>{it.name ?? it.symbol ?? shortAddress(it.mint)}</b><span>{formatAmount(it.uiAmount)}</span>
+              <span>{it.error?'Unavailable':it.noMarketData?'No market data':it.partial||!it.level?'Partial':it.level}</span>
+            </button>)}
+          </div>
+          {selected && <aside className="studio-paper"><span className="paper-kicker">◆　Selected holding</span><ScanItem it={selected}/></aside>}
+        </div>
       )}
     </section>
   );
@@ -136,7 +143,7 @@ function ScanItem({ it }: { it: QuickItem }) {
   const auth = it.authority ?? UNKNOWN_AUTH;
   const title = it.symbol ?? it.name ?? null;
   return (
-    <li className="grid gap-x-4 gap-y-2 border-b border-rule py-4 sm:grid-cols-[1fr_auto]">
+    <div className="holding-detail">
       <div className="min-w-0 space-y-1">
         <p className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-semibold break-words">{title ?? 'Unnamed token'}</span>
@@ -160,7 +167,7 @@ function ScanItem({ it }: { it: QuickItem }) {
           Full analysis<span className="sr-only"> of {title ?? it.mint}</span>
         </Link>
       </div>
-    </li>
+    </div>
   );
 }
 

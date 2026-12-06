@@ -1,37 +1,34 @@
+'use client';
+
+import { Suspense } from 'react';
+import { usePathname } from 'next/navigation';
+import { SearchBox } from './search-box';
 import Link from 'next/link';
 import { SessionStatus } from '@/components/wallet-connect';
 import { COINGECKO_API_URL } from '@/lib/site';
 
-const NAV = [
-  { href: '/', label: 'Search' },
-  { href: '/wallet', label: 'Wallet check' },
-  { href: '/pro', label: 'Pro' },
-] as const;
-
 export function SiteHeader() {
-  return (
-    <header className="border-b border-rule">
-      <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
-        <Link href="/" className="font-semibold tracking-tight">
-          Token Risk Agent
-        </Link>
-        <nav aria-label="Main" className="flex flex-wrap items-center gap-x-1 text-sm">
-          {NAV.map((n) => (
-            <Link key={n.href} href={n.href} className="inline-flex min-h-9 items-center rounded-md px-2 text-muted transition-colors hover:text-foreground pointer-coarse:min-h-11">
-              {n.label}
-            </Link>
-          ))}
-        </nav>
-        <SessionStatus />
-      </div>
-    </header>
-  );
+  return <Suspense fallback={<HeaderBar path="" />}><ActiveHeader /></Suspense>;
+}
+
+function ActiveHeader() {
+  const path = usePathname();
+  return <HeaderBar path={path} />;
+}
+
+function HeaderBar({ path }: { path: string }) {
+  return <header className="studio-header">
+    <Link href="/" className="studio-brand"><svg aria-hidden="true" viewBox="0 0 60 32"><path d="M1 28 23 3c8-7 14 16 23 10L59 3 39 27C30 34 22 10 13 20Z" fill="currentColor"/><path d="M17 15c9-7 15 10 23 5M21 11c8-5 15 10 23 5" fill="none" stroke="#172121"/></svg>Token Risk Agent</Link>
+    <nav aria-label="Main">{[['/', 'Explore'], ['/wallet', 'Wallet scan'], ['/pro', 'Pro']].map(([href,label]) =>
+      <Link key={href} href={href} aria-current={(href==='/' ? path==='/' || path==='/example' || path.startsWith('/token/') : path===href) ? 'page' : undefined}>{label}</Link>)}</nav>
+    <SearchBox key={path} compact /><SessionStatus />
+  </header>;
 }
 
 export function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-rule">
-      <div className="mx-auto flex max-w-3xl flex-wrap justify-between gap-x-6 gap-y-2 px-4 py-6 text-sm text-muted">
+      <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-x-6 gap-y-2 px-4 py-6 text-sm text-muted">
         <p>
           Data by{' '}
           <a href={COINGECKO_API_URL} className="text-accent underline underline-offset-2" target="_blank" rel="noopener noreferrer">

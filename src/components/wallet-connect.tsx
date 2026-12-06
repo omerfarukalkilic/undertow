@@ -1,7 +1,7 @@
 'use client';
 
 import { useConnect, useConnectedWallet, useIsWalletReady, useWallets } from '@solana/kit-plugin-wallet/react';
-import { useState, useSyncExternalStore } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import { Address } from '@/components/address';
 import { Button } from '@/components/button';
 import { useWalletContext } from '@/components/wallet-provider';
@@ -105,13 +105,24 @@ export function SignInPanel({ onSignedIn }: { onSignedIn?: () => void }) {
 export function SessionStatus() {
   const { session, info, signOut } = useWalletContext();
   const [error, setError] = useState<string | null>(null);
-  if (!session) return null;
+  const dialog = useRef<HTMLDialogElement>(null);
+  if (!session) return <div className="studio-wallet-action">
+    <button className="studio-connect" onClick={() => dialog.current?.showModal()}>Connect wallet</button>
+    <dialog ref={dialog} aria-label="Connect wallet" className="studio-wallet-dialog">
+      <form method="dialog"><button aria-label="Close wallet dialog">×</button></form>
+      <h2>Connect wallet</h2><SignInPanel onSignedIn={() => dialog.current?.close()} />
+    </dialog>
+  </div>;
   return (
-    <span className="flex items-center gap-2 text-sm text-muted">
-      <span>
-        Signed in <span className="font-mono">{shortAddress(session)}</span>
+    <span className="session-status">
+      <span className="session-addr">
+        <span className="sr-only">Signed in as </span><span className="font-mono">{shortAddress(session)}</span>
       </span>
-      {info?.plan === 'pro' && info.proUntil && <span className="text-accent">Pro until {utcLong(info.proUntil)}</span>}
+      {info?.plan === 'pro' && info.proUntil && (
+        <span className="pro-badge" title={`Pro until ${utcLong(info.proUntil)}`}>
+          Pro<span className="sr-only"> until {utcLong(info.proUntil)}</span>
+        </span>
+      )}
       <Button
         variant="quiet"
         className="px-1"

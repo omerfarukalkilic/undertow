@@ -26,7 +26,7 @@ const FAILURE_TEXT: Partial<Record<FailureKind, string>> = {
 };
 
 /** Search-first entry: a mint address opens the report; anything else lists every match, never auto-selected. */
-export function SearchBox({ initial }: { initial?: { q: string; results: SearchResult[] } }) {
+export function SearchBox({ initial, compact = false }: { compact?: boolean; initial?: { q: string; results: SearchResult[] } }) {
   const router = useRouter();
   const inputId = useId();
   const [q, setQ] = useState(initial?.q ?? '');
@@ -49,9 +49,9 @@ export function SearchBox({ initial }: { initial?: { q: string; results: SearchR
   };
 
   return (
-    <div className="space-y-6">
+    <div className={compact ? "studio-search" : "space-y-6"} onKeyDown={e => { if (compact && e.key === "Escape") setState({ kind: "idle" }); }}>
       <form onSubmit={onSubmit} role="search" className="space-y-2">
-        <label htmlFor={inputId} className="block text-lg font-semibold">
+        <label htmlFor={inputId} className={compact ? "sr-only" : "block text-lg font-semibold"}>
           Token name or mint address
         </label>
         <div className="flex flex-col gap-2 sm:flex-row">
@@ -62,17 +62,18 @@ export function SearchBox({ initial }: { initial?: { q: string; results: SearchR
             maxLength={64}
             autoComplete="off"
             spellCheck={false}
-            placeholder="BONK or DezXAZ8z7Pnrn…"
+            placeholder={compact ? "Search token or mint" : "BONK or DezXAZ8z7Pnrn…"}
             className="min-h-12 w-full min-w-0 rounded-md border border-border bg-background px-4 text-base placeholder:text-muted"
           />
           <Button type="submit" variant="primary" className="min-h-12 px-6" disabled={state.kind === 'loading'}>
             {state.kind === 'loading' ? 'Searching…' : 'Search'}
           </Button>
         </div>
-        <p className="text-sm text-muted">Searching is free. Opening a report uses one of your daily analyses unless it was run in the last 15 minutes.</p>
+        {!compact && <p className="text-sm text-muted">Search and cached reports are free. A new full analysis uses one daily credit.</p>}
       </form>
 
-      <div aria-live="polite">
+      <div aria-live="polite" className={compact && state.kind !== "idle" ? "search-popover" : undefined}>
+        {compact && state.kind !== "idle" && <button className="float-right px-2" type="button" aria-label="Close results" onClick={() => setState({ kind: "idle" })}>×</button>}
         {state.kind === 'loading' && <p className="text-muted">Searching Solana pools for “{state.q}”…</p>}
         {state.kind === 'failed' && (
           <Notice tone="error" title="Search did not run">

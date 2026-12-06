@@ -1,70 +1,76 @@
-import { EvidenceTags } from '@/components/evidence-tag';
-import { SEVERITY_BAR } from '@/components/level-badge';
-import { notInline, ProseWithEvidence } from '@/components/report/prose';
-import { utcShort } from '@/lib/format';
+'use client';
+
+import { useRef, useState } from 'react';
+import { ProseWithEvidence } from '@/components/report/prose';
+import { VolumeLandscape } from './volume-landscape';
+import { SaleActivity } from './sale-activity';
+import type { Evidence } from '@/lib/evidence';
+import { inlineEvidenceIds } from '@/lib/evidence-refs';
+import { evidenceJson, formatNum, formatUsd, utcLong, utcShort } from '@/lib/format';
 import { EVENT_LABEL, SEVERITY_LABEL } from '@/lib/labels';
 import type { TimelineEvent } from '@/lib/signals/events';
 import type { Signal } from '@/lib/signals/types';
 
-/**
- * "What happened": vertical event log. Left gutter = UTC time (mono), then a severity bar, then the summary.
- * Rule-detected events take the severity of their event signal; agent events are marked and left unrated
- * (the agent cannot set severity or the risk level).
- */
-export function Timeline({ events, signals, evidenceIds }: { events: TimelineEvent[]; signals: Signal[]; evidenceIds: ReadonlySet<string> }) {
-  const unavailable = signals.filter((s) => s.id.startsWith('event_') && s.status !== 'ok').length;
-  if (!events.length) {
-    return (
-      <p className="text-muted">
-        No events were detected in the last 7 days of data we checked.
-        {unavailable > 0 && ` ${unavailable} event check${unavailable === 1 ? ' was' : 's were'} not possible; see Signals below.`}
-      </p>
-    );
+const ranks = { none: 0, low: 1, medium: 2, high: 3, critical: 4 };
+const titles = { ...EVENT_LABEL, large_sell: 'Large sell', volume_spike: 'Volume spike', holder_drop: 'Holder drop', holder_spike: 'Holder spike' };
+
+function RecordDetail({ source, at }: { source: Evidence; at: string }) {
+  const value = source.value;
+  const items = value && typeof value === 'object' && 'items' in value && Array.isArray(value.items) ? value.items : [];
+  const matches = items.filter(item => item?.t === Date.parse(at));
+  const raw = evidenceJson(matches.length ? matches : value);
+  return <section className="record-detail"><h3>{source.id} / {source.label}</h3>
+    <dl><div><dt>Source</dt><dd>{source.source}</dd></div><div><dt>Collected</dt><dd>{utcLong(source.fetchedAt)}</dd></div></dl>
+    <details><summary>{matches.length ? 'View records at event time' : 'View source record'}</summary><pre>{raw.text}</pre>
+      {raw.truncated && <small>Showing the first {raw.text.length} characters.</small>}</details></section>;
+}
+
+export function Timeline({ events, signals, evidence, generatedAt, archived }: {
+  archived: boolean; generatedAt: string; events: TimelineEvent[]; signals: Signal[]; evidence: Evidence[];
+}) {
+  const [selected, select] = useState<number | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const severity = (e: TimelineEvent) => signals.find(s => s.id === 'event_' + e.kind && s.status === 'ok')?.severity ?? 'none';
+  const rank = (e: TimelineEvent) => e.origin === 'agent' ? -1 : ranks[severity(e)];
+  const featured = events.reduce((best, e, i) => rank(e) >= rank(events[best]) ? i : best, 0);
+  const index = selected !== null && selected < events.length ? selected : featured;
+  const event = events[index];
+  const spike = events.findIndex(e=>e.kind==='volume_spike');
+  const chart = <VolumeLandscape evidence={evidence} generatedAt={generatedAt} archived={archived} onPeak={spike>=0?()=>select(spike):undefined}/>;
+  if (!event) {
+    const missing = signals.filter(s => s.id.startsWith('event_') && s.status !== 'ok').length;
+    return <div className="studio-grid"><div>{chart}</div><aside className="studio-paper"><h3>No detected events</h3>
+      <p>No events were detected in the seven days of data checked.</p>{missing>0 && <p>{missing} event checks could not run. See Signals below.</p>}</aside></div>;
   }
-  const sevOf = (e: TimelineEvent) => {
-    if (e.origin === 'agent') return 'unrated' as const;
-    return signals.find((s) => s.id === `event_${e.kind}`)?.severity ?? 'none';
-  };
-  return (
-    <div>
-      <p className="mb-2 font-mono text-xs text-muted" aria-hidden="true">
-        Time, UTC
-      </p>
-      <ol className="space-y-1">
-        {events.map((e, i) => {
-          const sev = sevOf(e);
-          return (
-            <li key={`${e.at}-${e.kind}-${i}`} className="grid grid-cols-[6.5rem_0.25rem_1fr] gap-x-3 py-1.5 sm:grid-cols-[7.5rem_0.25rem_1fr]">
-              <time dateTime={e.at} className="pt-0.5 font-mono text-sm text-muted tabular-nums">
-                <span className="sr-only">UTC </span>
-                {utcShort(e.at)}
-              </time>
-              <span aria-hidden="true" className={`rounded-sm ${SEVERITY_BAR[sev]}`} />
-              <div className="min-w-0">
-                <p className="break-words">
-                  {e.origin === 'agent' ? (
-                    <>
-                      <ProseWithEvidence text={e.summary} evidenceIds={evidenceIds} /> <EvidenceTags ids={notInline(e.evidence, e.summary)} />
-                    </>
-                  ) : (
-                    <>
-                      {e.summary} <EvidenceTags ids={e.evidence} />
-                    </>
-                  )}
-                </p>
-                <p className="mt-0.5 text-xs text-muted">
-                  {EVENT_LABEL[e.kind]} ·{' '}
-                  {e.origin === 'agent' ? (
-                    <span className="rounded-sm border border-border px-1 text-foreground">Found by agent, not rated</span>
-                  ) : (
-                    <>Detected by rule, severity {SEVERITY_LABEL[sev as keyof typeof SEVERITY_LABEL].toLowerCase()}</>
-                  )}
-                </p>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
+  const ids = new Set([...event.evidence, ...inlineEvidenceIds(event.summary)]);
+  const sources = evidence.filter(e => ids.has(e.id));
+  const trades = sources.find(e => e.source === 'coingecko:pool_trades' && e.label.startsWith('Trades of top pool '));
+  const isVolume = event.kind==='volume_spike' && event.origin==='code';
+  const saleUsd = event.details?.usd ?? (archived && event.kind==='large_sell' ? event.magnitude : undefined);
+  const metric = isVolume ? formatNum(event.magnitude)+'×' : saleUsd!==undefined ? formatUsd(saleUsd) : null;
+  const inspector = <>
+    <span className="paper-kicker">◆　Selected event</span>
+    <div key={index} className="incident-caption" aria-live="polite"><h3>{titles[event.kind]}</h3>
+      <time dateTime={event.at}>{utcLong(event.at)}</time>
+      {metric && <div className="event-metric"><strong>{metric}</strong><span>{isVolume?'the 7-day hourly median':'in recorded sales'}</span></div>}
+      {isVolume && event.details?.hourlyUsd !== undefined && event.details?.medianUsd !== undefined ?
+        <dl><div><dt>Hourly volume</dt><dd>{formatUsd(event.details.hourlyUsd)}</dd></div><div><dt>Median hour</dt><dd>{formatUsd(event.details.medianUsd)}</dd></div></dl> :
+        <p><ProseWithEvidence text={event.summary} evidenceIds={new Set(evidence.map(e=>e.id))}/></p>}
     </div>
-  );
+  </>;
+  return <div className="studio-grid"><div className="studio-left">{chart}
+    <section className="event-list"><h2>Event timeline</h2><ol>{events.map((e,i)=><li key={i}><button type="button" aria-pressed={index===i} onClick={()=>select(i)}>
+      <i/><time dateTime={e.at}>{utcShort(e.at)}</time><b>{titles[e.kind]}</b><small>{e.evidence[0]}</small></button></li>)}</ol></section>
+    </div>
+    <aside className="studio-paper">{inspector}
+      {sources.length>0 && <button type="button" className="paper-action" onClick={()=>dialog.current?.showModal()}>Inspect evidence ↗</button>}
+      <small className="paper-origin">{event.origin==='agent'?'Found by agent · Unrated':'Rule detected · '+SEVERITY_LABEL[severity(event)]}</small>
+    </aside>
+    <dialog className="studio-evidence" ref={dialog} aria-label="Evidence record"><div className="studio-grid">
+      <section className="record-stack"><form method="dialog"><button>← Back to investigation</button></form>
+        <h2>Evidence record</h2>{sources.map(source=><RecordDetail key={source.id} source={source} at={event.at}/>)}
+        {trades && <SaleActivity record={trades} at={event.at}/>}
+      </section><aside className="studio-paper">{inspector}</aside></div></dialog>
+
+  </div>;
 }

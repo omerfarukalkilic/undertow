@@ -1,3 +1,5 @@
+'use client';
+
 import type { ReactNode } from 'react';
 import type { AnalysisResult } from '@/lib/analyze';
 import type { Signal } from '@/lib/signals/types';
@@ -53,36 +55,41 @@ function NoReportNotice({ reason, action }: { reason: AnalysisResult['reportErro
 }
 
 /** Incident case file: identity and level, summary, what happened, then expandable detail. */
-export function ReportView({ result, noReportAction }: { result: AnalysisResult; noReportAction?: ReactNode }) {
+export function ReportView({ result, noReportAction, archived = false, preview = false }: { archived?: boolean; preview?: boolean; result: AnalysisResult; noReportAction?: ReactNode }) {
+  // as a preview under the home page's own h1, the token name drops to h2
+  const Title = preview ? 'h2' : 'h1';
   const r = result.report;
   const evidenceIds = new Set(result.evidence.map((e) => e.id));
   // the level uses only signals that could be checked: say how many, and warn when the authority checks are missing
   const coverage = checkCoverage(result.signals);
   return (
-    <article className="space-y-8">
-      <header className="space-y-3 border-b border-rule pb-5">
-        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-          <div className="min-w-0">
-            <h1 className="text-3xl font-bold tracking-tight break-words">{result.symbol ?? 'Unknown token'}</h1>
-            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-              {result.name && <span className="break-words text-muted">{result.name}</span>}
-              <Address value={result.mint} label="mint address" />
-            </p>
-          </div>
-          <div className="flex flex-col items-start gap-1 sm:items-end">
-            <LevelBadge level={result.level} />
-            <p className="text-xs text-muted">
-              Based on {coverage.checked} of {coverage.total} checks
-            </p>
-          </div>
-        </div>
+    <article className="report-workspace space-y-8">
+      <header className="studio-title">
+        <i className={archived ? 'studio-token jupiter' : 'studio-token'} aria-hidden="true">{archived ? '' : (result.symbol ?? '?').slice(0, 2)}</i>
+        <Title>{result.name ?? result.symbol ?? 'Unknown token'}</Title>
+        <span className="studio-network">{result.symbol ?? 'Token'} / Solana</span>
+        <LevelBadge level={result.level} />
+      </header>
         {coverage.authorityMissing && (
           <Notice tone="warning" title="Mint/freeze authority could not be checked; the level may be understated">
             An open mint or freeze authority would raise the risk level, but the Solana RPC check did not complete. See Signals below.
           </Notice>
         )}
+
+
+      {!r && <NoReportNotice reason={result.reportError} action={noReportAction} />}
+
+      <section aria-labelledby="happened-h">
+        <h2 id="happened-h" className="sr-only">
+          Event explorer
+        </h2>
+        <Timeline archived={archived} generatedAt={result.generatedAt} events={result.timeline} signals={result.signals} evidence={result.evidence} key={result.mint + result.generatedAt} />
+      </section>
+
+      <div className="studio-report-meta"><Address value={result.mint} label="mint address" />
+        <span>{coverage.checked} of {coverage.total} checks</span>
         <p className="text-xs text-muted">
-          Risk level computed by Token Risk Agent, not a CoinGecko rating. {result.cached ? 'Cached · generated' : 'Generated'}{' '}
+          {archived && 'Archived example · Anonymized addresses and a sample AI report. '}Risk level computed by Token Risk Agent, not a CoinGecko rating. {result.cached ? 'Cached · generated' : 'Generated'}{' '}
           <time dateTime={result.generatedAt} className="font-mono">
             {utcLong(result.generatedAt)}
           </time>
@@ -92,10 +99,7 @@ export function ReportView({ result, noReportAction }: { result: AnalysisResult;
           </a>
           .
         </p>
-      </header>
-
-      {!r && <NoReportNotice reason={result.reportError} action={noReportAction} />}
-
+      </div>
       <section aria-labelledby="summary-h" className="space-y-4">
         <h2 id="summary-h" className="sr-only">
           Summary
@@ -122,13 +126,6 @@ export function ReportView({ result, noReportAction }: { result: AnalysisResult;
         )}
       </section>
 
-      <section aria-labelledby="happened-h">
-        <h2 id="happened-h" className="mb-3 text-sm font-semibold tracking-wide text-muted">
-          What happened
-        </h2>
-        <Timeline events={result.timeline} signals={result.signals} evidenceIds={evidenceIds} />
-      </section>
-
       {r && r.findings.length > 0 && (
         <section aria-labelledby="findings-h">
           <h2 id="findings-h" className="mb-3 text-sm font-semibold tracking-wide text-muted">
@@ -153,7 +150,6 @@ export function ReportView({ result, noReportAction }: { result: AnalysisResult;
       </div>
 
       <footer className="space-y-3 text-sm text-muted">
-        <p className="font-semibold text-foreground">Not financial advice.</p>
         <p>This report describes risk signals. It does not tell you to buy, sell or hold.</p>
         <LinkButton href="/">Check another token</LinkButton>
       </footer>
