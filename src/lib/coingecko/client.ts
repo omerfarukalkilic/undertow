@@ -54,7 +54,11 @@ async function pagedTrades(path: string, opts: TradeOpts & { token?: string } = 
 export const cg = {
   tokenPools: (mint: string) => get(`${N}/tokens/${e(mint)}/pools`, poolsResponse),
   tokenInfo: (mint: string) => get(`${N}/tokens/${e(mint)}/info`, infoResponse),
-  topHolders: (mint: string) => get(`${N}/tokens/${e(mint)}/top_holders`, topHoldersResponse, { holders: 40 }),
+  topHolders: (mint: string, opts?: { pnl?: boolean }) =>
+    get(`${N}/tokens/${e(mint)}/top_holders`, topHoldersResponse, {
+      holders: 40,
+      include_pnl_details: opts?.pnl ? 'true' : undefined,
+    }),
   holdersChart: (mint: string, days: '7' | '30' | 'max') =>
     get(`${N}/tokens/${e(mint)}/holders_chart`, holdersChartResponse, { days }),
   poolDetails: (pool: string) =>
@@ -62,7 +66,7 @@ export const cg = {
   poolTrades: (pool: string, opts?: TradeOpts) => pagedTrades(`${N}/pools/${e(pool)}/trades`, opts),
   tokenTrades: (mint: string, opts?: TradeOpts) => pagedTrades(`${N}/tokens/${e(mint)}/trades`, opts),
   walletTrades: (address: string, opts?: WalletTradeOpts) => pagedTrades(`${N}/wallets/${e(address)}/trades`, opts),
-  poolOhlcv: (pool: string, timeframe: 'hour' | 'day', limit: number) =>
+  poolOhlcv: (pool: string, timeframe: 'minute' | 'hour' | 'day', limit: number) =>
     get(`${N}/pools/${e(pool)}/ohlcv/${timeframe}`, ohlcvResponse, { limit }),
   searchPools: (query: string) => get('/onchain/search/pools', poolsResponse, { query, network: 'solana' }),
   tokensMulti: (mints: string[]) => get(`${N}/tokens/multi/${e(mints.join(','))}`, tokensMultiResponse),

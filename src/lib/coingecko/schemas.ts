@@ -133,18 +133,55 @@ export const infoResponse = z
   }));
 export type TokenInfo = z.infer<typeof infoResponse>;
 
+// PnL fields are optional: only populated with include_pnl_details=true (null = no data)
+interface HolderRow {
+  rank: number;
+  address: string;
+  label: string | null;
+  amount: number;
+  percentage: number;
+  value: number | null;
+  averageBuyPriceUsd?: number | null;
+  totalBuyCount?: number | null;
+  totalSellCount?: number | null;
+  realizedPnlUsd?: number | null;
+  unrealizedPnlUsd?: number | null;
+}
+
 export const topHoldersResponse = z
   .object({
     data: z.object({
       attributes: z.object({
         last_updated_at: strOrNull,
         holders: z.array(
-          z.object({ rank: z.number(), address: z.string(), label: strOrNull, amount: num, percentage: num, value: numOrNull }),
+          z.object({
+            rank: z.number(),
+            address: z.string(),
+            label: strOrNull,
+            amount: num,
+            percentage: num,
+            value: numOrNull,
+            // only present with include_pnl_details=true (Beta, often null)
+            average_buy_price_usd: numOrNull,
+            total_buy_count: numOrNull,
+            total_sell_count: numOrNull,
+            realized_pnl_usd: numOrNull,
+            unrealized_pnl_usd: numOrNull,
+          }),
         ),
       }),
     }),
   })
-  .transform((r) => r.data.attributes.holders.map((h) => ({ ...h }))); // percentage is a percent (24.776 = 24.776%)
+  .transform((r) =>
+    r.data.attributes.holders.map(({ average_buy_price_usd, total_buy_count, total_sell_count, realized_pnl_usd, unrealized_pnl_usd, ...h }): HolderRow => ({
+      ...h,
+      averageBuyPriceUsd: average_buy_price_usd,
+      totalBuyCount: total_buy_count,
+      totalSellCount: total_sell_count,
+      realizedPnlUsd: realized_pnl_usd,
+      unrealizedPnlUsd: unrealized_pnl_usd,
+    })),
+  ); // percentage is a percent (24.776 = 24.776%)
 export type TopHolder = z.infer<typeof topHoldersResponse>[number];
 
 export const holdersChartResponse = z

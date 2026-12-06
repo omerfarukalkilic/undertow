@@ -44,6 +44,23 @@ describe('cg', () => {
     expect(h[0].rank).toBe(1);
   });
 
+  it('topHolders pnl option sends include_pnl_details and maps pnl fields (null when absent)', async () => {
+    const f = vi.fn().mockImplementation(async () => ok(fx('jup.top_holders.json')));
+    vi.stubGlobal('fetch', f);
+    const h = await cg.topHolders('MINT_JUP', { pnl: true });
+    expect(String(f.mock.calls[0][0])).toContain('include_pnl_details=true');
+    expect(h[0].realizedPnlUsd).toBeNull();
+    await cg.topHolders('MINT_JUP');
+    expect(String(f.mock.calls[1][0])).not.toContain('include_pnl_details');
+  });
+
+  it('poolOhlcv accepts minute timeframe', async () => {
+    const f = vi.fn().mockResolvedValue(ok(fx('jup.ohlcv_hour.json')));
+    vi.stubGlobal('fetch', f);
+    await cg.poolOhlcv('POOL_001', 'minute', 100);
+    expect(String(f.mock.calls[0][0])).toContain('/pools/POOL_001/ohlcv/minute?limit=100');
+  });
+
   it('holdersChart passes days and returns [date, count] points', async () => {
     const f = vi.fn().mockResolvedValue(ok(fx('jup.holders_chart.d7.json')));
     vi.stubGlobal('fetch', f);
