@@ -79,6 +79,29 @@ describe('runTool', () => {
     expect(store.resolveNumber('E1', 'items.0.volumeUsd')).toBe(100);
   });
 
+  it('get_trades keeps a large old trade outside the newest 50, time ascending, with window', async () => {
+    const many = Array.from({ length: 200 }, (_, i) => trade({ t: 2_000_000 - i * 1000, volumeUsd: 1, txHash: i }));
+    many[150] = trade({ t: 2_000_000 - 150_000, volumeUsd: 99999 });
+    vi.mocked(cg.poolTrades).mockResolvedValue(many as never);
+    await runTool('get_trades', { pool: POOL }, ctx());
+    const v = store.get('E1')!.value as { fetched: number; from: string; to: string; items: { t: number; volumeUsd: number }[] };
+    expect(v.fetched).toBe(200);
+    expect(v.items.some((x) => x.volumeUsd === 99999)).toBe(true);
+    expect(v.items.length).toBeLessThanOrEqual(50);
+    expect(v.items.map((x) => x.t)).toEqual([...v.items.map((x) => x.t)].sort((a, b) => a - b));
+    expect(v.from < v.to).toBe(true);
+  });
+
+  it('truncation does not leave a partial entity or split surrogate', async () => {
+    for (const pad of ['<', '\u{1F600}']) {
+      vi.mocked(cg.poolDetails).mockResolvedValue({ big: pad.repeat(5000) } as never);
+      const out = await runTool('get_pool_details', { pool: POOL }, ctx());
+      expect(out.length).toBeLessThanOrEqual(8000);
+      expect(out).not.toMatch(/&[a-z]*…\[truncated\]/);
+      expect(out).not.toMatch(/[\uD800-\uDBFF]…\[truncated\]/);
+    }
+  });
+
   it('truncates output to 8000 chars, keeping the evidence id first', async () => {
     vi.mocked(cg.poolDetails).mockResolvedValue({ big: 'x'.repeat(20000) } as never);
     const out = await runTool('get_pool_details', { pool: POOL }, ctx());
@@ -95,7 +118,7 @@ describe('runTool', () => {
 
   it('returns INVALID_INPUT for bad input', async () => {
     expect(await runTool('get_ohlcv', { pool: POOL, timeframe: 'week' }, ctx())).toMatch(/^INVALID_INPUT: /);
-    expect(await runTool('get_ohlcv', { pool: POOL, timeframe: 'hour', limit: 501 }, ctx())).toMatch(/^INVALID_INPUT: /);
+    expect(await runTool('get_ohlcv', { pool: POOL, timeframe: 'hour', limit: 49 }, ctx())).toMatch(/^INVALID_INPUT: /);
     expect(await runTool('get_holders_history', { days: 31 }, ctx())).toMatch(/^INVALID_INPUT: /);
   });
 
@@ -112,7 +135,7 @@ describe('runTool', () => {
     await runTool('get_top_holders', {}, ctx());
     await runTool('get_ohlcv', { pool: POOL, timeframe: 'minute' }, ctx());
     expect(cg.topHolders).toHaveBeenCalledWith('MINT', { pnl: true });
-    expect(cg.poolOhlcv).toHaveBeenCalledWith(POOL, 'minute', 100);
+    expect(cg.poolOhlcv).toHaveBeenCalledWith(POOL, 'minute', 48);
   });
 
   it('returns UPSTREAM_ERROR and adds no evidence on upstream failure', async () => {

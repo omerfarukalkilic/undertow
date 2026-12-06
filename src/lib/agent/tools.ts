@@ -29,7 +29,7 @@ const inputs = {
   get_ohlcv: z.object({
     pool,
     timeframe: z.enum(['minute', 'hour', 'day']),
-    limit: z.number().int().min(1).max(500).default(100),
+    limit: z.number().int().min(1).max(48).default(48),
   }),
   get_top_holders: z.object({}),
   get_holders_history: z.object({ days: z.number().int().min(1).max(30).default(7) }),
@@ -53,8 +53,8 @@ function inputSchema(schema: z.ZodType): Anthropic.Tool['input_schema'] {
 }
 
 const desc: Record<ToolName, string> = {
-  get_trades: 'Recent trades (about 1 day, up to 2 pages) of one pool: time, wallet, buy/sell kind, USD volume. Use to find large sells or repeated sells.',
-  get_ohlcv: 'OHLCV candles of one pool (timeframe minute, hour or day; limit up to 500, newest first). Use to check price moves and volume spikes.',
+  get_trades: 'Trades of one pool: up to 2 pages of the last day; returns the largest trades plus the most recent (time ascending), with wallet, buy/sell kind, USD volume and the covered from/to window. Use to find large sells or repeated sells.',
+  get_ohlcv: 'OHLCV candles of one pool (timeframe minute, hour or day; limit up to 48, newest first). Use to check price moves and volume spikes.',
   get_top_holders: 'Top holders of the token with share of supply (percent) and PnL details when available (realized/unrealized PnL, buy/sell counts).',
   get_holders_history: 'Holder count history for the token (days up to 30). Use to check holder exits or spikes.',
   get_pool_details: 'Details of one pool: buy/sell volume breakdown and locked liquidity percentage.',
@@ -136,13 +136,22 @@ async function fetchTool(name: ToolName, input: never, ctx: ToolCtx): Promise<Fe
     case 'get_trades': {
       const { pool: p } = input as z.infer<typeof inputs.get_trades>;
       const trades = await cg.poolTrades(p, { tradingPeriod: '1d', maxPages: 2 });
-      const items = trades.slice(0, 50).map((t) => ({ t: t.t, at: iso(t.t), wallet: t.wallet, kind: t.kind, volumeUsd: t.volumeUsd }));
-      return { source: 'coingecko:pool_trades', label: `Trades pool ${p}`, value: { total: trades.length, items } };
+      // newest-first API list: keep the 40 largest by volume plus the 10 newest, then order by time ascending
+      const big = [...trades].sort((a, b) => (b.volumeUsd ?? 0) - (a.volumeUsd ?? 0)).slice(0, 40);
+      const keep = new Set([...big, ...trades.slice(0, 10)]);
+      const items = trades
+        .filter((t) => keep.has(t))
+        .sort((a, b) => a.t - b.t)
+        .map((t) => ({ t: t.t, at: iso(t.t), wallet: t.wallet, kind: t.kind, volumeUsd: t.volumeUsd }));
+      const ts = trades.map((t) => t.t);
+      const from = ts.length ? iso(Math.min(...ts)) : null;
+      const to = ts.length ? iso(Math.max(...ts)) : null;
+      return { source: 'coingecko:pool_trades', label: `Trades pool ${p}`, value: { fetched: trades.length, from, to, items } };
     }
     case 'get_ohlcv': {
       const { pool: p, timeframe, limit } = input as z.infer<typeof inputs.get_ohlcv>;
       const c = await cg.poolOhlcv(p, timeframe, limit);
-      const items = c.slice(0, 48).map((x) => ({ t: x.t, open: x.open, high: x.high, low: x.low, close: x.close, volumeUsd: x.volumeUsd }));
+      const items = c.slice(0, 48).map((x) => ({ t: x.t, at: iso(x.t), open: x.open, high: x.high, low: x.low, close: x.close, volumeUsd: x.volumeUsd }));
       return { source: 'coingecko:pool_ohlcv', label: `OHLCV ${timeframe} pool ${p}`, value: { total: c.length, items } };
     }
     case 'get_top_holders': {
@@ -180,7 +189,13 @@ async function fetchTool(name: ToolName, input: never, ctx: ToolCtx): Promise<Fe
 function wrap(evidence: string, data: unknown): string {
   const body = escapeUntrusted(JSON.stringify({ evidence, data }));
   const budget = MAX_TOOL_OUTPUT - OPEN.length - CLOSE.length;
-  const text = body.length <= budget ? body : body.slice(0, budget - TRUNCATED.length) + TRUNCATED;
+  let text = body;
+  if (body.length > budget) {
+    let cut = body.slice(0, budget - TRUNCATED.length);
+    cut = cut.replace(/&[a-z]*$/, ''); // no partial &amp; / &lt; / &gt;
+    if (/[\uD800-\uDBFF]$/.test(cut)) cut = cut.slice(0, -1); // no split surrogate pair
+    text = cut + TRUNCATED;
+  }
   return OPEN + text + CLOSE;
 }
 
@@ -201,6 +216,7 @@ export async function runTool(name: string, input: unknown, ctx: ToolCtx): Promi
     return wrap(id, f.value);
   } catch (err) {
     if (err instanceof UpstreamError) return `UPSTREAM_ERROR: ${err.kind}`;
+    console.error('[runTool]', name, err);
     return 'UPSTREAM_ERROR: unknown';
   }
 }
