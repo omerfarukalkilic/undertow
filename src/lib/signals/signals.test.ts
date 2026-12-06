@@ -1,13 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PoolSnap, TokenSnapshot } from '@/lib/collect';
-import { collectTokenData } from '@/lib/collect';
-import { EvidenceStore } from '@/lib/evidence';
-import type { RpcLike } from '@/lib/solana/rpc';
-import { TOKEN_PROGRAM } from '@/lib/solana/rpc';
 import { computeLevel } from './level';
 import { snapshotSignals } from './snapshot';
+import { buildJupSnapshot } from './test-helpers';
 import type { Signal } from './types';
 
 const NOW = Date.parse('2026-06-01T00:00:00Z');
@@ -313,35 +308,12 @@ describe('computeLevel', () => {
   });
 });
 
-// --- JUP fixture sanity check, built through collectTokenData with mocked fetch/rpc
-const fx = (n: string) => JSON.parse(readFileSync(join(process.cwd(), 'tests/fixtures', n), 'utf8'));
-const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
-
+// --- JUP fixture sanity check, built through collectTokenData with mocked fetch/rpc (see test-helpers.ts)
 describe('JUP fixture', () => {
-  beforeEach(() => {
-    process.env.COINGECKO_API_KEY = 'test-key';
-    process.env.COINGECKO_API_PLAN = 'pro';
-  });
   afterEach(() => vi.unstubAllGlobals());
 
   it('JUP fixture → level Low or Medium; top10_share and fdv_liq_ratio are medium', async () => {
-    const info = fx('jup.info.json');
-    info.data.attributes.developer_address = 'WALLET_DEV';
-    info.data.attributes.developer_holding_percentage = '3.5';
-    vi.stubGlobal('fetch', vi.fn(async (url: unknown) => {
-      const p = new URL(String(url)).pathname;
-      if (/\/tokens\/[^/]+\/pools$/.test(p)) return json(fx('jup.pools.json'));
-      if (p.endsWith('/info')) return json(info);
-      if (p.endsWith('/top_holders')) return json(fx('jup.top_holders.json'));
-      if (p.endsWith('/holders_chart')) return json(fx('jup.holders_chart.json'));
-      if (p.includes('/ohlcv/')) return json(fx('jup.ohlcv_hour.json'));
-      if (p.endsWith('/trades')) return json({ ...fx('jup.trades.json'), meta: { next_cursor: null } });
-      if (/\/pools\/[^/]+$/.test(p)) return json(fx('pool.details.json'));
-      throw new Error(`unrouted ${p}`);
-    }));
-    const mint = { owner: TOKEN_PROGRAM, data: { parsed: { type: 'mint', info: { mintAuthority: null, freezeAuthority: null, decimals: 6, supply: '1000' } } } };
-    const rpc = { getAccountInfo: vi.fn(() => ({ send: async () => ({ value: mint }) })), getTokenAccountsByOwner: vi.fn() } as unknown as RpcLike;
-    const snap = await collectTokenData('MINT_JUP', new EvidenceStore(), { rpc });
+    const snap = await buildJupSnapshot();
 
     const sigs = snapshotSignals(snap, Date.parse('2026-06-01T00:00:00Z'));
     const level = computeLevel(sigs);

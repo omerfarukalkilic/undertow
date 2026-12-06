@@ -37,14 +37,16 @@ function below(v: number, medium: number, high?: number): Severity {
   return 'none';
 }
 
+// not_checked when any source was skipped (quick mode), unavailable when any other source is not ok
+export function sourceStatus(av: TokenSnapshot['availability'], ...keys: AvailabilityKey[]): Status | 'go' {
+  if (keys.some((k) => av[k] === 'skipped')) return 'not_checked';
+  if (keys.some((k) => av[k] !== 'ok')) return 'unavailable';
+  return 'go';
+}
+
 export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Signal[] {
   const av = s.availability;
-  // not_checked when any source was skipped (quick mode), unavailable when any other source is not ok
-  const status = (...keys: AvailabilityKey[]): Status | 'go' => {
-    if (keys.some((k) => av[k] === 'skipped')) return 'not_checked';
-    if (keys.some((k) => av[k] !== 'ok')) return 'unavailable';
-    return 'go';
-  };
+  const status = (...keys: AvailabilityKey[]) => sourceStatus(av, ...keys);
   const miss = (id: SnapshotSignalId, st: Status, what: string): Signal => ({
     id,
     status: st,

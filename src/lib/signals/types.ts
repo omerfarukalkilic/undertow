@@ -1,4 +1,5 @@
 import type { EvidenceId } from '@/lib/evidence';
+import type { EventKind } from './events';
 
 export type Severity = 'none' | 'low' | 'medium' | 'high' | 'critical';
 export type RiskLevel = 'Low' | 'Medium' | 'High' | 'Critical';
@@ -18,8 +19,7 @@ export type SnapshotSignalId =
   | 'dev_holding'
   | 'lp_locked';
 
-// Task 5 narrows the event ids
-export type SignalId = SnapshotSignalId | `event_${string}`;
+export type SignalId = SnapshotSignalId | `event_${EventKind}`;
 
 export interface Signal {
   id: SignalId;
