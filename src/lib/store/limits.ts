@@ -30,19 +30,51 @@ export async function refundQuota(kv: KV, key: string): Promise<void> {
   if (n < 0) await kv.incrBy(key, -n);
 }
 
-// Prices in USD per million tokens. Cache read/write are billed at the input rate here
-// (rounds the estimate up; conservative).
-const INPUT_PER_MTOK = 4;
-const OUTPUT_PER_MTOK = 20;
+/** USD per million tokens. */
+export interface PriceCard {
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number; // 5-minute cache write
+}
 
-export function usageCostUsd(u: {
-  input_tokens: number;
-  output_tokens: number;
-  cache_read_input_tokens?: number;
-  cache_creation_input_tokens?: number;
-}): number {
-  const input = u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0);
-  return (input * INPUT_PER_MTOK + u.output_tokens * OUTPUT_PER_MTOK) / 1e6;
+const OPUS: PriceCard = { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 };
+const SONNET: PriceCard = { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 };
+const HAIKU_SHORT: PriceCard = { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 };
+const HAIKU_LONG: PriceCard = { input: 0.5, output: 2.5, cacheRead: 0.05, cacheWrite: 0.625 };
+/** Unknown model id (e.g. a typo in ANTHROPIC_MODEL): never cheaper than any known card, so the budget can only over-count. */
+const FALLBACK: PriceCard = { input: 10, output: 50, cacheRead: 1, cacheWrite: 12.5 };
+
+/** Haiku is priced by prompt size (input + cache read + cache write of one request). */
+export const HAIKU_LONG_PROMPT_TOKENS = 100_000;
+
+/** Price card for a model id; for Haiku, `promptTokens` picks the tier (unknown: the safe, longer tier). */
+export function priceCard(model: string, promptTokens: number = Infinity): PriceCard {
+  switch (model) {
+    case 'claude-opus-5-5':
+      return OPUS;
+    case 'claude-sonnet-5-5':
+      return SONNET;
+    case 'claude-haiku-5-5':
+      return promptTokens > HAIKU_LONG_PROMPT_TOKENS ? HAIKU_LONG : HAIKU_SHORT;
+    default:
+      return FALLBACK;
+  }
+}
+
+export function usageCostUsd(
+  u: {
+    input_tokens: number;
+    output_tokens: number;
+    cache_read_input_tokens?: number;
+    cache_creation_input_tokens?: number;
+  },
+  model: string,
+): number {
+  const read = u.cache_read_input_tokens ?? 0;
+  const write = u.cache_creation_input_tokens ?? 0;
+  const c = priceCard(model, u.input_tokens + read + write);
+  return (u.input_tokens * c.input + read * c.cacheRead + write * c.cacheWrite + u.output_tokens * c.output) / 1e6;
 }
 
 const budgetKey = (day: string) => `budget:${day}`;

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cg } from '@/lib/coingecko/client';
 import type { TokenSnapshot } from '@/lib/collect';
 import { EvidenceStore } from '@/lib/evidence';
-import { runAgent, type AnthropicLike } from './run';
+import { buildDigest, runAgent, type AnthropicLike } from './run';
 
 vi.mock('@/lib/env', () => ({ getEnv: () => ({ ANTHROPIC_MODEL: 'claude-opus-5-5' }) }));
 vi.mock('@/lib/coingecko/client', () => ({
@@ -396,5 +396,24 @@ describe('runAgent', () => {
     expect(first).toContain('"E1"');
     expect(first).toContain('1234');
     expect(first).toContain(POOL);
+  });
+
+  it('digest lists derived evidence first and keeps it when raw records fill the cap', async () => {
+    const big = new EvidenceStore();
+    for (let i = 0; i < 40; i++) big.add('coingecko:raw', `raw ${i}`, { blob: 'x'.repeat(900) });
+    const d1 = big.add('derived:top10_share', 'Top holders share', { value: 47.5, inputs: ['E1'] });
+    const d2 = big.add('derived:event_dev_sell', 'Developer sells', { value: 0, inputs: [] });
+    const digest = buildDigest(snapshot, big);
+    expect(digest.evidenceValues.slice(0, 2).map((e) => e.id)).toEqual([d1, d2]);
+    expect(digest.evidenceValues[2].id).toBe('E1');
+    expect(JSON.stringify(digest).length).toBeLessThan(14_000);
+    expect(digest.evidenceValues.length).toBeLessThan(42); // the cap still applies
+  });
+
+  it('prices the call on the configured model card', async () => {
+    const u = { input_tokens: 1e6, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
+    const { client } = fakeClient([msg([toolUse('submit_report', validDraft)], 'tool_use', u)]);
+    const r = await runAgent({ ...base(), client, budgetUsd: 100 });
+    expect(r.costUsd).toBe(4); // Opus card ($4/M input) from the mocked ANTHROPIC_MODEL
   });
 });

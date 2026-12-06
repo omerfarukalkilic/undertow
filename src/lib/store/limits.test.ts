@@ -12,6 +12,7 @@ import {
   MAX_ANALYSIS_COST_USD,
   refundQuota,
   setCachedReport,
+  priceCard,
   usageCostUsd,
 } from './limits';
 
@@ -105,19 +106,40 @@ describe('budget', () => {
     expect(await kv.get('budget:2026-01-02')).toBeNull();
   });
 
-  it('usageCostUsd(1e6 in, 1e6 out) === 24', () => {
-    expect(usageCostUsd({ input_tokens: 1e6, output_tokens: 1e6 })).toBe(24);
+  it('usageCostUsd(1e6 in, 1e6 out) on Opus === 24', () => {
+    expect(usageCostUsd({ input_tokens: 1e6, output_tokens: 1e6 }, 'claude-opus-5-5')).toBe(24);
   });
 
-  it('usageCostUsd counts cache tokens at the input rate', () => {
-    expect(
-      usageCostUsd({
-        input_tokens: 0,
-        output_tokens: 0,
-        cache_read_input_tokens: 1e6,
-        cache_creation_input_tokens: 1e6,
-      }),
-    ).toBe(8);
+  const cacheUsage = { input_tokens: 1e6, output_tokens: 1e6, cache_read_input_tokens: 1e6, cache_creation_input_tokens: 1e6 };
+  it.each([
+    ['claude-opus-5-5', 4 + 20 + 0.2 + 5],
+    ['claude-sonnet-5-5', 2 + 10 + 0.1 + 2.5],
+    ['claude-haiku-5-5', 0.5 + 2.5 + 0.05 + 0.625], // 3M prompt tokens: long tier
+    ['claude-haiku-4', 10 + 50 + 1 + 12.5], // unknown id: conservative fallback
+  ])('usageCostUsd prices %s with cache read/write rates', (model, usd) => {
+    expect(usageCostUsd(cacheUsage, model)).toBeCloseTo(usd, 9);
+  });
+
+  it('Haiku switches tier above 100,000 prompt tokens (input + cache read + cache write)', () => {
+    const at = { input_tokens: 40_000, output_tokens: 1e6, cache_read_input_tokens: 50_000, cache_creation_input_tokens: 10_000 };
+    expect(usageCostUsd(at, 'claude-haiku-5-5')).toBeCloseTo((40_000 * 0.1 + 50_000 * 0.01 + 10_000 * 0.125 + 1e6 * 0.5) / 1e6, 9);
+    const over = { ...at, cache_creation_input_tokens: 10_001 };
+    expect(usageCostUsd(over, 'claude-haiku-5-5')).toBeCloseTo((40_000 * 0.5 + 50_000 * 0.05 + 10_001 * 0.625 + 1e6 * 2.5) / 1e6, 9);
+    expect(priceCard('claude-haiku-5-5', 100_000).input).toBe(0.1);
+    expect(priceCard('claude-haiku-5-5', 100_001).input).toBe(0.5);
+  });
+
+  it('unknown model is never cheaper than any known card, at any prompt size', () => {
+    const fb = priceCard('typo-model');
+    for (const m of ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5']) {
+      for (const n of [0, 100_000, 100_001]) {
+        const c = priceCard(m, n);
+        expect(fb.input).toBeGreaterThanOrEqual(c.input);
+        expect(fb.output).toBeGreaterThanOrEqual(c.output);
+        expect(fb.cacheRead).toBeGreaterThanOrEqual(c.cacheRead);
+        expect(fb.cacheWrite).toBeGreaterThanOrEqual(c.cacheWrite);
+      }
+    }
   });
 });
 

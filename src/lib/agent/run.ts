@@ -4,7 +4,7 @@ import { getEnv } from '@/lib/env';
 import type { EvidenceId, EvidenceStore } from '@/lib/evidence';
 import type { TimelineEvent } from '@/lib/signals/events';
 import type { RiskLevel } from '@/lib/signals/types';
-import { MAX_ANALYSIS_COST_USD, usageCostUsd } from '@/lib/store/limits';
+import { MAX_ANALYSIS_COST_USD, priceCard, usageCostUsd } from '@/lib/store/limits';
 import { buildSystemPrompt, buildUserMessage, MAX_TOOL_CALLS, type UserMessageSignal } from './prompt';
 import { reportDraftSchema, type ReportDraft } from './report-schema';
 import { agentTools, runTool } from './tools';
@@ -55,9 +55,6 @@ const MAX_TOKENS = 6000;
 // the deadline can still overrun; that needs a hung API, and the reservation then stays booked (conservative).
 const DEADLINE_MS = 120_000;
 const MAX_PAUSES = 2;
-// worst-case pricing for the pre-call estimate (same rates as usageCostUsd)
-const INPUT_USD_PER_TOK = 4 / 1e6;
-const OUTPUT_USD_PER_TOK = 20 / 1e6;
 const CHARS_PER_TOKEN = 3;
 const MIN_TYPICAL_OUTPUT = 1500;
 
@@ -102,7 +99,10 @@ export function buildDigest(snapshot: TokenSnapshot, store: EvidenceStore) {
   }));
   const evidenceValues: Array<{ id: EvidenceId; label: string; value: string }> = [];
   let used = 0;
-  for (const ev of store.list()) {
+  // code-computed (derived) entries first: the cap must never cut them in favour of raw records
+  const all = store.list();
+  const ordered = [...all.filter((e) => e.source.startsWith('derived:')), ...all.filter((e) => !e.source.startsWith('derived:'))];
+  for (const ev of ordered) {
     const value = compactJson(ev.value, RECORD_CHARS);
     const cost = value.length + ev.label.length + 32;
     if (used + cost > DIGEST_CHARS) break;
@@ -164,12 +164,15 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
     sinceChars += JSON.stringify(m).length;
   };
   const inputEstimate = () => (lastTokens ?? 0) + sinceChars / CHARS_PER_TOKEN;
+  // pre-call estimates bill every token at the full input rate (cache reads are cheaper, so this rounds up) on the
+  // model's card, same table as usageCostUsd; Haiku's tier is picked from the estimated prompt size
+  const card = () => priceCard(model, inputEstimate());
   // hard stop: worst case of the next call (full max_tokens)
-  const worst = () => inputEstimate() * INPUT_USD_PER_TOK + MAX_TOKENS * OUTPUT_USD_PER_TOK;
+  const worst = () => (inputEstimate() * card().input + MAX_TOKENS * card().output) / 1e6;
   // lookahead: a typical call after this one (observed average output, floor 1500)
   const typical = () => {
     const out = Math.max(responses ? outputSum / responses : 0, MIN_TYPICAL_OUTPUT);
-    return (inputEstimate() + out) * INPUT_USD_PER_TOK + out * OUTPUT_USD_PER_TOK;
+    return ((inputEstimate() + out) * card().input + out * card().output) / 1e6;
   };
 
   for (;;) {
@@ -206,7 +209,7 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
     try {
       if (res.usage) {
         const usage = usageOf(res.usage);
-        costUsd += usageCostUsd(usage);
+        costUsd += usageCostUsd(usage, model);
         totals.inputTokens += usage.input_tokens;
         totals.outputTokens += usage.output_tokens;
         totals.cacheReadTokens += usage.cache_read_input_tokens;
