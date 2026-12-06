@@ -1,36 +1,124 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Token Risk Agent
 
-## Getting Started
+A Solana token risk agent for the CoinGecko x Superteam "Long Tail" hackathon (AI Agents track).
+Paste a mint, search by name, or scan a wallet, and get an answer to one question: **how risky is this token, and why?**
 
-First, run the development server:
+- The **risk level** (Low / Medium / High / Critical) is computed by code, deterministically. The AI cannot change it.
+- The **reasons** are written by an AI agent that investigates the token with a limited set of tools. Every figure it states is checked against evidence, and unsupported claims are dropped and listed.
+- Not financial advice. The risk level is ours, not a CoinGecko rating.
+
+## Why it is different
+
+1. **Deterministic level.** Rule-based signals produce the level in code (`src/lib/signals/level.ts`). Same data, same level, every time. The agent only explains it.
+2. **The agent really investigates.** It starts from the signals and decides where to dig: pool trades, OHLCV, top holders with PnL, holder-count history, pool details, or what a selling wallet did with its other tokens. Up to 6 tool calls and a hard per-analysis cost cap. Result: an **incident timeline** (liquidity drops, holder exits, large or repeated sells, volume spikes, pump and dump, dev sells), not just a snapshot.
+3. **Unsupported claims are rejected by code.** The verifier (`src/lib/verify.ts`) compares every number in every claim with the evidence it cites. A claim that does not match is removed from the report and shown under "rejected claims" in the expert layer.
+
+Existing token-safety demos mostly score a snapshot (GT Score, mint/freeze authority, top-10 share) or let an LLM cite its calls. Here the focus is on what happened to the token over time, with a verifier that refuses ungrounded figures.
+
+## Screenshots
+
+<!-- screenshots added after smoke test -->
+
+## Quick start
+
+Requirements: Node.js 20+, pnpm 10, a CoinGecko API key (Analyst plan for full coverage), an Anthropic API key.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+cp .env.example .env.local   # then fill in values
+pnpm dev                     # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Copy `.env.example` to `.env.local` and fill in values (format: `NAME=value`, one per line).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Other scripts: `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm build`, `pnpm secrets` (gitleaks), `pnpm probe` and `pnpm probe:depth` (live CoinGecko probes, results in `docs/probe-results.md`).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+With no Upstash configured, the app uses an in-memory KV. That is for **local use only** (state is lost on restart and not shared between instances).
 
-## Learn More
+### Environment variables
 
-To learn more about Next.js, take a look at the following resources:
+Names only. Keys are read on the server only; there are no `NEXT_PUBLIC_` secrets.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Name | Required / default | Purpose |
+| --- | --- | --- |
+| `COINGECKO_API_KEY` | required | CoinGecko API key |
+| `COINGECKO_API_PLAN` | `pro` (or `demo`) | Selects base URL and header. With `demo`, endpoints not on the plan show as "unavailable" and are left out of the level |
+| `ANTHROPIC_API_KEY` | needed for AI analysis | Claude API key for the agent |
+| `ANTHROPIC_MODEL` | `claude-opus-5-5` | Model used by the agent |
+| `SOLANA_RPC_URL` | optional | Mainnet RPC for data (mint account, wallet token accounts) |
+| `SOLANA_PAYMENT_NETWORK` | `devnet` | `devnet` or `mainnet-beta`, Pro payment only |
+| `SOLANA_PAYMENT_RPC_URL` | optional | RPC for payment verification (devnet public RPC is the fallback) |
+| `PRO_TREASURY_ADDRESS` | needed for Pro payments | Address that receives USDC |
+| `PRO_PRICE_USDC` | `5` | Pro pass price (30 days) |
+| `SESSION_SECRET` | required in production, 32+ characters | HS256 key for the session cookie |
+| `APP_DOMAIN` | required in production | Expected SIWS domain (`host[:port]`). Outside production the request Host is the fallback |
+| `LLM_DAILY_BUDGET_USD` | `5` | Global daily LLM spend cap |
+| `UPSTASH_REDIS_REST_URL` | required in production | Upstash KV (quota, budget, cache, locks) |
+| `UPSTASH_REDIS_REST_TOKEN` | required in production | Upstash KV token |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## How the CoinGecko API is used
 
-## Deploy on Vercel
+Data by [CoinGecko API](https://www.coingecko.com/en/api). All calls are server-side through one typed client, `src/lib/coingecko/client.ts` (zod-validated responses). Base URL `https://pro-api.coingecko.com/api/v3` (demo plan: `https://api.coingecko.com/api/v3`). `N = /onchain/networks/solana`. Endpoints were probed on 2026-12-06; measured depth and plan notes are in `docs/probe-results.md`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Endpoint | Used for | Code |
+| --- | --- | --- |
+| `N/tokens/{mint}/pools` | Pool list, reserves, volume, FDV, price change, pool age | `collect.ts`, `cg.tokenPools` |
+| `N/tokens/{mint}/info` | GT Score, holder count and distribution, developer holding, mint/freeze flags | `collect.ts`, `cg.tokenInfo` |
+| `N/tokens/{mint}/top_holders` | Top-10 share; agent tool `get_top_holders` (with PnL details) | `collect.ts`, `agent/tools.ts` |
+| `N/tokens/{mint}/holders_chart` | Holder-count history for holder drop/spike events and trend | `collect.ts`, `agent/tools.ts` |
+| `N/pools/{pool}` | Buy/sell volume breakdown and locked liquidity | `collect.ts`, `agent/tools.ts` |
+| `N/pools/{pool}/trades` | Last-day trades (cursor paging, capped) for large and repeated sells | `collect.ts`, `agent/tools.ts` |
+| `N/pools/{pool}/ohlcv/{timeframe}` | Price and volume history for pump and dump, volume spikes, liquidity-drop proxy | `collect.ts`, `agent/tools.ts` |
+| `N/wallets/{address}/trades` | Developer sells; agent tool `get_wallet_activity` (what else a wallet dumped) | `collect.ts`, `agent/tools.ts` |
+| `N/tokens/multi/{mints}` | Quick check of wallet tokens (batched) | `wallet-scan.ts` |
+| `/onchain/search/pools` | Name/symbol search with liquidity and mint shown, so lookalike tokens are visible | `search.ts` |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+There is no reserve time series in the API, so liquidity-drop events are derived from hourly OHLCV and trades (see `docs/probe-results.md`). Cached results are reused so one analysis costs a bounded number of calls.
+
+## How Solana is used
+
+- **Sign-In With Solana (SIWS).** Account = wallet. The server issues a nonce, the user signs a message, the server verifies the ed25519 signature and sets an httpOnly session cookie (`src/lib/auth/*`). No email or password.
+- **Mint and freeze authority.** Read from the mint account via RPC `getAccountInfo` (`src/lib/solana/rpc.ts`). These are the highest-severity instant signals (an open mint authority raises the level).
+- **Wallet scan.** RPC `getTokenAccountsByOwner` for SPL Token and Token-2022; zero and dust balances are dropped. Each token gets a quick, AI-free check labelled "Quick check"; signals not run are "not checked". The scan costs no quota.
+- **USDC Pro pass.** The user sends USDC to the treasury with a unique reference. The server verifies the transaction on chain (recipient, USDC mint, amount, reference, bound to the signature, replay protection) and grants 30 days of Pro (`src/lib/solana/payment.ts`).
+  - **This is a devnet test payment** by default (`SOLANA_PAYMENT_NETWORK=devnet`). Data analysis always runs against mainnet.
+  - **Card payment is coming soon** (not implemented).
+- **Only Solana is supported.**
+
+## Architecture
+
+```
+ CoinGecko onchain API + Solana RPC
+              |
+        collect.ts  ->  evidence records (E1, E2, ... : source, time, value)
+              |
+   signals + events (code, deterministic)  ->  RISK LEVEL (code)
+              |
+   agent (Claude, limited tools, <= 6 calls, cost cap)   [cannot change the level]
+              |
+   verifier (code): every figure vs cited evidence -> drop + list rejected claims
+              |
+   report: level, plain summary, 3 key points, incident timeline, findings, trace
+```
+
+Around it: cache (report 15 min, per mint), per-mint lock, per-wallet daily quota, global daily LLM budget, per-IP rate limits, KV (Upstash in production, in-memory locally).
+
+Order for a paid analysis (`src/lib/analyze.ts`): cache, per-mint lock, reserve budget, consume quota, collect, signals/events/level, agent, settle budget, verify, cache.
+
+## Limits and safety
+
+- **Explicit start only.** A paid analysis starts only when the user clicks. Opening a token page only reads the cache. **Cached reports are free** (no quota, no budget, no LLM call).
+- **Quota per wallet per day:** Free 3, Pro 10. Wallet scan and cached reads do not count.
+- **Global daily LLM cap:** `LLM_DAILY_BUDGET_USD` (default 5), reserved before each run and settled from real token usage. When it is used up, the app still returns the code-computed signals and level, says clearly that today's AI capacity is full, and does not consume quota. Each analysis also has a hard cap of $0.50.
+- **Cost per analysis:** estimated ~$0.10-0.20 (estimate, to be measured during smoke test; not yet measured).
+- **IP rate limits** on every API route (per minute).
+- **Per-mint lock:** one analysis per mint at a time.
+- **Prompt injection.** Token names, pool names and tool results are written by anyone. They are escaped and wrapped as `<untrusted_data>`; the system prompt says it is data, not instructions. The agent cannot change the level, and the verifier drops any claim not backed by evidence. Tests cover a hostile token name.
+- **Secrets.** CoinGecko and Anthropic keys are server-only (`server-only` import, no `NEXT_PUBLIC_` secrets). Commits go through gitleaks (`pnpm secrets`).
+- **Production requirements:** `APP_DOMAIN`, `SESSION_SECRET` (32 characters or more) and Upstash. The in-memory KV is for local use only.
+- **Missing data is shown, not hidden.** Unavailable or not-checked signals are labelled and do not count toward the level.
+- **Not financial advice.** The app never says buy, sell or hold. The risk level is this project's own, not a CoinGecko rating.
+
+## Attribution
+
+Data by [CoinGecko API](https://www.coingecko.com/en/api).
