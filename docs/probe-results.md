@@ -136,3 +136,13 @@ Claims kept and rejected by model and run (key points / findings / events). Cost
 Most of the remaining rejections are agent citation mistakes: a % figure without `unit: "pct"`, a USD figure marked as pct, clock times in the text, and a duration with no figure.
 
 The feedback round sends the rejected claims back to the agent once, with a reason and a fix hint for each. The agent then fixed nearly all of them. The cost is one extra API call, about $0.003 to $0.005.
+
+## Result size (2026-12-06)
+
+The serialized analysis result is sent to the browser and cached in KV. Upstash rejects requests over about 1 MB. Real results measured 0.85-0.93 MB. Commits b16856f and 0722840 slim only the copy that is returned and cached; the agent and the verifier still use the full evidence.
+
+With the JUP fixtures through the collector (1,200 trades, 20 pools, 40 holders, 1,000 hourly candles), the result went from 1,006,032 B to 296,504 B, or about 193 KB with an empty developer trade history.
+
+- Every figure of a kept claim or agent event still resolves to the same value in the slimmed evidence. Any record where it would not is kept whole.
+- Rows that are dropped are counted in `omitted`.
+- A hard cap of 700 KB replaces unreferenced records with an omitted marker.
