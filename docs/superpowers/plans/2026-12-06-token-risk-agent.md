@@ -22,7 +22,7 @@ Kota, önbellek, günlük bütçe ve oturum verisi bir `KV` arayüzü arkasında
 - **CoinGecko kodu:** `coingecko` skill'i ve `coingecko-docs` MCP'si üzerinden alan adları doğrulanır, ezberden yazılmaz.
 - **Claude API kodu:** `claude-api` skill'inin TypeScript dosyaları okunur. Model `claude-opus-5-5`, `thinking: {type: "adaptive"}`. Opus 5.5'te zorlanmış `tool_choice` 400 hatası verir; `tool_choice` her zaman `auto` olur.
 - **Key'ler:** CoinGecko ve Anthropic key'leri yalnızca sunucuda kullanılır. Key okuyan her modülün başında `import 'server-only'` bulunur. `NEXT_PUBLIC_` önekli secret yasak.
-- **Attribution:** Veri gösterilen her ekranda "Data by CoinGecko API" yazar ve https://www.coingecko.com/en/api adresine link verir. Biçim için: https://brand.coingecko.com/resources/attribution-guide.
+- **Attribution:** Veri gösterilen her ekranda, verinin yakınında "Powered by CoinGecko API" yazar (on-chain veri için "On-chain data powered by GeckoTerminal" da kabul; ortaklık ima edilmez) ve https://www.coingecko.com/en/api adresine link verir. Biçim için: https://brand.coingecko.com/resources/attribution-guide.
 - **Kit kuralı:** Hesaplanan skor, etiket ve kararlar CoinGecko alanı değildir; arayüzde bu açıkça yazar (ör. "Risk level computed by Token Risk Agent from CoinGecko and Solana data — not a CoinGecko rating").
 - **Kit notu:** Solana'da honeypot alanı yoktur; plan honeypot kullanmaz.
 - **Rapor dili:** Al, sat ya da tut tavsiyesi yok. Her rapor ekranında "Not financial advice." yazar.
@@ -34,6 +34,17 @@ Kota, önbellek, günlük bütçe ve oturum verisi bir `KV` arayüzü arkasında
 - **Testler:** Testler gerçek Anthropic ya da CoinGecko çağrısı yapmaz; `fetch` ve SDK mock'lanır. Gerçek çağrı yalnızca Task 0'da ve Task 15'teki duman testinde yapılır, ikisi de kullanıcı onayıyla.
 - **Dosya yerleşimi:** Testler kaynağın yanında `*.test.ts` olarak durur. Import'larda `@/` alias'ı kullanılır.
 - **Commit:** Her görev sonunda Conventional Commit atılır. Kullanıcı commit'lerin agent tarafından yapılmasına izin verdi. Push yapılmaz.
+
+## Doküman taraması ekleri (2026-12-06, `docs/coingecko-docs-review.md`)
+Task 3–8 bu maddeleri uygular; ayrıntılar ve kaynak URL'ler o dosyadadır.
+- **Havuz detayı:** `GET /onchain/networks/solana/pools/{pool}?include_volume_breakdown=true&include_composition=true` → `buy_volume_usd`/`sell_volume_usd` (m5…h24) ve `locked_liquidity_percentage`. `cg.poolDetails(pool)` olarak Task 3'te eklenir. `buy_sell_imbalance` sinyali bu h24 değerlerinden hesaplanır (trades sayfalamasına gerek kalmaz). `locked_liquidity_percentage` null ise sinyal `unavailable`.
+- **Geliştirici (deployer) cüzdanı:** token info `developer_address` ve `developer_holding_percentage`. Yeni anlık sinyal `dev_holding` (medium > %5, high > %20). Yeni olay `dev_sell`: `cg.walletTrades(dev, { token: mint })` ile son 7 günde geliştirici satışı → high; toplam satış likiditenin ≥ %10'u → critical. Agent'ın `get_wallet_activity` aracı `token` filtresini destekler; geliştirici adresi evidence'ta olduğu için izinlidir.
+- **Yeni anlık sinyal `lp_locked`:** `locked_liquidity_percentage` < %50 → medium (Solana'da kapsam doğrulanmadı; null → unavailable).
+- **Holder çıkışları:** `top_holders?include_pnl_details=true` (Beta, sık null) → agent aracı `get_top_holders` bunu ister; sinyal motoru kullanmaz.
+- **OHLCV:** 6 aya kadar, `before_timestamp` ile daha geri; `minute` timeframe var. Olay anını netleştirmek için agent aracı `get_ohlcv` `minute` timeframe'i de kabul eder.
+- **`is_honeypot`:** Solana'da tasarım gereği "unknown"; hiçbir yerde kullanılmaz.
+- **Demo key:** `top_holders`, `holders_chart`, `top_traders`, cüzdan endpoint'leri yok; ilgili sinyaller `unavailable` (spec §6.6).
+- **Kredi:** 4xx/5xx kredi harcamaz ama rate limit'e sayılır.
 
 ## Review Focus
 1. **CoinGecko'da olmayan ya da havuzu olmayan token** (yeni basılmış, sahte veya yanlış adres). Beklenen: çökme yok. `liquidity` sinyali `high` ve özeti "No trading pools found". Rapor "no market data" der. → Task 4 ve Task 12 testleri.
@@ -210,8 +221,10 @@ tests/fixtures/*.json               # Task 0'da kaydedilen gerçek yanıtlar
     - `pools: PoolSnap[]`
     - `info?`, `topHolders?`, `holdersHistory?: {t: string; count: number}[]`
     - `trades?: TradeSnap[]`, `ohlcvHour?: Candle[]`
+    - `poolDetails?` (en likit havuz: buy/sell volume h24, `locked_liquidity_percentage`) — `cg.poolDetails(pool)` bu görevde client'a eklenir
+    - `developer?: { address: string; holdingPct: number | null }`, `devTrades?: TradeSnap[]` (`cg.walletTrades(dev, { token: mint, tradingPeriod: '7d' })`; `walletTrades` imzasına opsiyonel `token` filtresi bu görevde eklenir)
     - `mintInfo?`
-    - `availability: Record<'pools'|'info'|'topHolders'|'holdersHistory'|'trades'|'ohlcv'|'mintInfo', Availability>`
+    - `availability: Record<'pools'|'info'|'topHolders'|'holdersHistory'|'trades'|'ohlcv'|'mintInfo'|'poolDetails'|'devTrades', Availability>` (`Availability` ayrıca `'skipped'` değerini alır: quick modda çekilmeyen alanlar)
     - Her alt kayıt, ilgili evidence id'sini taşır: `evidenceId`.
   - `collectTokenData(mint: string, store: EvidenceStore, opts?: { quick?: boolean }): Promise<TokenSnapshot>`
     - Çağrıları `Promise.allSettled` ile paralel yapar.
@@ -238,7 +251,7 @@ tests/fixtures/*.json               # Task 0'da kaydedilen gerçek yanıtlar
 - Üretir:
   - `type Severity = 'none'|'low'|'medium'|'high'|'critical'`
   - `type RiskLevel = 'Low'|'Medium'|'High'|'Critical'`
-  - `type SignalId = 'mint_authority'|'freeze_authority'|'top10_share'|'liquidity'|'vol_liq_ratio'|'buy_sell_imbalance'|'pool_age'|'price_move'|'fdv_liq_ratio'|'gt_score'|'holder_trend'` ve olay sinyalleri (Task 5)
+  - `type SignalId = 'mint_authority'|'freeze_authority'|'top10_share'|'liquidity'|'vol_liq_ratio'|'buy_sell_imbalance'|'pool_age'|'price_move'|'fdv_liq_ratio'|'gt_score'|'holder_trend'|'dev_holding'|'lp_locked'` ve olay sinyalleri (Task 5)
   - `interface Signal { id: SignalId; status: 'ok'|'not_checked'|'unavailable'; severity: Severity; value: number|boolean|null; summary: string; evidence: EvidenceId[] }`
   - `snapshotSignals(s: TokenSnapshot): Signal[]`
   - `computeLevel(signals: Signal[]): RiskLevel`
@@ -257,6 +270,8 @@ tests/fixtures/*.json               # Task 0'da kaydedilen gerçek yanıtlar
 | price_move (24s, mutlak) | > %30 | > %60 | – |
 | fdv_liq_ratio | > 50 | > 200 | – |
 | gt_score | < 50 | < 30 | – |
+| dev_holding (geliştirici payı) | > %5 | > %20 | – |
+| lp_locked (kilitli likidite) | < %50 | – | – |
 
 `computeLevel` kuralları:
 1. Sadece `status==='ok'` olan sinyaller hesaba girer.
@@ -283,7 +298,7 @@ tests/fixtures/*.json               # Task 0'da kaydedilen gerçek yanıtlar
 **Arayüzler:**
 - Kullanır: `TokenSnapshot`, `Signal`, `computeLevel`
 - Üretir:
-  - `type EventKind = 'liquidity_drop'|'holder_drop'|'holder_spike'|'large_sell'|'repeated_sells'|'volume_spike'|'pump_dump'|'new_pool_drain'`
+  - `type EventKind = 'liquidity_drop'|'holder_drop'|'holder_spike'|'large_sell'|'repeated_sells'|'volume_spike'|'pump_dump'|'new_pool_drain'|'dev_sell'`
   - `interface TimelineEvent { at: string /* ISO */; kind: EventKind; magnitude: number; summary: string; evidence: EvidenceId[]; origin: 'code'|'agent' }`
   - `detectEvents(s: TokenSnapshot): { events: TimelineEvent[]; signals: Signal[] }`
     - Her `EventKind` için bir `Signal` üretilir. Signal id'si `event_<kind>` olur ve severity, ilgili olayın en büyüğüne göre belirlenir.
@@ -296,6 +311,7 @@ tests/fixtures/*.json               # Task 0'da kaydedilen gerçek yanıtlar
 - **volume_spike:** Saatlik hacim, 7 günlük saatlik medyanın ≥ 10 katı → medium.
 - **pump_dump:** 72 saat içinde zirveye ≥ %100 yükseliş, ardından zirveden ≥ %50 düşüş → high.
 - **liquidity_drop:** Task 0'da likidite geçmişi bulunduysa, 24 saatte ≥ %30 düşüş → high. Bulunmadıysa yaklaşık bir türetme: bir saatte fiyat ≥ %30 düşer ve aynı saat içinde `large_sell` olayı da vardır → high. Olay özetinde "suspected" ifadesi geçer.
+- **dev_sell:** Geliştirici cüzdanının son 7 gündeki satışları (Task 3'te `snapshot.devTrades`) → high; toplam satış USD ≥ likiditenin %10'u → critical.
 - **new_pool_drain:** Havuz < 72 saatlik ve bu sürede `liquidity_drop` ya da `pump_dump` olayı var → critical.
 
 - [ ] **Step 1: Testleri yaz.** Sentetik snapshot'larla:
