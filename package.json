@@ -10,7 +10,8 @@
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit",
     "secrets": "gitleaks git --redact --no-banner",
-    "probe": "node --env-file-if-exists=.env.local scripts/probe.mjs"
+    "probe": "node --env-file-if-exists=.env.local scripts/probe.mjs",
+    "probe:depth": "node --env-file-if-exists=.env.local scripts/probe-depth.mjs"
   },
   "dependencies": {
     "next": "16.5.0",
