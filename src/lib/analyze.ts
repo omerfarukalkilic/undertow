@@ -24,14 +24,15 @@ import {
   settleBudget,
 } from '@/lib/store/limits';
 import { keptFigures, RESULT_CAP_BYTES, shrinkEvidence } from '@/lib/slim-evidence';
-import { verifyReport } from '@/lib/verify';
+import { isEmptyReport, verifyReport } from '@/lib/verify';
 
 /*
  * Analysis orchestration (brief, Task 12).
  * Order: cache -> per-mint lock (TTL = maxDuration) -> report cache re-check -> reserve budget -> consume quota -> collect -> signals/events/level -> agent -> settle -> verify -> merge -> cache.
  * Once a reservation is held, settleBudget runs exactly once (finally); refundQuota runs exactly once when quota was
  * consumed and no report was produced; each cleanup is isolated (logged, never thrown). Budget-exhausted (no-AI)
- * results are cached under `signals:{mint}` (300 s), never under `report:`. Agent failures (ai_unavailable) are cached there
+ * results are cached under `signals:{mint}` (300 s), never under `report:`. Agent failures (ai_unavailable, which includes a
+ * report that verified to nothing) are cached there
  * too for 60 s so refreshes do not re-run the agent; a hit is served before the lock, without budget or quota.
  * readCachedAnalysis is the cache-only read behind GET /api/analyze. The level is always computeLevel(signals): the agent cannot change it.
  */
@@ -179,6 +180,7 @@ export async function readCachedAnalysis(mint: string, kv: KV): Promise<Analysis
 interface RunLog {
   costUsd: number; // the amount settled against the daily budget (0 when nothing was reserved)
   agent: AgentResult | null;
+  emptyReport?: boolean; // the agent's report verified to nothing and was dropped (outcome ai_unavailable)
 }
 
 const round4 = (x: number) => Math.round(x * 1e4) / 1e4;
@@ -206,6 +208,7 @@ function logAnalysis(mint: string, deps: AnalyzeDeps, out: AnalyzeOutcome | unde
       outcome: outcomeOf(out),
       cached: out?.result?.cached ?? false,
       agentError: log.agent?.error,
+      emptyReport: log.emptyReport ?? false,
       costUsd: round4(log.costUsd),
       apiCalls: u?.apiCalls ?? 0,
       toolCalls: log.agent?.trace.length ?? 0,
@@ -313,6 +316,14 @@ async function analyzeUnlocked(mint: string, deps: AnalyzeDeps, log: RunLog): Pr
     }
 
     const report = verifyReport(agentRes.draft, store, undefined, now());
+    if (isEmptyReport(report)) {
+      // nothing verified: handled like an agent failure (quota refunded, 60 s failure cache, retry allowed), so an
+      // empty report is neither charged nor served from the report cache to the next reader
+      log.emptyReport = true;
+      const failed = buildResult(mint, p, store, { report: null, reportError: 'ai_unavailable', trace: agentRes.trace }, now());
+      await safely('signals cache write', () => setCachedSignals(kv, mint, forCache(failed), AI_ERROR_TTL_SEC));
+      return { status: 200, result: failed };
+    }
     const result = buildResult(mint, p, store, { report, trace: agentRes.trace }, now(), agentRes.draft);
     keepQuota = true;
     await safely('report cache write', () => setCachedReport(kv, mint, forCache(result)));

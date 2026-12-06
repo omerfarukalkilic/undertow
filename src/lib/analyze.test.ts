@@ -136,6 +136,33 @@ describe('analyzeToken', () => {
     expect(await kv.get(`report:${MINT}`)).toBeNull();
   });
 
+  it('a report that verifies to nothing → ai_unavailable, quota refunded, only the 60 s failure cache', async () => {
+    const wrong = (input: RunAgentInput): ReportDraft => {
+      const d = goodDraft(input);
+      const bad = { ...d.keyPoints[0], figures: [{ ...d.keyPoints[0].figures[0], value: d.keyPoints[0].figures[0].value * 7 + 1 }] };
+      return { ...d, summary: 'Liquidity is 123,456 USD.', keyPoints: [bad, bad, bad] };
+    };
+    const r = await run({ agent: agentOk(wrong) });
+    expect(r.status).toBe(200);
+    expect(r.result!.report).toBeNull();
+    expect(r.result!.reportError).toBe('ai_unavailable');
+    expect(r.result!.signals.length).toBeGreaterThan(0);
+    expect(await kv.get(quotaKey())).toBe(0);
+    expect(await kv.get(`report:${MINT}`)).toBeNull();
+    expect((await kv.get<AnalysisResult>(`signals:${MINT}`))!.reportError).toBe('ai_unavailable');
+  });
+
+  it('a report with one verified claim is kept and charged', async () => {
+    const one = (input: RunAgentInput): ReportDraft => {
+      const d = goodDraft(input);
+      return { ...d, summary: 'Liquidity is 123,456 USD.' };
+    };
+    const r = await run({ agent: agentOk(one) });
+    expect(r.result!.report!.keyPoints.length).toBe(3);
+    expect(await kv.get(quotaKey())).toBe(1);
+    expect(await kv.get(`report:${MINT}`)).not.toBeNull();
+  });
+
   it('agent error is cached 60 s: a repeat within 60 s makes 0 agent calls and uses no quota; after expiry it runs again', async () => {
     let t = Date.now();
     const ckv = new MemoryKV(() => t);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EvidenceStore } from '@/lib/evidence';
 import type { ReportDraft } from '@/lib/agent/report-schema';
 import { reportDraftSchema } from '@/lib/agent/report-schema';
-import { extractNumbers, SUMMARY_WITHHELD, verifyReport, type Figure } from './verify';
+import { extractNumbers, isEmptyReport, SUMMARY_WITHHELD, verifyReport, type Figure } from './verify';
 
 const setup = () => {
   const store = new EvidenceStore();
@@ -457,5 +457,16 @@ describe('agent event time and magnitude', () => {
   });
   it('claim checks take priority over event checks', () => {
     expect(rejectedAs(ev({ at: 'bad', figures: [{ value: 5, evidence: 'E1', path: 'usd' }], magnitude: 5 }))).toEqual(['value_mismatch']);
+  });
+});
+
+describe('isEmptyReport', () => {
+  const claim = { text: 'x', figures: [] };
+  const base = { summary: SUMMARY_WITHHELD, keyPoints: [], findings: [], agentEvents: [], rejected: [] };
+  it('is true only when the summary was withheld and nothing else survived', () => {
+    expect(isEmptyReport(base)).toBe(true);
+    expect(isEmptyReport({ ...base, summary: 'Low activity.' })).toBe(false);
+    expect(isEmptyReport({ ...base, keyPoints: [claim] })).toBe(false);
+    expect(isEmptyReport({ ...base, findings: [claim] })).toBe(false);
   });
 });
