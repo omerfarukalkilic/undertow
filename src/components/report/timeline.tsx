@@ -8,10 +8,10 @@ import type { Evidence } from '@/lib/evidence';
 import { inlineEvidenceIds } from '@/lib/evidence-refs';
 import { evidenceJson, formatNum, formatUsd, utcLong, utcShort } from '@/lib/format';
 import { EVENT_LABEL, SEVERITY_LABEL } from '@/lib/labels';
+import { eventSeverity, featuredEvent } from '@/lib/signals/event-rank';
 import type { TimelineEvent } from '@/lib/signals/events';
 import type { Signal } from '@/lib/signals/types';
 
-const ranks = { none: 0, low: 1, medium: 2, high: 3, critical: 4 };
 const titles = { ...EVENT_LABEL, large_sell: 'Large sell', volume_spike: 'Volume spike', holder_drop: 'Holder drop', holder_spike: 'Holder spike' };
 
 function RecordDetail({ source, at }: { source: Evidence; at: string }) {
@@ -30,9 +30,8 @@ export function Timeline({ events, signals, evidence, generatedAt, archived }: {
 }) {
   const [selected, select] = useState<number | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const severity = (e: TimelineEvent) => signals.find(s => s.id === 'event_' + e.kind && s.status === 'ok')?.severity ?? 'none';
-  const rank = (e: TimelineEvent) => e.origin === 'agent' ? -1 : ranks[severity(e)];
-  const featured = events.reduce((best, e, i) => rank(e) >= rank(events[best]) ? i : best, 0);
+  const severity = (e: TimelineEvent) => eventSeverity(e, signals);
+  const featured = featuredEvent(events, signals);
   const index = selected !== null && selected < events.length ? selected : featured;
   const event = events[index];
   const spike = events.findIndex(e=>e.kind==='volume_spike');

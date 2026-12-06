@@ -37,6 +37,8 @@ export interface TimelineEvent {
   origin: 'code' | 'agent';
   // every number the summary prints, unrounded (code events only): becomes citable fields of the derived evidence
   details?: Record<string, number>;
+  // this event's own rating (code events only; the event_<kind> signal carries the worst of its kind)
+  severity?: Severity;
 }
 
 const HOUR = 3_600_000;
@@ -70,7 +72,7 @@ const tradeWindow = (ms: number) => (ms < 60_000 ? 'trades from a span under 1 m
 const dur = (key: string, ms: number): Record<string, number> => ({ [`${key}Minutes`]: ms / 60_000, [`${key}Hours`]: ms / HOUR });
 
 function mkEvent(kind: EventKind, t: number, magnitude: number, summary: string, evidence: EvidenceId[], sev: Severity, details: Record<string, number>): Ev {
-  return { sev, event: { at: new Date(t).toISOString(), kind, magnitude, summary: clip(summary), evidence: uniq(evidence), origin: 'code', details } };
+  return { sev, event: { at: new Date(t).toISOString(), kind, magnitude, summary: clip(summary), evidence: uniq(evidence), origin: 'code', details, severity: sev } };
 }
 
 export function detectEvents(s: TokenSnapshot, now: number = Date.now()): { events: TimelineEvent[]; signals: Signal[] } {

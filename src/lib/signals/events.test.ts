@@ -47,6 +47,13 @@ describe('detectEvents', () => {
     expect(r.events.filter((e) => e.kind === 'large_sell')).toHaveLength(1);
   });
 
+  it('each large sell carries its own severity; the signal carries the worst', () => {
+    const r = detectEvents(withTrades([trade(NOW - HOUR, 'sell', 30_000, 'W2'), trade(NOW - 5 * HOUR, 'sell', 120_000)]), NOW);
+    const sells = r.events.filter((e) => e.kind === 'large_sell');
+    expect(sells.map((e) => [e.magnitude, e.severity])).toEqual(expect.arrayContaining([[3, 'medium'], [12, 'high']]));
+    expect(sig(r, 'event_large_sell').severity).toBe('high');
+  });
+
   it('same wallet 3 sells in 40min totaling 6% → repeated_sells high', () => {
     const t0 = NOW - 5 * HOUR;
     const r = detectEvents(withTrades([trade(t0, 'sell', 21_000), trade(t0 + 20 * 60_000, 'sell', 21_000), trade(t0 + 40 * 60_000, 'sell', 21_000)]), NOW);
