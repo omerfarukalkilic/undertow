@@ -1,4 +1,5 @@
 import 'server-only';
+import { cg } from '@/lib/coingecko/client';
 import { collectTokenData } from '@/lib/collect';
 import { EvidenceStore } from '@/lib/evidence';
 import { UpstreamError } from '@/lib/http';
@@ -11,8 +12,9 @@ import { getKV, type KV } from '@/lib/store/kv';
 export const MAX_TOKENS = 50;
 export const CONCURRENCY = 5;
 const MAX_TEXT = 64;
+const MULTI_BATCH = 30; // tokens/multi address limit
 const CACHE_TTL_SEC = 900;
-const NO_MARKET_TTL_SEC = 120; // short: a fresh listing should show up soon
+const PARTIAL_TTL_SEC = 60; // partial/degraded/error: short, but still stops per-scan refetch amplification
 
 export interface QuickItem {
   mint: string;
@@ -64,10 +66,14 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (t: T) => Promise<R
 
 const CRITICAL: SignalId[] = ['mint_authority', 'freeze_authority'];
 
-/** `cacheable` is false for partial data (a source errored/plan-gated or a signal is unavailable). */
-async function quickOne(mint: string, rpc: RpcLike | undefined): Promise<{ item: Cached; cacheable: boolean }> {
+/** `ttlSec` is 900 for complete results (incl. noMarketData) and 60 for partial/degraded ones. */
+async function quickOne(mint: string, rpc: RpcLike | undefined): Promise<{ item: Cached; ttlSec: number }> {
   try {
     const snap = await collectTokenData(mint, new EvidenceStore(), { quick: true, rpc });
+    // spam/airdrop tokens: a mint account exists but CoinGecko knows nothing about them
+    if (snap.availability.pools === 'not_found' && snap.availability.info === 'not_found') {
+      return { item: { ...empty(mint), noMarketData: true }, ttlSec: CACHE_TTL_SEC };
+    }
     const signals = snapshotSignals(snap, Date.now());
     const ids = (status: string) => signals.filter((s) => s.status === status).map((s) => s.id);
     const checked = ids('ok');
@@ -85,10 +91,10 @@ async function quickOne(mint: string, rpc: RpcLike | undefined): Promise<{ item:
       unavailable,
       ...(partial ? { partial: true as const } : {}),
     };
-    return { item, cacheable: !degraded && unavailable.length === 0 };
+    return { item, ttlSec: degraded || partial || unavailable.length > 0 ? PARTIAL_TTL_SEC : CACHE_TTL_SEC };
   } catch (err) {
     if (err instanceof UpstreamError && err.kind === 'not_found') {
-      return { item: { ...empty(mint), noMarketData: true }, cacheable: true };
+      return { item: { ...empty(mint), noMarketData: true }, ttlSec: CACHE_TTL_SEC };
     }
     throw err;
   }
@@ -96,7 +102,7 @@ async function quickOne(mint: string, rpc: RpcLike | undefined): Promise<{ item:
 
 /**
  * Free, AI-less wallet check. Cost is bounded: at most 50 tokens (largest balances),
- * collectTokenData({quick}) per mint, 5 at a time, complete results cached per mint.
+ * one tokens/multi call per 30 mints, collectTokenData({quick}) for mints it knows, 5 at a time, every result cached per mint.
  */
 export async function quickCheck(
   owner: string,
@@ -120,19 +126,34 @@ export async function quickCheck(
     }),
   );
 
-  // CoinGecko tokens/multi silently drops some tokens, so absence there proves nothing:
-  // every mint goes through the quick collect and only its not_found marks noMarketData.
-  const collected = await mapLimit(missing, CONCURRENCY, (m) => quickOne(m, deps.rpc));
-  for (const [i, r] of collected.entries()) {
-    const mint = missing[i];
-    if (r.status === 'fulfilled') {
-      results.set(mint, r.value.item);
-      if (r.value.cacheable) {
-        await kv.set(`quick:${mint}`, r.value.item, { ttlSec: r.value.item.noMarketData ? NO_MARKET_TTL_SEC : CACHE_TTL_SEC });
-      }
-    } else {
-      results.set(mint, { ...empty(mint), error: true }); // errors are not cached
+  // tokens/multi returns every token GeckoTerminal knows: absent mints have no market data and skip collect.
+  // A failed batch proves nothing: its mints fall through to collect (and nothing is cached for the failure).
+  const known = new Set<string>();
+  const batches: string[][] = [];
+  for (let i = 0; i < missing.length; i += MULTI_BATCH) batches.push(missing.slice(i, i + MULTI_BATCH));
+  const failed = new Set<string>();
+  const multi = await mapLimit(batches, CONCURRENCY, (b) => cg.tokensMulti(b));
+  multi.forEach((r, i) => {
+    if (r.status === 'fulfilled') for (const t of r.value) known.add(t.address);
+    else for (const m of batches[i]) failed.add(m);
+  });
+
+  const toCollect: string[] = [];
+  for (const mint of missing) {
+    if (failed.has(mint) || known.has(mint)) toCollect.push(mint);
+    else {
+      const c = { ...empty(mint), noMarketData: true };
+      results.set(mint, c);
+      await kv.set(`quick:${mint}`, c, { ttlSec: CACHE_TTL_SEC });
     }
+  }
+
+  const collected = await mapLimit(toCollect, CONCURRENCY, (m) => quickOne(m, deps.rpc));
+  for (const [i, r] of collected.entries()) {
+    const mint = toCollect[i];
+    const item = r.status === 'fulfilled' ? r.value.item : { ...empty(mint), error: true as const };
+    results.set(mint, item);
+    await kv.set(`quick:${mint}`, item, { ttlSec: r.status === 'fulfilled' ? r.value.ttlSec : PARTIAL_TTL_SEC });
   }
 
   const items = balances.map((b): QuickItem => ({ ...(results.get(b.mint) ?? empty(b.mint)), uiAmount: b.uiAmount }));

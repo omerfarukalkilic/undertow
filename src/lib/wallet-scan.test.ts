@@ -6,9 +6,11 @@ import type { Signal } from '@/lib/signals/types';
 const h = vi.hoisted(() => ({
   balances: vi.fn(),
   collect: vi.fn(),
+  multi: vi.fn(),
   signals: vi.fn(),
 }));
 vi.mock('@/lib/solana/rpc', () => ({ getWalletTokenBalances: h.balances }));
+vi.mock('@/lib/coingecko/client', () => ({ cg: { tokensMulti: h.multi } }));
 vi.mock('@/lib/collect', () => ({ collectTokenData: h.collect }));
 vi.mock('@/lib/signals/snapshot', () => ({ snapshotSignals: h.signals }));
 
@@ -33,6 +35,7 @@ const GOOD = () => [
 beforeEach(() => {
   vi.resetAllMocks();
   h.collect.mockImplementation(async (mint: string) => snap(mint));
+  h.multi.mockImplementation(async (mints: string[]) => mints.map((address) => ({ address })));
   h.signals.mockImplementation(GOOD);
 });
 
@@ -78,7 +81,6 @@ describe('quickCheck', () => {
     const r = await quickCheck('OWNER', { kv });
     expect(r.items.find((i) => i.mint === 'B')).toMatchObject({ error: true, level: null, noMarketData: false });
     expect(r.items.find((i) => i.mint === 'C')!.level).toBe('Low');
-    expect(await kv.get('quick:B')).toBeNull();
   });
 
   it('quick check marks non-quick signals as notChecked', async () => {
@@ -100,7 +102,7 @@ describe('quickCheck', () => {
     });
   });
 
-  it('missing authority signal → level null + partial, and not cached', async () => {
+  it('missing authority signal → level null + partial', async () => {
     h.balances.mockResolvedValue([bal('A', 1)]);
     h.signals.mockReturnValue([
       sig('mint_authority', 'unavailable'),
@@ -110,34 +112,84 @@ describe('quickCheck', () => {
     const kv = new MemoryKV();
     const r = await quickCheck('OWNER', { kv });
     expect(r.items[0]).toMatchObject({ level: null, partial: true });
-    expect(await kv.get('quick:A')).toBeNull();
   });
 
-  it('partial result (source error / unavailable signal) is not cached', async () => {
-    h.balances.mockResolvedValue([bal('A', 1), bal('B', 1)]);
-    h.collect.mockImplementation(async (mint: string) => snap(mint, mint === 'A' ? { pools: 'error' } : { pools: 'plan' }));
-    const kv = new MemoryKV();
-    await quickCheck('OWNER', { kv });
-    expect(await kv.get('quick:A')).toBeNull();
-    expect(await kv.get('quick:B')).toBeNull();
-    h.collect.mockImplementation(async (mint: string) => snap(mint));
-    h.signals.mockReturnValue([...GOOD(), sig('pool_age', 'unavailable')]);
-    await quickCheck('OWNER', { kv });
-    expect(await kv.get('quick:A')).toBeNull();
-  });
-
-  it('complete result is cached 900 s, noMarketData only 120 s', async () => {
-    h.balances.mockResolvedValue([bal('A', 1), bal('G', 1)]);
-    h.collect.mockImplementation(async (mint: string) => {
-      if (mint === 'G') throw new UpstreamError('not_found', 'x');
-      return snap(mint);
-    });
+  it('partial result is cached for 60 s, never 900', async () => {
+    h.balances.mockResolvedValue([bal('A', 1), bal('B', 1), bal('C', 1)]);
+    h.collect.mockImplementation(async (mint: string) => snap(mint, mint === 'A' ? { pools: 'error' } : mint === 'B' ? { pools: 'plan' } : {}));
+    h.signals.mockImplementation(() => [...GOOD(), sig('pool_age', 'unavailable')]);
     const kv = new MemoryKV();
     const set = vi.spyOn(kv, 'set');
     await quickCheck('OWNER', { kv });
-    const ttl = (k: string) => set.mock.calls.find((c) => c[0] === k)![2]?.ttlSec;
-    expect(ttl('quick:A')).toBe(900);
-    expect(ttl('quick:G')).toBe(120);
+    for (const m of ['A', 'B', 'C']) expect(set.mock.calls.find((c) => c[0] === `quick:${m}`)![2]?.ttlSec).toBe(60);
+  });
+
+  it('missing authority (partial) is cached for 60 s', async () => {
+    h.balances.mockResolvedValue([bal('A', 1)]);
+    h.signals.mockReturnValue([sig('mint_authority', 'unavailable'), sig('liquidity', 'ok')]);
+    const kv = new MemoryKV();
+    const set = vi.spyOn(kv, 'set');
+    await quickCheck('OWNER', { kv });
+    expect(set.mock.calls[0][2]?.ttlSec).toBe(60);
+  });
+
+  it('thrown non-not_found error is cached for 60 s', async () => {
+    h.balances.mockResolvedValue([bal('A', 1)]);
+    h.collect.mockRejectedValue(new Error('boom'));
+    const kv = new MemoryKV();
+    const set = vi.spyOn(kv, 'set');
+    await quickCheck('OWNER', { kv });
+    expect(set.mock.calls[0][2]?.ttlSec).toBe(60);
+  });
+
+  it('complete result is cached 900 s', async () => {
+    h.balances.mockResolvedValue([bal('A', 1)]);
+    const kv = new MemoryKV();
+    const set = vi.spyOn(kv, 'set');
+    await quickCheck('OWNER', { kv });
+    expect(set.mock.calls[0][2]?.ttlSec).toBe(900);
+  });
+
+  it('spam token (mint ok, pools/info not_found) → noMarketData, cached 900 s, 0 collect calls on rescan', async () => {
+    h.balances.mockResolvedValue([bal('SPAM', 1)]);
+    h.collect.mockImplementation(async (mint: string) => snap(mint, { pools: 'not_found', info: 'not_found', mintInfo: 'ok' }));
+    const kv = new MemoryKV();
+    const set = vi.spyOn(kv, 'set');
+    const r = await quickCheck('OWNER', { kv });
+    expect(r.items[0]).toMatchObject({ noMarketData: true, level: null });
+    expect(set.mock.calls[0][2]?.ttlSec).toBe(900);
+    h.collect.mockClear();
+    h.multi.mockClear();
+    await quickCheck('OWNER', { kv });
+    expect(h.collect).not.toHaveBeenCalled();
+    expect(h.multi).not.toHaveBeenCalled();
+  });
+
+  it('mint absent from tokensMulti → noMarketData, no collect, cached 900 s', async () => {
+    h.balances.mockResolvedValue([bal('KNOWN', 2), bal('GHOST', 1)]);
+    h.multi.mockResolvedValue([{ address: 'KNOWN' }]);
+    const kv = new MemoryKV();
+    const set = vi.spyOn(kv, 'set');
+    const r = await quickCheck('OWNER', { kv });
+    expect(h.collect).toHaveBeenCalledTimes(1);
+    expect(h.collect).toHaveBeenCalledWith('KNOWN', expect.anything(), expect.anything());
+    expect(r.items.find((i) => i.mint === 'GHOST')).toMatchObject({ noMarketData: true, level: null });
+    expect(set.mock.calls.find((c) => c[0] === 'quick:GHOST')![2]?.ttlSec).toBe(900);
+  });
+
+  it('tokensMulti batch failure → its mints go through collect, not noMarketData, failure not cached', async () => {
+    h.balances.mockResolvedValue([bal('A', 1)]);
+    h.multi.mockRejectedValue(new Error('429'));
+    const kv = new MemoryKV();
+    const r = await quickCheck('OWNER', { kv });
+    expect(h.collect).toHaveBeenCalledTimes(1);
+    expect(r.items[0]).toMatchObject({ noMarketData: false, level: 'Low' });
+  });
+
+  it('batches tokensMulti in groups of 30', async () => {
+    h.balances.mockResolvedValue(Array.from({ length: 50 }, (_, i) => bal(`M${i}`, i + 1)));
+    await quickCheck('OWNER', { kv: new MemoryKV() });
+    expect(h.multi.mock.calls.map((c) => c[0].length).sort()).toEqual([20, 30]);
   });
 
   it('aggregates duplicate token accounts by mint before the cap', async () => {
