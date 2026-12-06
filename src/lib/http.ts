@@ -28,13 +28,14 @@ function waitMs(res: Response | undefined, attempt: number): number {
 
 // CoinGecko plan errors: error_code 10005 ("Plan Restricted"), body `{status:{error_code,error_message}}`
 // (nesting under `error` also handled). Exact HTTP status for 10005 is not documented, so we match the body.
-function looksLikePlanError(body: unknown): boolean {
+function looksLikePlanError(body: unknown, status: number): boolean {
+  if (status === 429) return false; // rate-limit bodies mention "API plans" too
   if (body === null || typeof body !== 'object') return false;
   const b = body as Record<string, unknown>;
   const s = (b.status ?? (b.error as Record<string, unknown> | undefined)?.status ?? b.error ?? b) as Record<string, unknown> | string;
   const code = typeof s === 'object' && s !== null ? s.error_code : undefined;
   const msg = typeof s === 'string' ? s : typeof s === 'object' && s !== null ? String(s.error_message ?? '') : '';
-  return code === 10005 || /\bplan\b|subscri|upgrade/i.test(msg);
+  return code === 10005 || /plan restricted|not available on your plan/i.test(msg);
 }
 
 function pathOf(url: string): string {
@@ -85,8 +86,8 @@ export async function fetchJson<T>(url: string, init: Omit<FetchJsonInit, 'schem
       }
 
       const body: unknown = await res.json().catch(() => undefined);
-      if (res.status === 401 || res.status === 403 || looksLikePlanError(body)) {
-        if (looksLikePlanError(body)) throw new UpstreamError('plan', `Endpoint not available on this plan: ${where}`, res.status);
+      if (res.status === 401 || res.status === 403 || looksLikePlanError(body, res.status)) {
+        if (looksLikePlanError(body, res.status)) throw new UpstreamError('plan', `Endpoint not available on this plan: ${where}`, res.status);
         throw new UpstreamError('upstream', `Auth error ${res.status}: ${where}`, res.status);
       }
       if (res.status === 404) throw new UpstreamError('not_found', `Not found: ${where}`, 404);

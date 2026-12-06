@@ -1,3 +1,4 @@
+import 'server-only';
 import { z } from 'zod';
 
 // Only COINGECKO_API_KEY is required for the data layer; the rest have defaults or are

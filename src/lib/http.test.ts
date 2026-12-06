@@ -39,6 +39,21 @@ describe('fetchJson', () => {
     expect(err.kind).toBe('upstream');
   });
 
+  it("exhausted 429 with 'subscribe to our API plans' body is rate_limited, not plan", async () => {
+    const body = { status: { error_code: 429, error_message: "You've exceeded the Rate Limit. Please visit https://www.coingecko.com/en/api/pricing to subscribe to our API plans for higher rate limits." } };
+    const f = vi.fn().mockImplementation(async () => json(body, 429, { 'retry-after': '0' }));
+    vi.stubGlobal('fetch', f);
+    const err = await fetchJson('https://x.test/a', { schema, retries: 1 }).catch((e) => e);
+    expect(err.kind).toBe('rate_limited');
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+
+  it("maps 10005 body to plan on a 400 too", async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ status: { error_code: 10005, error_message: 'x' } }, 400)));
+    const err = await fetchJson('https://x.test/a', { schema }).catch((e) => e);
+    expect(err.kind).toBe('plan');
+  });
+
   it("maps 404 to 'not_found'", async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({}, 404)));
     const err = await fetchJson('https://x.test/a', { schema }).catch((e) => e);

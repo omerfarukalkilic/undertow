@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+// All timestamps (`t`) in parsed output are epoch MILLISECONDS (Candle, Trade, HolderPoint).
 // Field names come from docs/probe-results.md. CoinGecko sends numbers as strings, hence coerce.
 // `.nullable()` is applied after coerce so a JSON null stays null instead of becoming 0.
 const num = z.coerce.number();
@@ -158,8 +159,8 @@ export const ohlcvResponse = z
     data: z.object({ attributes: z.object({ ohlcv_list: z.array(z.tuple([z.number(), num, num, num, num, num])) }) }),
   })
   .transform((r) =>
-    // t = unix SECONDS (as sent by the API); list is newest first
-    r.data.attributes.ohlcv_list.map(([t, open, high, low, close, volumeUsd]) => ({ t, open, high, low, close, volumeUsd })),
+    // API sends unix seconds; normalized to ms. List is newest first.
+    r.data.attributes.ohlcv_list.map(([t, open, high, low, close, volumeUsd]) => ({ t: t * 1000, open, high, low, close, volumeUsd })),
   );
 export type Candle = z.infer<typeof ohlcvResponse>[number];
 

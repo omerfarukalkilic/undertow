@@ -59,7 +59,7 @@ describe('cg', () => {
     vi.stubGlobal('fetch', f);
     const c = await cg.poolOhlcv('POOL_001', 'hour', 1000);
     expect(String(f.mock.calls[0][0])).toContain('/pools/POOL_001/ohlcv/hour?limit=1000');
-    expect(c[0]).toMatchObject({ t: 1796558400, volumeUsd: 21020.26685151744 });
+    expect(c[0]).toMatchObject({ t: 1796558400 * 1000, volumeUsd: 21020.26685151744 });
     expect(c[0].close).toBeCloseTo(0.2070478849680463);
   });
 
