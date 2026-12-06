@@ -24,8 +24,25 @@ export function expectedDomain(req: Request): string | null | 'misconfigured' {
   return req.headers.get('host');
 }
 
+const MAX_IP_LEN = 64;
+
+/**
+ * Client IP for rate-limit keys. The left-most x-forwarded-for entry is client-controlled,
+ * so it is never used: prefer the Vercel edge header, then x-real-ip, then the RIGHT-most
+ * x-forwarded-for entry (the hop our proxy appended). Trimmed and capped for use in a KV key.
+ */
 export function clientIp(req: Request): string {
-  return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  const h = req.headers;
+  const candidates = [
+    h.get('x-vercel-forwarded-for')?.split(',')[0],
+    h.get('x-real-ip'),
+    h.get('x-forwarded-for')?.split(',').at(-1),
+  ];
+  for (const c of candidates) {
+    const v = c?.trim();
+    if (v) return v.slice(0, MAX_IP_LEN);
+  }
+  return 'unknown';
 }
 
 /** CSRF: an Origin header, when present, must be this app's origin. */

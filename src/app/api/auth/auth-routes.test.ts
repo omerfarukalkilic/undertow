@@ -144,6 +144,26 @@ describe('auth routes', () => {
     expect((await noncePOST(req('/api/auth/nonce', undefined, { 'x-forwarded-for': '5.6.7.8' }))).status).toBe(200);
   });
 
+  it('spoofed left-most x-forwarded-for entry does not bypass the rate limit', async () => {
+    let last = 200;
+    for (let i = 0; i < 40; i++) {
+      last = (await noncePOST(req('/api/auth/nonce', undefined, { 'x-forwarded-for': `10.0.0.${i}, 9.9.9.9` }))).status;
+    }
+    expect(last).toBe(429);
+  });
+
+  it('client IP prefers x-vercel-forwarded-for, then x-real-ip, over x-forwarded-for', async () => {
+    for (let i = 0; i < 40; i++) {
+      await noncePOST(req('/api/auth/nonce', undefined, { 'x-vercel-forwarded-for': '7.7.7.7', 'x-forwarded-for': `1.1.1.${i}` }));
+    }
+    const vercel = await noncePOST(req('/api/auth/nonce', undefined, { 'x-vercel-forwarded-for': '7.7.7.7, 2.2.2.2' }));
+    expect(vercel.status).toBe(429);
+    for (let i = 0; i < 40; i++) {
+      await noncePOST(req('/api/auth/nonce', undefined, { 'x-real-ip': ' 8.8.8.8 ', 'x-forwarded-for': `1.1.2.${i}` }));
+    }
+    expect((await noncePOST(req('/api/auth/nonce', undefined, { 'x-real-ip': '8.8.8.8' }))).status).toBe(429);
+  });
+
   it('logout clears the cookie', async () => {
     await signIn();
     expect(h.jar.has('tra_session')).toBe(true);
