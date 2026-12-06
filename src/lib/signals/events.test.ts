@@ -133,6 +133,33 @@ describe('detectEvents', () => {
   });
 });
 
+describe('coverage summaries', () => {
+  it('liquidity_drop no-event summary states the trade/candle overlap, not the whole candle span', () => {
+    const t0 = NOW - 2 * DAY;
+    const items = Array.from({ length: 48 }, (_, i) => candle(t0 + i * HOUR, 1)).reverse();
+    const s = withTrades([trade(t0 + 10 * HOUR, 'buy', 10), trade(t0 + 10 * HOUR + 30 * 60_000, 'buy', 10)], { ohlcvHour: { items, evidenceId: 'E22' } });
+    s.availability.ohlcv = 'ok';
+    const x = sig(detectEvents(s, NOW), 'event_liquidity_drop');
+    expect(x.severity).toBe('none');
+    expect(x.summary).toContain('hours with trade data (last 0.5 hours)');
+  });
+
+  it('new_pool_drain: old pool says its first 72h are outside the window; young pool has no doubled words', () => {
+    const oldS = withTrades([], { ohlcvHour: { items: Array.from({ length: 30 }, (_, i) => candle(NOW - 30 * HOUR + i * HOUR, 1)), evidenceId: 'E22' } });
+    oldS.availability.ohlcv = 'ok';
+    const old = detectEvents(oldS, NOW);
+    expect(sig(old, 'event_new_pool_drain').summary).toContain('outside the checked window');
+    const young = base({ pools: [pool({ poolCreatedAt: new Date(NOW - 2 * DAY).toISOString() })], trades: { items: [], evidenceId: 'E20' }, ohlcvHour: { items: Array.from({ length: 30 }, (_, i) => candle(NOW - 30 * HOUR + i * HOUR, 1)), evidenceId: 'E22' } });
+    young.availability.trades = 'ok';
+    young.availability.ohlcv = 'ok';
+    const sm = sig(detectEvents(young, NOW), 'event_new_pool_drain');
+    expect(sm.status).toBe('ok');
+    expect(sm.summary).not.toMatch(/\bthe the\b/);
+    expect(sm.summary).toContain('first 72 hours');
+    expect(sm.summary).not.toContain('outside');
+  });
+});
+
 describe('JUP fixture events', () => {
   afterEach(() => vi.unstubAllGlobals());
   it('JUP fixture → no high/critical events', async () => {
@@ -141,6 +168,9 @@ describe('JUP fixture events', () => {
     expect(r.signals).toHaveLength(9);
     expect(r.signals.filter((x) => x.severity === 'high' || x.severity === 'critical')).toEqual([]);
     expect(sig(r, 'event_dev_sell')).toMatchObject({ status: 'ok', severity: 'none' });
+    for (const k of ['holder_drop', 'holder_spike', 'volume_spike', 'pump_dump', 'liquidity_drop', 'large_sell', 'repeated_sells']) {
+      expect(sig(r, `event_${k}`).status, k).toBe('ok');
+    }
     for (const x of r.signals) if (x.status === 'ok') expect(x.evidence.length).toBeGreaterThanOrEqual(1);
   });
 });

@@ -53,7 +53,7 @@ const LABEL: Record<EventKind, string> = {
 };
 
 type Ev = { event: TimelineEvent; sev: Severity };
-type Result = { status: Signal['status']; events: Ev[]; covered: string; evidence: EvidenceId[] };
+type Result = { status: Signal['status']; events: Ev[]; covered: string; evidence: EvidenceId[]; noneText?: string };
 
 const num = (x: number, dp = 1) => String(Number(x.toFixed(dp)));
 const usd = (x: number) => `$${Math.round(x).toLocaleString('en-US')}`;
@@ -246,7 +246,14 @@ export function detectEvents(s: TokenSnapshot, now: number = Date.now()): { even
         evs.push(mkEvent('liquidity_drop', Date.parse(hit.event.at), fall, `Price fell ${num(fall, 0)}% in one hour with a sell of ${num(hit.event.magnitude)}% of liquidity: suspected liquidity pull`, [...candleEv, ...hit.event.evidence], 'high'));
       }
     }
-    res.liquidity_drop = { status, events: evs, covered: candleCovered || tradeCovered, evidence: uniq([...candleEv, ...tradeEv]) };
+    let noneText: string | undefined;
+    if (ok && trades.length && candles.length) {
+      // the detector needs a candle and a sell in the same hour: real coverage is the trade/candle overlap
+      const lo = Math.max(trades[0].t, candles[0].t);
+      const hi = Math.min(trades[trades.length - 1].t, candles[candles.length - 1].t + HOUR);
+      noneText = hi > lo ? `No suspected liquidity pulls in hours with trade data (last ${hoursText(hi - lo)})` : 'No suspected liquidity pulls: trades and hourly candles do not overlap in time';
+    }
+    res.liquidity_drop = { status, events: evs, covered: candleCovered || tradeCovered, evidence: uniq([...candleEv, ...tradeEv]), noneText };
   }
 
   // dev_sell
@@ -293,7 +300,9 @@ export function detectEvents(s: TokenSnapshot, now: number = Date.now()): { even
         evs.push(mkEvent('new_pool_drain', Date.parse(trig.event.at), age / HOUR, `${trig.event.kind === 'pump_dump' ? 'Pump and dump' : 'Suspected liquidity pull'} ${num(age / HOUR)} hours after the pool was created`, [...trig.event.evidence, ...poolEv], 'critical'));
       }
     }
-    res.new_pool_drain = { status, events: evs, covered: 'the first 72 hours of the most liquid pool', evidence: poolEv };
+    const outside = !Number.isNaN(created) && created + 72 * HOUR < from;
+    const noneText = outside ? 'Pool older than 7 days; its first 72 hours are outside the checked window' : 'No liquidity pull or pump and dump in the first 72 hours of the most liquid pool';
+    res.new_pool_drain = { status, events: evs, covered: '', evidence: poolEv, noneText };
   }
 
   // --- assemble
@@ -313,7 +322,7 @@ export function detectEvents(s: TokenSnapshot, now: number = Date.now()): { even
     }
     all.push(...r.events);
     if (r.events.length === 0) {
-      return { id, status: 'ok', severity: 'none', value: 0, summary: clip(`No ${LABEL[kind]} in the ${r.covered}`), evidence: uniq(r.evidence).length ? uniq(r.evidence) : [] } satisfies Signal;
+      return { id, status: 'ok', severity: 'none', value: 0, summary: clip(r.noneText ?? `No ${LABEL[kind]} in the ${r.covered}`), evidence: uniq(r.evidence).length ? uniq(r.evidence) : [] } satisfies Signal;
     }
     const worst = [...r.events].sort((a, b) => RANK[b.sev] - RANK[a.sev] || b.event.magnitude - a.event.magnitude)[0];
     const prefix = r.events.length > 1 ? `${r.events.length} events, worst: ` : '';

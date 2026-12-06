@@ -23,7 +23,7 @@ export async function buildJupSnapshot(): Promise<TokenSnapshot> {
     if (/\/tokens\/[^/]+\/pools$/.test(p)) return json(fx('jup.pools.json'));
     if (p.endsWith('/info')) return json(info);
     if (p.endsWith('/top_holders')) return json(fx('jup.top_holders.json'));
-    if (p.endsWith('/holders_chart')) return json(fx('jup.holders_chart.json'));
+    if (p.endsWith('/holders_chart')) return json(fx('jup.holders_chart.d7.json'));
     if (p.includes('/ohlcv/')) return json(fx('jup.ohlcv_hour.json'));
     if (/\/wallets\/[^/]+\/trades$/.test(p)) return json(fx('wallet.trades.json')); // developer made no trades
     if (p.endsWith('/trades')) return json({ ...fx('jup.trades.json'), meta: { next_cursor: null } });
