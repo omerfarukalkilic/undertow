@@ -2,14 +2,15 @@
 
 import { createClient, getBase58Decoder } from '@solana/kit';
 import { walletWithoutSigner } from '@solana/kit-plugin-wallet';
-import { createContext, useCallback, useContext, useMemo, useSyncExternalStore, type ReactNode } from 'react';
-import { fetchNonce, logout, verifySignIn, type Failure } from '@/lib/api-client';
+import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { fetchNonce, fetchSession, logout, verifySignIn, type Failure, type SessionInfo } from '@/lib/api-client';
 import { buildSignInMessage } from '@/lib/auth/message';
 
 /*
  * Wallet-standard connection (@solana/kit-plugin-wallet) plus our Sign-In With Solana session.
- * The session itself is an httpOnly cookie; the browser only keeps a hint of which wallet signed in
- * (localStorage) so the header can say so. A 401 from any API clears the hint.
+ * The session itself is an httpOnly cookie. GET /api/session is the source of truth (wallet, plan, limit);
+ * a localStorage hint of the signed-in wallet is used only until that answer arrives (first paint).
+ * A 401 from any API clears both.
  */
 
 let client: ReturnType<typeof makeClient> | undefined;
@@ -30,11 +31,35 @@ function subscribe(l: () => void) {
     window.removeEventListener('storage', l);
   };
 }
-const readSession = () => window.localStorage.getItem(KEY);
+const notify = () => listeners.forEach((l) => l());
+const readHint = () => window.localStorage.getItem(KEY);
+
+// What the server said; 'unknown' until /api/session answers (or when it could not be reached).
+type ServerSession = { known: false } | { known: true; info: SessionInfo | null };
+const UNKNOWN: ServerSession = { known: false };
+let server: ServerSession = UNKNOWN;
+const readServer = () => server;
+
 export function setSessionHint(wallet: string | null) {
   if (wallet) window.localStorage.setItem(KEY, wallet);
-  else window.localStorage.removeItem(KEY);
-  listeners.forEach((l) => l());
+  else {
+    window.localStorage.removeItem(KEY);
+    server = { known: true, info: null };
+  }
+  notify();
+}
+
+/** Ask the server who is signed in. Network/server errors keep the current state (and the hint). */
+export async function refreshSession(): Promise<void> {
+  const r = await fetchSession();
+  if (r.kind === 'ok') {
+    window.localStorage.setItem(KEY, r.session.wallet);
+    server = { known: true, info: r.session };
+  } else if (r.kind === 'unauthorized') {
+    window.localStorage.removeItem(KEY);
+    server = { known: true, info: null };
+  } else return;
+  notify();
 }
 
 export type SignInOutcome = { ok: true } | { ok: false; message: string };
@@ -48,12 +73,28 @@ const failureText = (f: Failure) =>
         ? 'The signature could not be verified. Try signing in again.'
         : 'Sign-in is not available right now. Try again in a few minutes.';
 
-type Ctx = { client: WalletClient; session: string | null; signIn: () => Promise<SignInOutcome>; signOut: () => Promise<SignInOutcome> };
+type Ctx = {
+  client: WalletClient;
+  /** Signed-in wallet: the server's answer, or the local hint until it arrives. */
+  session: string | null;
+  /** Plan and limit from the server; null while unknown or signed out. */
+  info: SessionInfo | null;
+  refresh: () => Promise<void>;
+  signIn: () => Promise<SignInOutcome>;
+  signOut: () => Promise<SignInOutcome>;
+};
 const WalletContext = createContext<Ctx | null>(null);
 
 export function WalletProvider({ children }: { children: ReactNode }) {
   const c = getClient();
-  const session = useSyncExternalStore(subscribe, readSession, () => null);
+  const hint = useSyncExternalStore(subscribe, readHint, () => null);
+  const srv = useSyncExternalStore(subscribe, readServer, () => UNKNOWN);
+  const session = srv.known ? (srv.info?.wallet ?? null) : hint;
+  const info = srv.known ? srv.info : null;
+
+  useEffect(() => {
+    void refreshSession();
+  }, []);
 
   const signIn = useCallback(async (): Promise<SignInOutcome> => {
     const connected = c.wallet.getState().connected;
@@ -72,6 +113,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     const v = await verifySignIn({ message, signature, address });
     if (v.kind !== 'ok') return { ok: false, message: failureText(v) };
     setSessionHint(v.wallet);
+    await refreshSession();
     return { ok: true };
   }, [c]);
 
@@ -87,7 +129,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   }, [c]);
 
-  const value = useMemo(() => ({ client: c, session, signIn, signOut }), [c, session, signIn, signOut]);
+  const value = useMemo(() => ({ client: c, session, info, refresh: refreshSession, signIn, signOut }), [c, session, info, signIn, signOut]);
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }
 

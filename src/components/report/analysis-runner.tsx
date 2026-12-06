@@ -6,9 +6,10 @@ import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
 import { AnalysisFailure, AnalysisStepper, ReportSkeleton } from '@/components/report/analysis-states';
 import { ReportView } from '@/components/report/report-view';
-import { setSessionHint } from '@/components/wallet-provider';
-import { analyze, readCached, type FailureKind } from '@/lib/api-client';
+import { setSessionHint, useWalletContext } from '@/components/wallet-provider';
+import { analyze, readCached, type FailureKind, type SessionInfo } from '@/lib/api-client';
 import type { AnalysisResult } from '@/lib/analyze';
+import { QUOTA_LIMITS } from '@/lib/store/limits';
 
 /*
  * Token page flow (ruling 3): on mount only the free, cache-only GET runs. A paid analysis (POST) starts only from a
@@ -36,11 +37,13 @@ function post(mint: string) {
   return p;
 }
 
-const RUN_NOTE = 'Uses 1 of today’s analyses (Free 3/day). Usually takes 20–40 s.';
+const runNote = (info: SessionInfo | null) =>
+  `Uses 1 of today’s analyses (${info?.plan === 'pro' ? 'Pro' : 'Free'} ${info?.limit ?? QUOTA_LIMITS.free}/day). Usually takes 20–40 s.`;
 
 export function AnalysisRunner({ mint }: { mint: string }) {
   const [state, setState] = useState<{ mint: string; phase: Phase }>({ mint, phase: { kind: 'reading' } });
   const running = useRef(false);
+  const RUN_NOTE = runNote(useWalletContext().info);
   const phase: Phase = state.mint === mint ? state.phase : { kind: 'reading' };
 
   useEffect(() => {

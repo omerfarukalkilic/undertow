@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { Button } from "@/components/button";
+import { PayPro } from "@/components/pay-pro";
+import { paymentConfig, type PaymentConfig } from "@/lib/solana/payment";
 
 export const metadata: Metadata = { title: "Pro" };
 
@@ -53,10 +57,9 @@ export default function ProPage() {
         <h2 id="pay-h" className="text-lg font-semibold">
           Get a 30-day pass
         </h2>
-        {/* Task 14 mounts the USDC payment component here. */}
-        <div id="pro-payment-slot" className="rounded-md border border-dashed border-border px-4 py-6 text-sm text-muted">
-          Paying with USDC from your wallet is being set up and will appear here.
-        </div>
+        <Suspense fallback={<p className="text-sm text-muted">Loading payment options…</p>}>
+          <PaymentSlot />
+        </Suspense>
         <div className="flex flex-wrap items-center gap-3">
           <Button disabled aria-describedby="card-note">
             Pay with card
@@ -68,4 +71,16 @@ export default function ProPage() {
       </section>
     </div>
   );
+}
+
+/** Payment settings are read per request (env), never baked in at build time; misconfigured env = unavailable. */
+async function PaymentSlot() {
+  await connection();
+  let cfg: PaymentConfig | null = null;
+  try {
+    cfg = paymentConfig();
+  } catch {
+    cfg = null;
+  }
+  return <PayPro available={cfg !== null} network={cfg?.network ?? "devnet"} priceUsdc={cfg?.priceUsdc ?? 5} treasury={cfg?.treasury ?? null} />;
 }

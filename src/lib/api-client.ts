@@ -2,6 +2,7 @@
 // distinct message and next step for each (errors are never silent). Types only from server modules.
 import type { AnalysisResult } from '@/lib/analyze';
 import type { SearchResult } from '@/lib/search';
+import type { PaymentError, PaymentIntent } from '@/lib/solana/payment';
 import type { QuickItem } from '@/lib/wallet-scan';
 
 export type FailureKind = 'unauthorized' | 'quota' | 'rate_limited' | 'in_progress' | 'not_found' | 'upstream' | 'invalid' | 'server' | 'network';
@@ -83,4 +84,35 @@ export async function verifySignIn(input: { message: string; signature: string; 
 export async function logout(): Promise<boolean> {
   const r = await call('/api/auth/logout', { method: 'POST' });
   return !isFailure(r) && r.status === 200;
+}
+
+export type SessionInfo = { wallet: string; plan: 'free' | 'pro'; proUntil?: string; limit: number };
+
+/** The server's view of the session (cookie): wallet, plan, daily limit. 401 maps to 'unauthorized'. */
+export async function fetchSession(): Promise<{ kind: 'ok'; session: SessionInfo } | Failure> {
+  const r = await call('/api/session');
+  if (isFailure(r)) return r;
+  return r.status === 200 && typeof r.body.wallet === 'string' ? { kind: 'ok', session: r.body as unknown as SessionInfo } : failure(r.status, r.body);
+}
+
+export type { PaymentError, PaymentIntent };
+type Unavailable = { kind: 'payments_unavailable' };
+const unavailable = (r: { status: number; body: Record<string, unknown> }) => r.status === 503 && r.body.error === 'payments_unavailable';
+
+export async function proIntent(): Promise<{ kind: 'ok'; intent: PaymentIntent } | Unavailable | Failure> {
+  const r = await call('/api/pro/intent', { method: 'POST' });
+  if (isFailure(r)) return r;
+  if (r.status === 200) return { kind: 'ok', intent: r.body as unknown as PaymentIntent };
+  return unavailable(r) ? { kind: 'payments_unavailable' } : failure(r.status, r.body);
+}
+
+/** 'rejected' carries the server's verdict code; not_found means "not visible yet" and is worth retrying. */
+export async function proConfirm(
+  signature: string,
+): Promise<{ kind: 'ok'; proUntil: string } | { kind: 'rejected'; error: PaymentError } | Unavailable | Failure> {
+  const r = await call('/api/pro/confirm', post({ signature }));
+  if (isFailure(r)) return r;
+  if (r.status === 200 && typeof r.body.proUntil === 'string') return { kind: 'ok', proUntil: r.body.proUntil };
+  if ([404, 409, 422].includes(r.status) && typeof r.body.error === 'string') return { kind: 'rejected', error: r.body.error as PaymentError };
+  return unavailable(r) ? { kind: 'payments_unavailable' } : failure(r.status, r.body);
 }

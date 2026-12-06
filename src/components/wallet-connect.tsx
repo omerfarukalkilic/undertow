@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Address } from '@/components/address';
 import { Button } from '@/components/button';
 import { useWalletContext } from '@/components/wallet-provider';
-import { shortAddress } from '@/lib/format';
+import { shortAddress, utcLong } from '@/lib/format';
 
 /** Lists wallet-standard wallets found in this browser, or the connected account. */
 export function WalletPicker({ intro }: { intro?: string }) {
@@ -97,7 +97,7 @@ export function SignInPanel({ onSignedIn }: { onSignedIn?: () => void }) {
 
 /** Header status: who is signed in, with a sign-out action. */
 export function SessionStatus() {
-  const { session, signOut } = useWalletContext();
+  const { session, info, signOut } = useWalletContext();
   const [error, setError] = useState<string | null>(null);
   if (!session) return null;
   return (
@@ -105,6 +105,7 @@ export function SessionStatus() {
       <span>
         Signed in <span className="font-mono">{shortAddress(session)}</span>
       </span>
+      {info?.plan === 'pro' && info.proUntil && <span className="text-accent">Pro until {utcLong(info.proUntil)}</span>}
       <Button
         variant="quiet"
         className="px-1"
