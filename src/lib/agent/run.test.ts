@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cg } from '@/lib/coingecko/client';
 import type { TokenSnapshot } from '@/lib/collect';
 import { EvidenceStore } from '@/lib/evidence';
@@ -30,6 +30,36 @@ const text = (t: string): Block => ({ type: 'text', text: t, citations: null }) 
 const msg = (content: Block[], stop_reason: Anthropic.StopReason = 'tool_use', u = usage): Anthropic.Message =>
   ({ id: `msg_${++seq}`, type: 'message', role: 'assistant', model: 'claude-opus-5-5', content, stop_reason, stop_sequence: null, usage: u }) as unknown as Anthropic.Message;
 
+/** Messages API protocol rules every request must satisfy. */
+function checkProtocol(req: Anthropic.MessageCreateParamsNonStreaming): void {
+  const ms = req.messages;
+  expect(ms[0]?.role).toBe('user');
+  const blocksOf = (m: Anthropic.MessageParam) => (typeof m.content === 'string' ? [] : m.content);
+  ms.forEach((m, i) => {
+    expect(typeof m.content === 'string' ? m.content.length : m.content.length, `message ${i} is empty`).toBeGreaterThan(0);
+    const uses = blocksOf(m).filter((b): b is Anthropic.ToolUseBlockParam => b.type === 'tool_use');
+    const results = blocksOf(m).filter((b) => b.type === 'tool_result');
+    if (i > 0 && ms[i - 1].role === m.role) {
+      // only a pause_turn continuation may put two assistant messages in a row, and only after one without tool_use
+      expect(m.role, `message ${i}: two ${m.role} messages in a row`).toBe('assistant');
+      expect(blocksOf(ms[i - 1]).some((b) => b.type === 'tool_use'), `message ${i}: tool_use left unanswered`).toBe(false);
+    }
+    if (m.role === 'assistant') {
+      expect(results, `message ${i}: tool_result in assistant message`).toHaveLength(0);
+      const next = ms[i + 1];
+      if (uses.length && next) {
+        expect(next.role, `message ${i + 1}: tool_use must be answered by user`).toBe('user');
+        const head = blocksOf(next).slice(0, uses.length) as Anthropic.ToolResultBlockParam[];
+        expect(head.map((b) => [b.type, b.tool_use_id]), `message ${i + 1}: tool_results`).toEqual(uses.map((u) => ['tool_result', u.id]));
+      }
+    } else if (results.length) {
+      const prev = ms[i - 1];
+      expect(prev?.role === 'assistant' && blocksOf(prev).some((b) => b.type === 'tool_use'), `message ${i}: stray tool_result`).toBe(true);
+    }
+  });
+}
+
+let violations: string[] = [];
 type Step = Anthropic.Message | Error;
 function fakeClient(steps: Step[]) {
   const requests: Anthropic.MessageCreateParamsNonStreaming[] = [];
@@ -38,6 +68,12 @@ function fakeClient(steps: Step[]) {
       create: async (params) => {
         // snapshot the request: the loop keeps mutating its messages array
         requests.push(structuredClone(params));
+        // collected, not thrown: runAgent would turn a throw here into api_error and hide it
+        try {
+          checkProtocol(params);
+        } catch (e) {
+          violations.push(`request ${requests.length}: ${(e as Error).message}`);
+        }
         const s = steps.shift();
         if (!s) throw new Error('fake client: no more responses');
         if (s instanceof Error) throw s;
@@ -66,8 +102,13 @@ const base = () => ({ snapshot, signals: [], level: 'High' as const, events: [],
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(cg.topHolders).mockResolvedValue([{ rank: 1, address: HOLDER, percentage: 20 }] as never);
+  violations = [];
   store = new EvidenceStore();
   store.add('coingecko:token_pools', 'Pool TOK / SOL', { reserveUsd: 1234 });
+});
+
+afterEach(() => {
+  expect(violations).toEqual([]);
 });
 
 const toolResults = (req: Anthropic.MessageCreateParamsNonStreaming) => {
@@ -131,6 +172,54 @@ describe('runAgent', () => {
     const { client } = fakeClient([msg([text('cut')], 'max_tokens'), msg([], 'refusal')]);
     const r = await runAgent({ ...base(), client });
     expect(r.error).toBe('no_report');
+  });
+
+  it('max_tokens with a truncated submit_report → tool_result for that id, then the reminder', async () => {
+    const cut = toolUse('submit_report', { summary: 'x' });
+    const { client, requests } = fakeClient([msg([cut], 'max_tokens'), msg([toolUse('submit_report', validDraft)])]);
+    const r = await runAgent({ ...base(), client });
+    expect(r.draft).toEqual(validDraft);
+    const last = requests[1].messages.at(-1)!;
+    expect(last.role).toBe('user');
+    const content = last.content as Anthropic.ContentBlockParam[];
+    expect(content[0]).toEqual({ type: 'tool_result', tool_use_id: (cut as Anthropic.ToolUseBlock).id, is_error: true, content: 'OUTPUT_TRUNCATED: resend submit_report, shorter' });
+    expect(content[1]).toMatchObject({ type: 'text', text: expect.stringMatching(/submit_report/) });
+  });
+
+  it('end_turn with an unexecuted tool_use → NOT_EXECUTED tool_result before the reminder', async () => {
+    const t = toolUse('get_top_holders', {});
+    const { client, requests } = fakeClient([msg([t], 'refusal'), msg([toolUse('submit_report', validDraft)])]);
+    await runAgent({ ...base(), client });
+    const content = requests[1].messages.at(-1)!.content as Anthropic.ContentBlockParam[];
+    expect(content[0]).toMatchObject({ type: 'tool_result', tool_use_id: (t as Anthropic.ToolUseBlock).id, is_error: true, content: 'NOT_EXECUTED' });
+    expect(cg.topHolders).not.toHaveBeenCalled();
+  });
+
+  it('empty assistant content is replaced by a placeholder text block', async () => {
+    const { client, requests } = fakeClient([msg([], 'end_turn'), msg([toolUse('submit_report', validDraft)])]);
+    const r = await runAgent({ ...base(), client });
+    expect(r.draft).toEqual(validDraft);
+    expect(requests[1].messages[1]).toEqual({ role: 'assistant', content: [{ type: 'text', text: '(no content)' }] });
+  });
+
+  it('missing usage is booked as worst case and does not crash', async () => {
+    const noUsage = { ...msg([toolUse('get_top_holders', {})]), usage: undefined } as unknown as Anthropic.Message;
+    const { client } = fakeClient([noUsage, msg([toolUse('submit_report', validDraft)])]);
+    const r = await runAgent({ ...base(), client });
+    expect(r.draft).toEqual(validDraft);
+    // worst case includes max_tokens × $20/MTok = $0.12
+    expect(r.costUsd).toBeGreaterThan(0.12);
+  });
+
+  it('unexpected throw while handling a response → api_error with cost so far', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const bad = msg([toolUse('get_top_holders', {})]);
+    Object.defineProperty(bad, 'stop_reason', { get: () => { throw new Error('boom'); } });
+    const { client } = fakeClient([bad]);
+    const r = await runAgent({ ...base(), client });
+    expect(r.error).toBe('api_error');
+    expect(r.costUsd).toBeCloseTo((1000 * 4 + 200 * 20) / 1e6);
+    spy.mockRestore();
   });
 
   it('api throws → api_error with partial cost', async () => {

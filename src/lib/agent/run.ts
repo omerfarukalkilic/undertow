@@ -48,6 +48,9 @@ const MIN_TYPICAL_OUTPUT = 1500;
 
 const SUBMIT_REPORT = 'submit_report';
 const TOOL_LIMIT_RESULT = 'TOOL_LIMIT_REACHED: call submit_report now';
+const TRUNCATED_RESULT = 'OUTPUT_TRUNCATED: resend submit_report, shorter';
+const NOT_EXECUTED_RESULT = 'NOT_EXECUTED';
+const EMPTY_CONTENT = '(no content)';
 const SUBMIT_NOW_TOOLS = 'Tool call limit reached. Do not call any more data tools. Call submit_report now with your report.';
 const SUBMIT_NOW_BUDGET = 'Analysis budget nearly used. Do not call any more data tools. Call submit_report now with your report.';
 const REMINDER = 'You have not called submit_report. Deliver the report now by calling submit_report; do not write it as text.';
@@ -132,6 +135,11 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
   let sinceChars = JSON.stringify({ system, tools, messages }).length;
 
   const done = (draft: ReportDraft | null, error?: AgentError): AgentResult => (error ? { draft, error, costUsd, trace } : { draft, costUsd, trace });
+  const fail = (err: unknown): AgentResult => {
+    const e = err as { status?: number; message?: string } | null;
+    console.error('[runAgent]', e?.status ?? '', e?.message);
+    return done(null, 'api_error');
+  };
   const append = (m: Anthropic.MessageParam) => {
     messages.push(m);
     sinceChars += JSON.stringify(m).length;
@@ -157,6 +165,8 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
       if (costUsd + worst() > budgetUsd) return done(null, 'budget_limit');
     }
 
+    const worstUsd = worst();
+    const worstTokens = inputEstimate() + MAX_TOKENS;
     let res: Anthropic.Message;
     try {
       res = await client.messages.create({
@@ -169,71 +179,88 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
         messages,
       });
     } catch (err) {
-      const e = err as { status?: number; message?: string };
-      console.error('[runAgent]', e?.status ?? '', e?.message);
-      return done(null, 'api_error');
-    }
-    const usage = usageOf(res.usage);
-    costUsd += usageCostUsd(usage);
-    lastTokens = usage.input_tokens + usage.cache_read_input_tokens + usage.cache_creation_input_tokens + usage.output_tokens;
-    sinceChars = 0;
-    outputSum += usage.output_tokens;
-    responses += 1;
-    // full content, thinking/redacted_thinking included and in order (required for tool use with thinking)
-    messages.push({ role: 'assistant', content: res.content });
-
-    if (res.stop_reason === 'pause_turn') {
-      if (++pauses > MAX_PAUSES) return done(null, forced ?? 'no_report');
-      continue;
+      return fail(err);
     }
 
-    const uses = res.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use');
-    const submits = uses.filter((b) => b.name === SUBMIT_REPORT);
-    for (const s of submits) {
-      const parsed = reportDraftSchema.safeParse(s.input);
-      if (parsed.success) return done(parsed.data);
-    }
-
-    if (res.stop_reason !== 'tool_use' || uses.length === 0) {
-      // end_turn, max_tokens, refusal or anything else without a valid submit
-      if (forced) return done(null, forced);
-      if (reminderUsed) return done(null, 'no_report');
-      reminderUsed = true;
-      append({ role: 'user', content: REMINDER });
-      continue;
-    }
-
-    // every tool_use block gets a tool_result in the next user message
-    const results: Anthropic.ToolResultBlockParam[] = [];
-    let invalidSubmit = false;
-    for (const b of uses) {
-      if (b.name === SUBMIT_REPORT) {
-        invalidSubmit = true;
-        results.push({ type: 'tool_result', tool_use_id: b.id, is_error: true, content: await runTool(SUBMIT_REPORT, b.input, ctx) });
-      } else if (forced || toolCalls >= maxToolCalls) {
-        results.push({ type: 'tool_result', tool_use_id: b.id, is_error: true, content: TOOL_LIMIT_RESULT });
+    try {
+      if (res.usage) {
+        const usage = usageOf(res.usage);
+        costUsd += usageCostUsd(usage);
+        lastTokens = usage.input_tokens + usage.cache_read_input_tokens + usage.cache_creation_input_tokens + usage.output_tokens;
+        outputSum += usage.output_tokens;
       } else {
-        toolCalls += 1;
-        const before = store.list().length;
-        const out = await runTool(b.name, b.input, ctx);
-        trace.push({ tool: b.name, input: b.input, evidenceAdded: store.list().slice(before).map((e) => e.id) });
-        results.push({ type: 'tool_result', tool_use_id: b.id, content: out });
+        // no usage reported: book the worst case
+        costUsd += worstUsd;
+        lastTokens = worstTokens;
+        outputSum += MAX_TOKENS;
       }
-    }
+      responses += 1;
+      sinceChars = 0;
+      const blocks = Array.isArray(res.content) ? res.content : [];
+      // full content, thinking/redacted_thinking included and in order (required for tool use with thinking);
+      // the API rejects an empty assistant message, so an empty response gets a placeholder text block
+      messages.push({ role: 'assistant', content: blocks.length ? blocks : [{ type: 'text', text: EMPTY_CONTENT }] });
 
-    if (invalidSubmit) {
-      if (correctionUsed) return done(null, 'invalid_report');
-      correctionUsed = true;
-    } else if (forced) {
-      // the "submit now" turn was already sent and still no report
-      return done(null, forced);
-    }
+      if (res.stop_reason === 'pause_turn') {
+        if (++pauses > MAX_PAUSES) return done(null, forced ?? 'no_report');
+        continue;
+      }
 
-    const content: Anthropic.ContentBlockParam[] = [...results];
-    if (!forced && toolCalls >= maxToolCalls) {
-      forced = 'tool_limit';
-      content.push({ type: 'text', text: SUBMIT_NOW_TOOLS });
+      const uses = blocks.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use');
+      const submits = uses.filter((b) => b.name === SUBMIT_REPORT);
+      for (const s of submits) {
+        const parsed = reportDraftSchema.safeParse(s.input);
+        if (parsed.success) return done(parsed.data);
+      }
+
+      if (res.stop_reason !== 'tool_use' || uses.length === 0) {
+        // end_turn, max_tokens, refusal or anything else without a valid submit
+        if (forced) return done(null, forced);
+        if (reminderUsed) return done(null, 'no_report');
+        reminderUsed = true;
+        // a (possibly truncated) tool_use still needs its tool_result before any other content
+        const note = res.stop_reason === 'max_tokens' ? TRUNCATED_RESULT : NOT_EXECUTED_RESULT;
+        const content: Anthropic.ContentBlockParam[] = uses.map((b) => ({ type: 'tool_result', tool_use_id: b.id, is_error: true, content: note }));
+        content.push({ type: 'text', text: REMINDER });
+        append({ role: 'user', content });
+        continue;
+      }
+
+      // every tool_use block gets a tool_result in the next user message
+      const results: Anthropic.ToolResultBlockParam[] = [];
+      let invalidSubmit = false;
+      for (const b of uses) {
+        if (b.name === SUBMIT_REPORT) {
+          invalidSubmit = true;
+          results.push({ type: 'tool_result', tool_use_id: b.id, is_error: true, content: await runTool(SUBMIT_REPORT, b.input, ctx) });
+        } else if (forced || toolCalls >= maxToolCalls) {
+          results.push({ type: 'tool_result', tool_use_id: b.id, is_error: true, content: TOOL_LIMIT_RESULT });
+        } else {
+          toolCalls += 1;
+          const before = store.list().length;
+          const out = await runTool(b.name, b.input, ctx);
+          trace.push({ tool: b.name, input: b.input, evidenceAdded: store.list().slice(before).map((e) => e.id) });
+          results.push({ type: 'tool_result', tool_use_id: b.id, content: out });
+        }
+      }
+
+      if (invalidSubmit) {
+        if (correctionUsed) return done(null, 'invalid_report');
+        correctionUsed = true;
+      } else if (forced) {
+        // the "submit now" turn was already sent and still no report
+        return done(null, forced);
+      }
+
+      const content: Anthropic.ContentBlockParam[] = [...results];
+      if (!forced && toolCalls >= maxToolCalls) {
+        forced = 'tool_limit';
+        content.push({ type: 'text', text: SUBMIT_NOW_TOOLS });
+      }
+      append({ role: 'user', content });
+    } catch (err) {
+      // unexpected failure while handling the response: report it like an API error, with the cost so far
+      return fail(err);
     }
-    append({ role: 'user', content });
   }
 }
