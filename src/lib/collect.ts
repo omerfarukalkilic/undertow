@@ -1,6 +1,7 @@
 import 'server-only';
 import { cg } from '@/lib/coingecko/client';
 import { mintSide, nameFromPools, orientPoolDetails, orientTrade } from '@/lib/coingecko/orient';
+import { pickTopPool } from '@/lib/coingecko/top-pool';
 import type { Candle, HolderPoint, Pool, PoolDetails, TokenInfo, TopHolder, Trade } from '@/lib/coingecko/schemas';
 import type { EvidenceId, EvidenceStore } from '@/lib/evidence';
 import { UpstreamError } from '@/lib/http';
@@ -152,8 +153,8 @@ export async function collectTokenData(mint: string, store: EvidenceStore, opts:
     snap.holdersHistory = { ...v, evidenceId: store.add('coingecko:holders_chart', `Holder count history ${mint} (7d)`, v) };
   }
 
-  // wave 2: depend on the most liquid pool / the developer address
-  const top = [...snap.pools].sort((a, b) => b.reserveUsd - a.reserveUsd)[0];
+  // wave 2: depend on the main pool (most traded liquidity, see pickTopPool) / the developer address
+  const top = pickTopPool(snap.pools);
   const noPool: Availability = availability.pools === 'ok' ? 'not_found' : availability.pools;
   const dev = snap.developer?.address;
 

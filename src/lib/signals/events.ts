@@ -1,3 +1,4 @@
+import { pickTopPool } from '@/lib/coingecko/top-pool';
 import type { PoolSnap, TokenSnapshot, TradeSnap } from '@/lib/collect';
 import type { EvidenceId } from '@/lib/evidence';
 import { formatDuration, formatNum, formatUsd, formatWindow, plural } from '@/lib/format';
@@ -6,7 +7,7 @@ import type { Severity, Signal } from './types';
 
 /*
  * Event detection (brief, Task 5). Pure function, no I/O. Window = 7 days back from `now`; data outside is ignored.
- * Liquidity reference for %-of-liquidity rules = reserveUsd of the most liquid pool (current value, no history exists).
+ * Liquidity reference for %-of-liquidity rules = reserveUsd of the main pool (pickTopPool; current value, no history exists).
  *   holder_drop / holder_spike  holdersHistory: change vs the point ~24h earlier, >=10% medium, >=25% high (one event per run)
  *   large_sell                  one sell trade >=2% of liquidity medium, >=10% high
  *   repeated_sells              same wallet, >=3 sells in a rolling 60 min and total >=5% of liquidity -> high (one event per cluster)
@@ -14,7 +15,7 @@ import type { Severity, Signal } from './types';
  *   pump_dump                   closes: >=+100% to a peak, then >=50% below the peak, all inside 72h -> high (one event per peak)
  *   liquidity_drop              derived (no reserve history): an hour whose price fell >=30% with a large_sell in it -> high ("suspected")
  *   dev_sell                    devTrades sells in window -> high; total >=10% of liquidity -> critical (one event, at the latest sell)
- *   new_pool_drain              liquidity_drop or pump_dump inside the first 72h of the most liquid pool -> critical
+ *   new_pool_drain              liquidity_drop or pump_dump inside the first 72h of the main pool -> critical
  */
 
 export type EventKind =
@@ -79,13 +80,13 @@ export function detectEvents(s: TokenSnapshot, now: number = Date.now()): { even
   const av = s.availability;
   const from = now - 7 * DAY;
   const inWin = (t: number) => t >= from && t <= now;
-  const top: PoolSnap | undefined = [...s.pools].sort((a, b) => b.reserveUsd - a.reserveUsd)[0];
+  const top: PoolSnap | undefined = pickTopPool(s.pools);
   const liq = top && top.reserveUsd > 0 ? top.reserveUsd : null;
   const poolEv = top ? [top.evidenceId] : [];
   const none = (status: Signal['status']): Result => ({ status, events: [], covered: '', evidence: [] });
   const res: Partial<Record<EventKind, Result>> = {};
 
-  // --- trades (most liquid pool, window-filtered)
+  // --- trades (main pool, window-filtered)
   const tradeGate = sourceStatus(av, 'pools', 'trades');
   const trades: TradeSnap[] = (s.trades?.items ?? []).filter((t) => inWin(t.t)).sort((a, b) => a.t - b.t);
   const tradeOk = tradeGate === 'go' && !!s.trades && liq !== null;
@@ -316,7 +317,7 @@ export function detectEvents(s: TokenSnapshot, now: number = Date.now()): { even
       }
     }
     const outside = !Number.isNaN(created) && created + 72 * HOUR < from;
-    const noneText = outside ? 'Pool older than 7 days; its first 72 hours are outside the checked window' : 'No liquidity pull or pump and dump in the first 72 hours of the most liquid pool';
+    const noneText = outside ? 'Pool older than 7 days; its first 72 hours are outside the checked window' : 'No liquidity pull or pump and dump in the first 72 hours of the main trading pool';
     res.new_pool_drain = { status, events: evs, covered: '', evidence: poolEv, noneText, window: 72 * HOUR };
   }
 

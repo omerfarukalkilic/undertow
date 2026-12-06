@@ -160,7 +160,7 @@ describe('snapshotSignals', () => {
     s.pools = [pool({ reserveUsd: 100, fdvUsd: 1_234_567_890 })];
     expect(sig(s, 'fdv_liq_ratio').summary).toBe('FDV is 12,345,678.9x liquidity ($1.23B vs $100)');
     s.pools = [pool({ poolCreatedAt: new Date(NOW - 1 * DAY).toISOString() })];
-    expect(sig(s, 'pool_age').summary).toBe('Most liquid pool is 1 day old');
+    expect(sig(s, 'pool_age').summary).toBe('Main trading pool is 1 day old');
   });
 
   it('a zero-length trades window does not say "last 0 hours"', () => {

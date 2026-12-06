@@ -1,4 +1,5 @@
 import { mintSide } from '@/lib/coingecko/orient';
+import { pickTopPool } from '@/lib/coingecko/top-pool';
 import type { AvailabilityKey, PoolSnap, TokenSnapshot } from '@/lib/collect';
 import type { EvidenceId } from '@/lib/evidence';
 import { formatNum, formatUsd, formatWindow, plural } from '@/lib/format';
@@ -71,7 +72,7 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
     ...(details ? { details } : {}),
   });
 
-  const top: PoolSnap | undefined = [...s.pools].sort((a, b) => b.reserveUsd - a.reserveUsd)[0];
+  const top: PoolSnap | undefined = pickTopPool(s.pools);
   const totalLiq = s.pools.reduce((sum, p) => sum + p.reserveUsd, 0);
   const poolEv = s.pools.map((p) => p.evidenceId);
   const out: Signal[] = [];
@@ -173,7 +174,7 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
     if (g !== 'go' || !top || Number.isNaN(created)) out.push(miss('pool_age', g === 'go' ? 'unavailable' : g, 'Pool age'));
     else {
       const days = (now - created) / 86_400_000;
-      out.push(ok('pool_age', below(days, 7, 3), days, `Most liquid pool is ${plural(days, 'day')} old`, [top.evidenceId]));
+      out.push(ok('pool_age', below(days, 7, 3), days, `Main trading pool is ${plural(days, 'day')} old`, [top.evidenceId]));
     }
   }
 

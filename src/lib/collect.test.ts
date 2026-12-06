@@ -81,7 +81,7 @@ describe('collectTokenData', () => {
     expect(store.resolveNumber(s.mintInfo!.evidenceId, 'supply')).toBe(1000);
     expect(store.resolveNumber(s.info!.evidenceId, 'developerHoldingPercent')).toBe(3.5);
 
-    // trades/ohlcv/details use the most liquid pool only
+    // trades/ohlcv/details use the main pool only
     const urls = f.mock.calls.map((c) => String(c[0]));
     const top = [...s.pools].sort((a, b) => b.reserveUsd - a.reserveUsd)[0].address;
     expect(urls.filter((u) => u.includes('/trades') && !u.includes('/wallets/')).every((u) => u.includes(`/pools/${top}/trades`))).toBe(true);
@@ -177,7 +177,7 @@ describe('collectTokenData', () => {
   });
 });
 
-// The mint is the QUOTE token of its most liquid pool (OTHER / JUP): the API labels trades and buy/sell volumes
+// The mint is the QUOTE token of its main pool (OTHER / JUP): the API labels trades and buy/sell volumes
 // from OTHER's side, so a purchase of JUP arrives as kind "sell".
 describe('collectTokenData: mint on the quote side of the top pool', () => {
   function quoteRouter() {
@@ -225,6 +225,25 @@ describe('collectTokenData: mint on the quote side of the top pool', () => {
     const s = await collectTokenData('MINT_JUP', new EvidenceStore(), { rpc: rpcWith().rpc });
     const { events } = detectEvents(s);
     expect(events.filter((e) => e.kind === 'large_sell' || e.kind === 'repeated_sells')).toEqual([]);
+  });
+});
+
+describe('main pool selection', () => {
+  it('a pool with a huge reserve and little volume is not the one whose trades and candles are read', async () => {
+    const pools = fx('jup.pools.json');
+    const spoof = structuredClone(pools.data[0]);
+    spoof.id = 'solana_POOL_SPOOF';
+    spoof.attributes.address = 'POOL_SPOOF';
+    spoof.attributes.name = 'SCAM / JUP';
+    spoof.attributes.reserve_in_usd = '9000000000';
+    spoof.attributes.volume_usd.h24 = '1000';
+    const f = router({ pools: () => json({ data: [spoof, ...pools.data] }) });
+    vi.stubGlobal('fetch', f);
+    const s = await collectTokenData('MINT_JUP', new EvidenceStore(), { rpc: rpcWith().rpc });
+    const read = f.mock.calls.map(([u]) => new URL(String(u)).pathname).filter((x) => /\/pools\/[^/]+\/(trades|ohlcv)/.test(x));
+    expect(read.some((x) => x.includes('POOL_SPOOF'))).toBe(false);
+    expect(read.some((x) => x.includes('/pools/POOL_001/'))).toBe(true);
+    expect(snapshotSignals(s).find((x) => x.id === 'pool_age')!.evidence).toEqual([s.pools.find((x) => x.address === 'POOL_001')!.evidenceId]);
   });
 });
 

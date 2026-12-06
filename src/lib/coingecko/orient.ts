@@ -1,7 +1,7 @@
 import type { Pool, PoolDetails, Trade } from './schemas';
 
 // CoinGecko labels pool trades and buy/sell volumes from the pool's BASE token. The analysed mint can be the quote
-// token of its most liquid pool (e.g. OTHER / MINT), where the API's "sell" is a purchase of the mint. Everything
+// token of its main pool (e.g. OTHER / MINT), where the API's "sell" is a purchase of the mint. Everything
 // below re-reads those fields from the mint's side.
 
 /** Re-label a trade from `mint`'s side: sell = the mint was sent, buy = it was received. Trades that do not touch
