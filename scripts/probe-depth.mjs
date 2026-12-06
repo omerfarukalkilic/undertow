@@ -1,5 +1,5 @@
 // Depth probe: how much history do CoinGecko onchain endpoints return for Solana tokens?
-// Saves public API bodies to tests/fixtures/ (never headers, never the key).
+// Saves raw public API bodies to tests/fixtures/raw/ (gitignored; run pnpm fixtures:sanitize) (never headers, never the key).
 // Run: pnpm probe:depth  (node --env-file-if-exists=.env.local scripts/probe-depth.mjs)
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -14,7 +14,7 @@ const HEADER = PLAN === 'demo' ? 'x-cg-demo-api-key' : 'x-cg-pro-api-key';
 
 const JUP_MINT = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN';
 const NET = '/onchain/networks/solana';
-const FIX = new URL('../tests/fixtures/', import.meta.url);
+const FIX = new URL('../tests/fixtures/raw/', import.meta.url);
 mkdirSync(FIX, { recursive: true });
 
 let calls = 0;
@@ -84,7 +84,6 @@ async function probeToken(tag, mint, poolHint) {
   say(`${tag} trades trading_period=7d (page 1)`, r.status, r.status === 200
     ? `${tr.length} trades; oldest=${t.length ? iso(Math.min(...t)) : '-'} newest=${t.length ? iso(Math.max(...t)) : '-'} span=${t.length ? days(Math.min(...t), Math.max(...t)) : 0}d; next_cursor=${r.body.meta?.next_cursor ? 'yes' : 'no'}`
     : errMsg(r.body));
-  if (r.status === 200) save(`${tag}.trades.7d.json`, r.body);
 
   for (const tf of ['hour', 'day']) {
     r = await cg(`${NET}/pools/${pool}/ohlcv/${tf}?limit=1000`);

@@ -1,0 +1,42 @@
+{
+  "data": {
+    "id": "a13da72f-08ac-4938-a86f-9b0c34a26d8f",
+    "type": "token_holders_snapshot",
+    "attributes": {
+      "token_holders_list": [
+        [
+          "2026-10-26T00:00:00.000Z",
+          28
+        ],
+        [
+          "2026-11-02T00:00:00.000Z",
+          71
+        ],
+        [
+          "2026-11-09T00:00:00.000Z",
+          97
+        ],
+        [
+          "2026-11-16T00:00:00.000Z",
+          109
+        ],
+        [
+          "2026-11-23T00:00:00.000Z",
+          88
+        ],
+        [
+          "2026-11-30T00:00:00.000Z",
+          84
+        ]
+      ]
+    }
+  },
+  "meta": {
+    "token": {
+      "name": "HOKORI",
+      "symbol": "HKR",
+      "coingecko_coin_id": "hokori",
+      "address": "MINT_SMALL"
+    }
+  }
+}

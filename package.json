@@ -11,7 +11,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "secrets": "gitleaks git --redact --no-banner",
     "probe": "node --env-file-if-exists=.env.local scripts/probe.mjs",
-    "probe:depth": "node --env-file-if-exists=.env.local scripts/probe-depth.mjs"
+    "probe:depth": "node --env-file-if-exists=.env.local scripts/probe-depth.mjs",
+    "fixtures:sanitize": "node scripts/sanitize-fixtures.mjs"
   },
   "dependencies": {
     "next": "16.5.0",

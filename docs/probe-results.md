@@ -97,3 +97,7 @@ Run with `pnpm probe:depth -- --extras` (6 calls). Wallet used is the rank-1 JUP
 Correction to the controller note about honeypot: the Solana token info response DOES contain `data.attributes.is_honeypot`, but its value was the string `"unknown"` for both tokens, so it carries no signal. Exact paths: `data.attributes.mint_authority`, `data.attributes.freeze_authority` (both `"no"` for JUP and HKR), `data.attributes.is_honeypot`.
 
 Final call count: about 27 + 36 + 38 + 6 = 107 across all runs (over the ~60/70 budget because of three re-runs of the full probe while fixing timestamp parsing, `per_page` limits and small-token selection; a clean full run is 38 plus 6 for extras).
+
+## Fixtures are sanitized
+
+`tests/fixtures/*.json` are sanitized copies; raw recordings stay in gitignored `tests/fixtures/raw/` (`pnpm probe:depth` writes there, `pnpm fixtures:sanitize` produces the committed files). Addresses and signatures are replaced by deterministic placeholders. Use these names in tests: `MINT_JUP`, `MINT_SMALL`, `MINT_WSOL`, `MINT_USDC`, `MINT_001`..., `POOL_001`..., `WALLET_001`..., `TX_0001`.... Trades arrays are trimmed to 100 items; cursors are `CURSOR_REDACTED`. Real JUP and small-token mints are listed in `tests/fixtures/README.md`. The JSON shape and all numbers, timestamps, names and symbols are unchanged. Exact pool and wallet addresses quoted earlier in this document are the real public ones.

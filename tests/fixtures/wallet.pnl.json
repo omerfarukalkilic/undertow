@@ -1,0 +1,14 @@
+{
+  "data": {
+    "id": "WALLET_037",
+    "type": "wallet_pnl",
+    "attributes": {
+      "wallet_address": "WALLET_037",
+      "total_realized_pnl_usd": 0,
+      "total_unrealized_pnl_usd": 0,
+      "total_tokens": 0,
+      "networks": [],
+      "token_stats": []
+    }
+  }
+}

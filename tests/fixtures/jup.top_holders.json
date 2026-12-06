@@ -1,0 +1,331 @@
+{
+  "data": {
+    "id": "solana_MINT_JUP",
+    "type": "top_holder",
+    "attributes": {
+      "last_updated_at": "2026-12-06T12:14:51.554Z",
+      "holders": [
+        {
+          "rank": 1,
+          "address": "WALLET_037",
+          "label": null,
+          "amount": "1700000000.10888",
+          "percentage": "24.776",
+          "value": "351981192.39"
+        },
+        {
+          "rank": 2,
+          "address": "WALLET_038",
+          "label": null,
+          "amount": "1682700001.58308",
+          "percentage": "24.5238",
+          "value": "348399266.44"
+        },
+        {
+          "rank": 3,
+          "address": "WALLET_039",
+          "label": null,
+          "amount": "199425729.288672",
+          "percentage": "2.9065",
+          "value": "41290650.58"
+        },
+        {
+          "rank": 4,
+          "address": "WALLET_040",
+          "label": null,
+          "amount": "173404950.752821",
+          "percentage": "2.5272",
+          "value": "35903106.66"
+        },
+        {
+          "rank": 5,
+          "address": "WALLET_041",
+          "label": null,
+          "amount": "159890361.0",
+          "percentage": "2.3303",
+          "value": "33104941.13"
+        },
+        {
+          "rank": 6,
+          "address": "WALLET_042",
+          "label": null,
+          "amount": "130282971.024728",
+          "percentage": "1.8988",
+          "value": "26974797.34"
+        },
+        {
+          "rank": 7,
+          "address": "WALLET_043",
+          "label": null,
+          "amount": "126376933.041118",
+          "percentage": "1.8418",
+          "value": "26166060.93"
+        },
+        {
+          "rank": 8,
+          "address": "WALLET_044",
+          "label": null,
+          "amount": "103869516.852063",
+          "percentage": "1.5138",
+          "value": "21505950.82"
+        },
+        {
+          "rank": 9,
+          "address": "WALLET_045",
+          "label": null,
+          "amount": "94414767.978779",
+          "percentage": "1.376",
+          "value": "19548366.24"
+        },
+        {
+          "rank": 10,
+          "address": "WALLET_046",
+          "label": null,
+          "amount": "67300002.0",
+          "percentage": "0.9808",
+          "value": "13934314.68"
+        },
+        {
+          "rank": 11,
+          "address": "WALLET_047",
+          "label": null,
+          "amount": "64578271.503179",
+          "percentage": "0.9412",
+          "value": "13370786.47"
+        },
+        {
+          "rank": 12,
+          "address": "WALLET_048",
+          "label": "Wallet 3",
+          "amount": "60000000.0",
+          "percentage": "0.8744",
+          "value": "12422865.61"
+        },
+        {
+          "rank": 13,
+          "address": "WALLET_049",
+          "label": null,
+          "amount": "50006300.220298",
+          "percentage": "0.7288",
+          "value": "10353692.46"
+        },
+        {
+          "rank": 14,
+          "address": "WALLET_050",
+          "label": null,
+          "amount": "50000000.005559",
+          "percentage": "0.7287",
+          "value": "10352388.01"
+        },
+        {
+          "rank": 15,
+          "address": "WALLET_051",
+          "label": null,
+          "amount": "46477004.253388",
+          "percentage": "0.6774",
+          "value": "9622959.63"
+        },
+        {
+          "rank": 16,
+          "address": "WALLET_052",
+          "label": null,
+          "amount": "42615953.981356",
+          "percentage": "0.6211",
+          "value": "8823537.82"
+        },
+        {
+          "rank": 17,
+          "address": "WALLET_053",
+          "label": null,
+          "amount": "33055033.704395",
+          "percentage": "0.4817",
+          "value": "6843970.69"
+        },
+        {
+          "rank": 18,
+          "address": "WALLET_054",
+          "label": null,
+          "amount": "32441734.306936",
+          "percentage": "0.4728",
+          "value": "6716988.43"
+        },
+        {
+          "rank": 19,
+          "address": "WALLET_055",
+          "label": null,
+          "amount": "31471589.283002",
+          "percentage": "0.4587",
+          "value": "6516122.07"
+        },
+        {
+          "rank": 20,
+          "address": "WALLET_056",
+          "label": null,
+          "amount": "31471588.87",
+          "percentage": "0.4587",
+          "value": "6516121.99"
+        },
+        {
+          "rank": 21,
+          "address": "WALLET_057",
+          "label": null,
+          "amount": "31471588.87",
+          "percentage": "0.4587",
+          "value": "6516121.99"
+        },
+        {
+          "rank": 22,
+          "address": "WALLET_058",
+          "label": null,
+          "amount": "30037990.255376",
+          "percentage": "0.4378",
+          "value": "6219298.6"
+        },
+        {
+          "rank": 23,
+          "address": "WALLET_059",
+          "label": null,
+          "amount": "27293525.993623",
+          "percentage": "0.3978",
+          "value": "5651063.43"
+        },
+        {
+          "rank": 24,
+          "address": "WALLET_060",
+          "label": null,
+          "amount": "25635423.029081",
+          "percentage": "0.3736",
+          "value": "5307756.92"
+        },
+        {
+          "rank": 25,
+          "address": "WALLET_061",
+          "label": null,
+          "amount": "24672416.224927",
+          "percentage": "0.3596",
+          "value": "5108368.52"
+        },
+        {
+          "rank": 26,
+          "address": "WALLET_062",
+          "label": null,
+          "amount": "23431152.448403",
+          "percentage": "0.3415",
+          "value": "4851367.63"
+        },
+        {
+          "rank": 27,
+          "address": "WALLET_063",
+          "label": null,
+          "amount": "20846908.231811",
+          "percentage": "0.3038",
+          "value": "4316305.66"
+        },
+        {
+          "rank": 28,
+          "address": "WALLET_064",
+          "label": null,
+          "amount": "20330203.085639",
+          "percentage": "0.2963",
+          "value": "4209323.01"
+        },
+        {
+          "rank": 29,
+          "address": "WALLET_065",
+          "label": null,
+          "amount": "18399106.064953",
+          "percentage": "0.2682",
+          "value": "3809493.7"
+        },
+        {
+          "rank": 30,
+          "address": "WALLET_066",
+          "label": null,
+          "amount": "18375955.593409",
+          "percentage": "0.2678",
+          "value": "3804700.45"
+        },
+        {
+          "rank": 31,
+          "address": "WALLET_067",
+          "label": null,
+          "amount": "16231493.329065",
+          "percentage": "0.2366",
+          "value": "3360694.34"
+        },
+        {
+          "rank": 32,
+          "address": "WALLET_068",
+          "label": null,
+          "amount": "15804395.733316",
+          "percentage": "0.2303",
+          "value": "3272264.74"
+        },
+        {
+          "rank": 33,
+          "address": "WALLET_069",
+          "label": null,
+          "amount": "15187761.02722",
+          "percentage": "0.2213",
+          "value": "3144591.9"
+        },
+        {
+          "rank": 34,
+          "address": "WALLET_070",
+          "label": null,
+          "amount": "15073398.097556",
+          "percentage": "0.2197",
+          "value": "3120913.31"
+        },
+        {
+          "rank": 35,
+          "address": "WALLET_071",
+          "label": null,
+          "amount": "14585753.990012",
+          "percentage": "0.2126",
+          "value": "3019947.69"
+        },
+        {
+          "rank": 36,
+          "address": "WALLET_072",
+          "label": null,
+          "amount": "13477205.28347",
+          "percentage": "0.1964",
+          "value": "2790425.17"
+        },
+        {
+          "rank": 37,
+          "address": "WALLET_073",
+          "label": null,
+          "amount": "13332273.344454",
+          "percentage": "0.1943",
+          "value": "2760417.33"
+        },
+        {
+          "rank": 38,
+          "address": "WALLET_074",
+          "label": null,
+          "amount": "12818491.392",
+          "percentage": "0.1868",
+          "value": "2654039.93"
+        },
+        {
+          "rank": 39,
+          "address": "WALLET_075",
+          "label": null,
+          "amount": "12564562.739233",
+          "percentage": "0.1831",
+          "value": "2601464.57"
+        },
+        {
+          "rank": 40,
+          "address": "WALLET_076",
+          "label": null,
+          "amount": "12558368.859777",
+          "percentage": "0.183",
+          "value": "2600182.14"
+        }
+      ]
+    }
+  }
+}

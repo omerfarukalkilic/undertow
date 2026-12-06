@@ -1,0 +1,25 @@
+{
+  "data": [
+    {
+      "id": "trade-00001",
+      "type": "liquidity_event",
+      "attributes": {
+        "block_number": 477716698,
+        "tx_hash": "redacted-tx-00002",
+        "tx_from_address": "WALLET_106",
+        "block_timestamp": "2026-12-05T08:53:31Z",
+        "kind": "add",
+        "base_token_address": "MINT_011",
+        "base_token_amount": "10.88778",
+        "quote_token_address": "MINT_WSOL",
+        "quote_token_amount": "0.000638101",
+        "base_token_price_in_usd": "0.00344697311764997752610764049532720893375081955170773262213277",
+        "quote_token_price_in_usd": "57.76053735588084314778852403134440932742895955",
+        "volume_in_usd": "0.0743869416182119942026512510051385778209552446165069670886047305506"
+      }
+    }
+  ],
+  "meta": {
+    "next_cursor": null
+  }
+}

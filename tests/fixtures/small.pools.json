@@ -1,0 +1,598 @@
+{
+  "data": [
+    {
+      "id": "solana_POOL_050",
+      "type": "pool",
+      "attributes": {
+        "base_token_price_usd": "0.000181103091",
+        "base_token_price_native_currency": "0.00000298210431185963",
+        "quote_token_price_usd": "60.300231148101145190091090206415673882964579002",
+        "quote_token_price_native_currency": "1.0",
+        "base_token_price_quote_token": "0.000002982104312",
+        "quote_token_price_base_token": "335333.67562733",
+        "address": "POOL_050",
+        "name": "HKR / SOL",
+        "pool_created_at": "2026-11-06T18:55:27Z",
+        "token_price_usd": "0.000181103091",
+        "fdv_usd": "141680.134231556",
+        "market_cap_usd": "181103.091",
+        "price_change_percentage": {
+          "m5": "-3.8",
+          "m15": "0.737",
+          "m30": "1.283",
+          "h1": "-3.09",
+          "h6": "26.58",
+          "h24": "4424.42"
+        },
+        "transactions": {
+          "m5": {
+            "buys": 5,
+            "sells": 4,
+            "buyers": 5,
+            "sellers": 4,
+            "unique_traders": 8
+          },
+          "m15": {
+            "buys": 16,
+            "sells": 12,
+            "buyers": 14,
+            "sellers": 12,
+            "unique_traders": 22
+          },
+          "m30": {
+            "buys": 26,
+            "sells": 23,
+            "buyers": 24,
+            "sellers": 22,
+            "unique_traders": 40
+          },
+          "h1": {
+            "buys": 73,
+            "sells": 71,
+            "buyers": 55,
+            "sellers": 54,
+            "unique_traders": 93
+          },
+          "h6": {
+            "buys": 1367,
+            "sells": 1121,
+            "buyers": 461,
+            "sellers": 412,
+            "unique_traders": 572
+          },
+          "h24": {
+            "buys": 4516,
+            "sells": 3498,
+            "buyers": 1169,
+            "sellers": 955,
+            "unique_traders": 1244
+          }
+        },
+        "volume_usd": {
+          "m5": "324.3840984957",
+          "m15": "1151.8907470558",
+          "m30": "1733.578418683",
+          "h1": "6608.6680038194",
+          "h6": "145195.955308427",
+          "h24": "445223.414402592"
+        },
+        "reserve_in_usd": "27738.9906"
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_MINT_SMALL",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_MINT_WSOL",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "pumpswap",
+            "type": "dex"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_POOL_051",
+      "type": "pool",
+      "attributes": {
+        "base_token_price_usd": "0.000002077631977",
+        "base_token_price_native_currency": "0.000000035183873175385",
+        "quote_token_price_usd": "0.00019710207251112549409274677958584432990759475864414550797308633",
+        "quote_token_price_native_currency": "0.0000033256198023582",
+        "base_token_price_quote_token": "0.01057964388",
+        "quote_token_price_base_token": "94.5211400058",
+        "address": "POOL_051",
+        "name": "QUANTUM / HKR",
+        "pool_created_at": "2026-12-06T03:44:57Z",
+        "token_price_usd": "0.00019710207251112549409274677958584432990759475864414550797308633",
+        "fdv_usd": "154196.418937401",
+        "market_cap_usd": "197102.072511126",
+        "price_change_percentage": {
+          "m5": "0",
+          "m15": "0",
+          "m30": "0",
+          "h1": "0",
+          "h6": "40.75",
+          "h24": "64.45"
+        },
+        "transactions": {
+          "m5": {
+            "buys": 0,
+            "sells": 0,
+            "buyers": 0,
+            "sellers": 0,
+            "unique_traders": 0
+          },
+          "m15": {
+            "buys": 0,
+            "sells": 0,
+            "buyers": 0,
+            "sellers": 0,
+            "unique_traders": 0
+          },
+          "m30": {
+            "buys": 0,
+            "sells": 0,
+            "buyers": 0,
+            "sellers": 0,
+            "unique_traders": 0
+          },
+          "h1": {
+            "buys": 0,
+            "sells": 0,
+            "buyers": 0,
+            "sellers": 0,
+            "unique_traders": 0
+          },
+          "h6": {
+            "buys": 3,
+            "sells": 3,
+            "buyers": 3,
+            "sellers": 3,
+            "unique_traders": 3
+          },
+          "h24": {
+            "buys": 9,
+            "sells": 10,
+            "buyers": 8,
+            "sellers": 9,
+            "unique_traders": 9
+          }
+        },
+        "volume_usd": {
+          "m5": "0.0",
+          "m15": "0.0",
+          "m30": "0.0",
+          "h1": "0.0",
+          "h6": "181.0445157963",
+          "h24": "700.4994242318"
+        },
+        "reserve_in_usd": "1674.5007"
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_MINT_018",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_MINT_SMALL",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "pump-fun",
+            "type": "dex"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_POOL_052",
+      "type": "pool",
+      "attributes": {
+        "base_token_price_usd": "0.000001827454981",
+        "base_token_price_native_currency": "0.0000000311653040376468",
+        "quote_token_price_usd": "0.00018549915123615955655202398561401547847799466957039556314577751",
+        "quote_token_price_native_currency": "0.00000315141236754794",
+        "base_token_price_quote_token": "0.009889313236",
+        "quote_token_price_base_token": "101.1192563288",
+        "address": "POOL_052",
+        "name": "pepe / HKR",
+        "pool_created_at": "2026-12-06T06:16:40Z",
+        "token_price_usd": "0.00018549915123615955655202398561401547847799466957039556314577751",
+        "fdv_usd": "145119.249494085",
+        "market_cap_usd": "185499.15123616",
+        "price_change_percentage": {
+          "m5": "0",
+          "m15": "0",
+          "m30": "0",
+          "h1": "0",
+          "h6": "57.99",
+          "h24": "57.99"
+        },
+        "transactions": {
+          "m5": {
+            "buys": 0,
+            "sells": 0,
+            "buyers": 0,
+            "sellers": 0,
+            "unique_traders": 0
+          },
+          "m15": {
+            "buys": 0,
+            "sells": 0,
+            "buyers": 0,
+            "sellers": 0,
+            "unique_traders": 0
+          },
+          "m30": {
+            "buys": 0,
+            "sells": 0,
+            "buyers": 0,
+            "sellers": 0,
+            "unique_traders": 0
+          },
+          "h1": {
+            "buys": 0,
+            "sells": 0,
+            "buyers": 0,
+            "sellers": 0,
+            "unique_traders": 0
+          },
+          "h6": {
+            "buys": 1,
+            "sells": 2,
+            "buyers": 1,
+            "sellers": 2,
+            "unique_traders": 2
+          },
+          "h24": {
+            "buys": 1,
+            "sells": 2,
+            "buyers": 1,
+            "sellers": 2,
+            "unique_traders": 2
+          }
+        },
+        "volume_usd": {
+          "m5": "0.0",
+          "m15": "0.0",
+          "m30": "0.0",
+          "h1": "0.0",
+          "h6": "39.1725431692",
+          "h24": "39.1725431692"
+        },
+        "reserve_in_usd": "1485.6598"
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_MINT_019",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_MINT_SMALL",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "pump-fun",
+            "type": "dex"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_POOL_053",
+      "type": "pool",
+      "attributes": {
+        "base_token_price_usd": "0.000001151526331",
+        "base_token_price_native_currency": "0.0000000195403991216175",
+        "quote_token_price_usd": "0.00009897383772766982026158375961040554603277056173186539631524889",
+        "quote_token_price_native_currency": "0.00000167978434026688",
+        "base_token_price_quote_token": "0.01163268323",
+        "quote_token_price_base_token": "85.9646893501",
+        "address": "POOL_053",
+        "name": "HKRNIGHT / HKR",
+        "pool_created_at": "2026-12-06T03:01:20Z",
+        "token_price_usd": "0.00009897383772766982026158375961040554603277056173186539631524889",
+        "fdv_usd": "77428.9744986658",
+        "market_cap_usd": "98973.8377276698",
+        "price_change_percentage": {
+          "m5": "0",
+          "m15": "0",
+          "m30": "0",
+          "h1": "0",
+          "h6": "0",
+          "h24": "4.25"
+        },
+        "transactions": {
+          "m5": {
+            "buys": 0,
+            "sells": 0,
+            "buyers": 0,
+            "sellers": 0,
+            "unique_traders": 0
+          },
+          "m15": {
+            "buys": 0,
+            "sells": 0,
+            "buyers": 0,
+            "sellers": 0,
+            "unique_traders": 0
+          },
+          "m30": {
+            "buys": 0,
+            "sells": 0,
+            "buyers": 0,
+            "sellers": 0,
+            "unique_traders": 0
+          },
+          "h1": {
+            "buys": 0,
+            "sells": 0,
+            "buyers": 0,
+            "sellers": 0,
+            "unique_traders": 0
+          },
+          "h6": {
+            "buys": 0,
+            "sells": 0,
+            "buyers": 0,
+            "sellers": 0,
+            "unique_traders": 0
+          },
+          "h24": {
+            "buys": 1,
+            "sells": 2,
+            "buyers": 1,
+            "sellers": 1,
+            "unique_traders": 1
+          }
+        },
+        "volume_usd": {
+          "m5": "0.0",
+          "m15": "0.0",
+          "m30": "0.0",
+          "h1": "0.0",
+          "h6": "0.0",
+          "h24": "0.2307739927"
+        },
+        "reserve_in_usd": "930.2225"
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_MINT_020",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_MINT_SMALL",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "pump-fun",
+            "type": "dex"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_POOL_054",
+      "type": "pool",
+      "attributes": {
+        "base_token_price_usd": "0.000008019711398",
+        "base_token_price_native_currency": "0.0000000845148787021066",
+        "quote_token_price_usd": "94.8911188374",
+        "quote_token_price_native_currency": "1.0",
+        "base_token_price_quote_token": "0.0000000845148787",
+        "quote_token_price_base_token": "11832236.1145988",
+        "address": "POOL_054",
+        "name": "HKR / SOL",
+        "pool_created_at": "2026-10-30T07:15:53Z",
+        "token_price_usd": "0.000008019711398",
+        "fdv_usd": "8019.711398",
+        "market_cap_usd": "8019.711398",
+        "price_change_percentage": {
+          "m5": "0",
+          "m15": "0",
+          "m30": "0",
+          "h1": "0",
+          "h6": "0",
+          "h24": "0"
+        },
+        "transactions": {
+          "m5": {
+            "buys": 0,
+            "sells": 0,
+            "buyers": 0,
+            "sellers": 0,
+            "unique_traders": null
+          },
+          "m15": {
+            "buys": 0,
+            "sells": 0,
+            "buyers": 0,
+            "sellers": 0,
+            "unique_traders": null
+          },
+          "m30": {
+            "buys": 0,
+            "sells": 0,
+            "buyers": 0,
+            "sellers": 0,
+            "unique_traders": null
+          },
+          "h1": {
+            "buys": 0,
+            "sells": 0,
+            "buyers": 0,
+            "sellers": 0,
+            "unique_traders": null
+          },
+          "h6": {
+            "buys": 0,
+            "sells": 0,
+            "buyers": 0,
+            "sellers": 0,
+            "unique_traders": null
+          },
+          "h24": {
+            "buys": 0,
+            "sells": 0,
+            "buyers": 0,
+            "sellers": 0,
+            "unique_traders": null
+          }
+        },
+        "volume_usd": {
+          "m5": "0.0",
+          "m15": "0.0",
+          "m30": "0.0",
+          "h1": "0.0",
+          "h6": "0.0",
+          "h24": "0.0"
+        },
+        "reserve_in_usd": "0.000000573874662250975"
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_MINT_SMALL",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_MINT_WSOL",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "meteora-damm-v2",
+            "type": "dex"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_POOL_055",
+      "type": "pool",
+      "attributes": {
+        "base_token_price_usd": "0.00002875029329",
+        "base_token_price_native_currency": "0.00000024792848",
+        "quote_token_price_usd": "90.1410863806",
+        "quote_token_price_native_currency": "1.0",
+        "base_token_price_quote_token": "0.00000024792848",
+        "quote_token_price_base_token": "4033421.25116082",
+        "address": "POOL_055",
+        "name": "HKR / SOL",
+        "pool_created_at": "2026-10-28T16:45:56Z",
+        "token_price_usd": "0.00002875029329",
+        "fdv_usd": "28750.29329",
+        "market_cap_usd": "28750.29329",
+        "price_change_percentage": {
+          "m5": "0",
+          "m15": "0",
+          "m30": "0",
+          "h1": "0",
+          "h6": "0",
+          "h24": "0"
+        },
+        "transactions": {
+          "m5": {
+            "buys": 0,
+            "sells": 0,
+            "buyers": 0,
+            "sellers": 0,
+            "unique_traders": null
+          },
+          "m15": {
+            "buys": 0,
+            "sells": 0,
+            "buyers": 0,
+            "sellers": 0,
+            "unique_traders": null
+          },
+          "m30": {
+            "buys": 0,
+            "sells": 0,
+            "buyers": 0,
+            "sellers": 0,
+            "unique_traders": null
+          },
+          "h1": {
+            "buys": 0,
+            "sells": 0,
+            "buyers": 0,
+            "sellers": 0,
+            "unique_traders": null
+          },
+          "h6": {
+            "buys": 0,
+            "sells": 0,
+            "buyers": 0,
+            "sellers": 0,
+            "unique_traders": null
+          },
+          "h24": {
+            "buys": 0,
+            "sells": 0,
+            "buyers": 0,
+            "sellers": 0,
+            "unique_traders": null
+          }
+        },
+        "volume_usd": {
+          "m5": "0.0",
+          "m15": "0.0",
+          "m30": "0.0",
+          "h1": "0.0",
+          "h6": "0.0",
+          "h24": "0.0"
+        },
+        "reserve_in_usd": "0.0"
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_MINT_SMALL",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_MINT_WSOL",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "pump-fun",
+            "type": "dex"
+          }
+        }
+      }
+    }
+  ]
+}
