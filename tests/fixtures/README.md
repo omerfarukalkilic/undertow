@@ -39,3 +39,5 @@ Numbers, timestamps, names and symbols are unchanged. `top_holders` `percentage`
 - `small.liquidity_events.json` (empty), `pumpswap.liquidity_events.json`: add/remove events.
 - `wallet.balances.json`, `wallet.pnl.json`, `wallet.trades.json` (empty result), `jup.top_traders.json`.
 - `search.pools.json` (`/onchain/search/pools?query=bonk&network=solana`), `search.coins.json` (`/search?query=bonk`).
+
+- `pool.details.json`: HANDCRAFTED (not recorded). Modeled on the documented `GET N/pools/{pool}?include_volume_breakdown=true&include_composition=true` response (`buy_volume_usd`/`sell_volume_usd`/`net_buy_volume_usd` per m5..h24, `locked_liquidity_percentage`, composition fields). Real Solana shape is unverified; the schema is tolerant (all optional/nullable).

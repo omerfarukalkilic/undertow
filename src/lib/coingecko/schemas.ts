@@ -237,3 +237,31 @@ export const tokensMultiResponse = z
     })),
   );
 export type TokenSummary = z.infer<typeof tokensMultiResponse>[number];
+
+// Pool details (`include_volume_breakdown`, `include_composition`). Shape modeled on the docs, not
+// recorded for Solana (fixture pool.details.json is handcrafted), so every field is optional/nullable.
+export const poolDetailsResponse = z
+  .object({
+    data: z.object({
+      attributes: z
+        .object({
+          address: z.string().optional(),
+          buy_volume_usd: periods.nullable().optional(),
+          sell_volume_usd: periods.nullable().optional(),
+          net_buy_volume_usd: periods.nullable().optional(),
+          locked_liquidity_percentage: numOrNull,
+          base_token_liquidity_usd: numOrNull,
+          quote_token_liquidity_usd: numOrNull,
+        })
+        .loose(),
+    }),
+  })
+  .transform(({ data: { attributes: a } }) => ({
+    buyVolumeUsd: a.buy_volume_usd ?? null,
+    sellVolumeUsd: a.sell_volume_usd ?? null,
+    netBuyVolumeUsd: a.net_buy_volume_usd ?? null,
+    lockedLiquidityPct: a.locked_liquidity_percentage, // percent (99.82 = 99.82%); null = unknown, updated daily
+    baseTokenLiquidityUsd: a.base_token_liquidity_usd,
+    quoteTokenLiquidityUsd: a.quote_token_liquidity_usd,
+  }));
+export type PoolDetails = z.infer<typeof poolDetailsResponse>;

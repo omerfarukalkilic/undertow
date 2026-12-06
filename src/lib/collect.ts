@@ -1,0 +1,177 @@
+import 'server-only';
+import { cg } from '@/lib/coingecko/client';
+import type { Candle, HolderPoint, Pool, PoolDetails, TokenInfo, TopHolder, Trade } from '@/lib/coingecko/schemas';
+import type { EvidenceId, EvidenceStore } from '@/lib/evidence';
+import { UpstreamError } from '@/lib/http';
+import { getMintInfo, type MintInfo, type RpcLike } from '@/lib/solana/rpc';
+
+/*
+ * Evidence path conventions. Each sub-record is added to the EvidenceStore once; the evidence `value`
+ * is exactly the parsed object (or `{ items }` for lists) so `store.resolveNumber(id, path)` works
+ * with the same field names the snapshot uses. `evidenceId` is stored next to the data, not inside the value.
+ *
+ *   pool (one per pool)   value = Pool            e.g. `reserveUsd`, `fdvUsd`, `volumeUsd.h24`, `tx24h.sells`, `priceChange.h24`
+ *   info                  value = TokenInfo       e.g. `holders.count`, `holders.distribution.top10`, `gtScore`, `developerHoldingPercent`
+ *   topHolders            value = { items }       e.g. `items.0.percentage`, `items.0.amount`
+ *   holdersHistory        value = { items }       e.g. `items.0.count`, `items.0.t` (epoch ms)
+ *   trades / devTrades    value = { items }       e.g. `items.0.volumeUsd`, `items.0.t` (epoch ms)
+ *   ohlcvHour             value = { items }       e.g. `items.0.close`, `items.0.volumeUsd` (items are newest first)
+ *   poolDetails           value = PoolDetails     e.g. `sellVolumeUsd.h24`, `buyVolumeUsd.h24`, `lockedLiquidityPct`
+ *   mintInfo              value = MintInfo        e.g. `decimals`, `supply` (string)
+ *
+ * Lists use `.items.<index>.<field>`; resolveNumber accepts numeric strings (supply) as numbers.
+ */
+
+export type Availability = 'ok' | 'plan' | 'not_found' | 'error' | 'skipped';
+export const AVAILABILITY_KEYS = [
+  'pools',
+  'info',
+  'topHolders',
+  'holdersHistory',
+  'trades',
+  'ohlcv',
+  'mintInfo',
+  'poolDetails',
+  'devTrades',
+] as const;
+export type AvailabilityKey = (typeof AVAILABILITY_KEYS)[number];
+
+type Ev = { evidenceId: EvidenceId };
+export type PoolSnap = Pool & Ev;
+export type InfoSnap = TokenInfo & Ev;
+export type MintInfoSnap = MintInfo & Ev;
+export type PoolDetailsSnap = PoolDetails & Ev;
+export type HoldersSnap = { items: TopHolder[] } & Ev;
+export type HistorySnap = { items: HolderPoint[] } & Ev;
+export type TradeSnap = Trade;
+export type TradesSnap = { items: TradeSnap[] } & Ev;
+export type OhlcvSnap = { items: Candle[] } & Ev;
+
+export interface TokenSnapshot {
+  mint: string;
+  name: string | null;
+  symbol: string | null;
+  pools: PoolSnap[];
+  info?: InfoSnap;
+  topHolders?: HoldersSnap;
+  holdersHistory?: HistorySnap;
+  trades?: TradesSnap;
+  ohlcvHour?: OhlcvSnap;
+  poolDetails?: PoolDetailsSnap;
+  developer?: { address: string; holdingPct: number | null };
+  devTrades?: TradesSnap;
+  mintInfo?: MintInfoSnap;
+  availability: Record<AvailabilityKey, Availability>;
+}
+
+export interface CollectOpts {
+  quick?: boolean;
+  rpc?: RpcLike; // injected in tests; defaults to SOLANA_RPC_URL
+}
+
+const TRADE_OPTS = { tradingPeriod: '1d', maxPages: 4 } as const;
+const OHLCV_LIMIT = 1000;
+
+type Settled<T> = PromiseSettledResult<T>;
+
+function statusOf(r: Settled<unknown>): Availability {
+  if (r.status === 'fulfilled') return 'ok';
+  const reason = r.reason;
+  if (reason instanceof UpstreamError) {
+    if (reason.kind === 'plan') return 'plan';
+    if (reason.kind === 'not_found') return 'not_found';
+  }
+  return 'error';
+}
+
+const skipped = (): Record<AvailabilityKey, Availability> =>
+  Object.fromEntries(AVAILABILITY_KEYS.map((k) => [k, 'skipped'])) as Record<AvailabilityKey, Availability>;
+
+export async function collectTokenData(mint: string, store: EvidenceStore, opts: CollectOpts = {}): Promise<TokenSnapshot> {
+  const quick = opts.quick === true;
+  const availability = skipped();
+  const never = Promise.resolve(undefined);
+
+  // wave 1: independent sources
+  const [poolsR, infoR, mintR, holdersR, historyR] = await Promise.allSettled([
+    cg.tokenPools(mint),
+    cg.tokenInfo(mint),
+    getMintInfo(mint, opts.rpc),
+    quick ? never : cg.topHolders(mint),
+    quick ? never : cg.holdersChart(mint, 'max'),
+  ]);
+
+  availability.pools = statusOf(poolsR);
+  availability.info = statusOf(infoR);
+  availability.mintInfo = statusOf(mintR);
+
+  if ([poolsR, infoR, mintR].every((r) => statusOf(r) === 'not_found')) {
+    throw new UpstreamError('not_found', 'Token not found');
+  }
+
+  const snap: TokenSnapshot = { mint, name: null, symbol: null, pools: [], availability };
+
+  if (poolsR.status === 'fulfilled') {
+    snap.pools = poolsR.value.map((p) => ({ ...p, evidenceId: store.add('coingecko:token_pools', `Pool ${p.name} (${p.address})`, p) }));
+  }
+  if (infoR.status === 'fulfilled') {
+    snap.info = { ...infoR.value, evidenceId: store.add('coingecko:token_info', `Token info ${mint}`, infoR.value) };
+    snap.name = infoR.value.name;
+    snap.symbol = infoR.value.symbol;
+    if (infoR.value.developerAddress) {
+      snap.developer = { address: infoR.value.developerAddress, holdingPct: infoR.value.developerHoldingPercent };
+    }
+  }
+  snap.name ??= snap.pools[0]?.name.split(' / ')[0] ?? null;
+  snap.symbol ??= snap.name;
+  if (mintR.status === 'fulfilled') {
+    snap.mintInfo = { ...mintR.value, evidenceId: store.add('solana-rpc:getAccountInfo', `Mint account ${mint}`, mintR.value) };
+  }
+
+  if (quick) return snap;
+
+  availability.topHolders = statusOf(holdersR);
+  availability.holdersHistory = statusOf(historyR);
+  if (holdersR.status === 'fulfilled' && holdersR.value) {
+    const v = { items: holdersR.value };
+    snap.topHolders = { ...v, evidenceId: store.add('coingecko:top_holders', `Top holders ${mint}`, v) };
+  }
+  if (historyR.status === 'fulfilled' && historyR.value) {
+    const v = { items: historyR.value };
+    snap.holdersHistory = { ...v, evidenceId: store.add('coingecko:holders_chart', `Holder count history ${mint}`, v) };
+  }
+
+  // wave 2: depend on the most liquid pool / the developer address
+  const top = [...snap.pools].sort((a, b) => b.reserveUsd - a.reserveUsd)[0];
+  const noPool: Availability = availability.pools === 'ok' ? 'not_found' : availability.pools;
+  const dev = snap.developer?.address;
+
+  const [tradesR, ohlcvR, detailsR, devR] = await Promise.allSettled([
+    top ? cg.poolTrades(top.address, TRADE_OPTS) : never,
+    top ? cg.poolOhlcv(top.address, 'hour', OHLCV_LIMIT) : never,
+    top ? cg.poolDetails(top.address) : never,
+    dev ? cg.walletTrades(dev, { token: mint, maxPages: TRADE_OPTS.maxPages }) : never,
+  ]);
+
+  availability.trades = top ? statusOf(tradesR) : noPool;
+  availability.ohlcv = top ? statusOf(ohlcvR) : noPool;
+  availability.poolDetails = top ? statusOf(detailsR) : noPool;
+  availability.devTrades = dev ? statusOf(devR) : availability.info === 'ok' ? 'not_found' : availability.info;
+
+  if (top && tradesR.status === 'fulfilled' && tradesR.value) {
+    const v = { items: tradesR.value };
+    snap.trades = { ...v, evidenceId: store.add('coingecko:pool_trades', `Trades of top pool ${top.address} (1d)`, v) };
+  }
+  if (top && ohlcvR.status === 'fulfilled' && ohlcvR.value) {
+    const v = { items: ohlcvR.value };
+    snap.ohlcvHour = { ...v, evidenceId: store.add('coingecko:pool_ohlcv', `Hourly OHLCV of top pool ${top.address}`, v) };
+  }
+  if (top && detailsR.status === 'fulfilled' && detailsR.value) {
+    snap.poolDetails = { ...detailsR.value, evidenceId: store.add('coingecko:pool_details', `Pool details ${top.address}`, detailsR.value) };
+  }
+  if (dev && devR.status === 'fulfilled' && devR.value) {
+    const v = { items: devR.value };
+    snap.devTrades = { ...v, evidenceId: store.add('coingecko:wallet_trades', `Developer ${dev} trades of ${mint} (7d)`, v) };
+  }
+  return snap;
+}

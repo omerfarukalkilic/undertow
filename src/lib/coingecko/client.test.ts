@@ -111,6 +111,35 @@ describe('cg', () => {
     expect(String(f.mock.calls[0][0])).toContain('/onchain/networks/solana/wallets/WALLET_001/trades');
   });
 
+  it('walletTrades passes token filter and no trading_period', async () => {
+    const f = vi.fn().mockResolvedValue(ok(fx('wallet.trades.json')));
+    vi.stubGlobal('fetch', f);
+    await cg.walletTrades('WALLET_001', { token: 'MINT_JUP' });
+    const u = new URL(String(f.mock.calls[0][0]));
+    expect(u.searchParams.get('token')).toBe('MINT_JUP');
+    expect(u.searchParams.has('trading_period')).toBe(false);
+  });
+
+  it('poolDetails requests breakdown and parses volumes and lock', async () => {
+    const f = vi.fn().mockResolvedValue(ok(fx('pool.details.json')));
+    vi.stubGlobal('fetch', f);
+    const d = await cg.poolDetails('POOL_001');
+    const u = new URL(String(f.mock.calls[0][0]));
+    expect(u.pathname).toBe('/api/v3/onchain/networks/solana/pools/POOL_001');
+    expect(u.searchParams.get('include_volume_breakdown')).toBe('true');
+    expect(u.searchParams.get('include_composition')).toBe('true');
+    expect(d.buyVolumeUsd?.h24).toBe(21000);
+    expect(d.sellVolumeUsd?.h24).toBe(29000);
+    expect(d.lockedLiquidityPct).toBeCloseTo(99.82);
+  });
+
+  it('poolDetails tolerates missing breakdown and null lock', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok({ data: { attributes: { locked_liquidity_percentage: null } } })));
+    const d = await cg.poolDetails('P');
+    expect(d.buyVolumeUsd).toBeNull();
+    expect(d.lockedLiquidityPct).toBeNull();
+  });
+
   it('searchPools parses search fixture', async () => {
     const f = vi.fn().mockResolvedValue(ok(fx('search.pools.json')));
     vi.stubGlobal('fetch', f);
