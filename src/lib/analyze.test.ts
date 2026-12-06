@@ -231,21 +231,28 @@ describe('analyzeToken', () => {
     for (const c of res.report!.keyPoints) for (const f of c.figures) expect(ids.has(f.evidence)).toBe(true);
   });
 
-  it('event signals with a numeric value get derived evidence too, cited without a path', async () => {
-    const r = await run({ agent: agentOk() });
+  it('a code event magnitude is derived evidence on the event, citable without a path and verified', async () => {
+    let seen: RunAgentInput | undefined;
+    const agent = agentOk((input) => {
+      seen = input;
+      const ev = input.events[0];
+      const id = ev.evidence.find((e) => input.store.get(e)?.source.startsWith('derived:event:'))!;
+      const claim = { text: `The largest event is ${ev.magnitude}.`, figures: [{ value: ev.magnitude, evidence: id }] };
+      return { summary: 'Overall fine.', keyPoints: [claim, claim, claim], findings: [], agentEvents: [] };
+    });
+    const r = await run({ agent });
     const res = r.result!;
-    const evSignals = res.signals.filter((s) => s.id.startsWith('event_') && s.status === 'ok' && typeof s.value === 'number');
-    expect(evSignals.length).toBeGreaterThan(0);
-    for (const s of evSignals) {
-      const d = res.evidence.find((e) => e.source === `derived:${s.id}`)!;
-      expect(d, s.id).toBeDefined();
-      expect(s.evidence).toContain(d.id);
-      expect(d.value).toEqual({ value: s.value, inputs: s.evidence.filter((id) => id !== d.id) });
+    expect(seen!.events.length).toBeGreaterThan(0);
+    for (const e of seen!.events) {
+      const id = e.evidence.at(-1)!;
+      const d = res.evidence.find((x) => x.id === id)!;
+      expect(d.source).toBe(`derived:event:${e.kind}`);
+      expect(d.label).toContain(String(e.magnitude));
+      expect(d.value).toEqual({ value: e.magnitude, inputs: e.evidence.slice(0, -1) });
     }
-    // non-ok event signals get none
-    for (const s of res.signals.filter((x) => x.id.startsWith('event_') && x.status !== 'ok')) {
-      expect(res.evidence.some((e) => e.source === `derived:${s.id}`)).toBe(false);
-    }
+    expect(res.timeline.some((t) => t.evidence.includes(seen!.events[0].evidence.at(-1)!))).toBe(true);
+    expect(res.report!.keyPoints).toHaveLength(3);
+    expect(res.report!.rejected).toEqual([]);
   });
 
   it('merges code and verified agent events sorted by at', async () => {

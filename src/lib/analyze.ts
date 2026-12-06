@@ -71,12 +71,21 @@ type Prepared = { snapshot: TokenSnapshot; signals: Signal[]; events: TimelineEv
 
 const defaultCollect = (mint: string, store: EvidenceStore) => collectTokenData(mint, store);
 
-/** Record each ok numeric signal (snapshot and event) as derived evidence so the agent can cite computed values. */
+/** Record each ok numeric snapshot signal as derived evidence so the agent can cite computed values. */
 function addDerivedEvidence(signals: Signal[], store: EvidenceStore): Signal[] {
   return signals.map((s) => {
     if (s.status !== 'ok' || typeof s.value !== 'number') return s;
     const id = store.add(`derived:${s.id}`, s.summary, { value: s.value, inputs: s.evidence });
     return { ...s, evidence: [...s.evidence, id] };
+  });
+}
+
+/** Record each code event's magnitude (what the agent sees and cites, e.g. % of liquidity) as derived evidence on the event. */
+function addEventEvidence(events: TimelineEvent[], store: EvidenceStore): TimelineEvent[] {
+  return events.map((e) => {
+    if (!Number.isFinite(e.magnitude)) return e;
+    const id = store.add(`derived:event:${e.kind}`, `${e.kind} magnitude ${e.magnitude}: ${e.summary}`, { value: e.magnitude, inputs: e.evidence });
+    return { ...e, evidence: [...e.evidence, id] };
   });
 }
 
@@ -90,8 +99,9 @@ async function prepare(mint: string, store: EvidenceStore, collect: NonNullable<
     throw new UpstreamError('upstream', 'Market data sources failed');
   }
   const snap = addDerivedEvidence(snapshotSignals(snapshot, now), store);
-  const { events, signals: eventSignals } = detectEvents(snapshot, now);
-  const signals = [...snap, ...addDerivedEvidence(eventSignals, store)];
+  const detected = detectEvents(snapshot, now);
+  const events = addEventEvidence(detected.events, store);
+  const signals = [...snap, ...detected.signals];
   return { snapshot, signals, events, level: computeLevel(signals) };
 }
 
