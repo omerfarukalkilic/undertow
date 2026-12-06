@@ -1,24 +1,12 @@
 import { z } from 'zod';
 import type { EvidenceId } from '@/lib/evidence';
-import type { EventKind, TimelineEvent } from '@/lib/signals/events';
+import { KINDS, type TimelineEvent } from '@/lib/signals/events';
 
 /*
  * Report draft schema (brief, Task 7). The agent loop (Task 9) parses model output with reportDraftSchema;
  * verifyReport (src/lib/verify.ts) then takes the already-typed draft and drops unverifiable claims.
- * Agent event kinds reuse the code EventKind set (Omit<TimelineEvent,'origin'> forces it), no 'other' kind added.
+ * Agent event kinds reuse the code EventKind set (KINDS from events.ts), no 'other' kind added.
  */
-
-const EVENT_KINDS = [
-  'liquidity_drop',
-  'holder_drop',
-  'holder_spike',
-  'large_sell',
-  'repeated_sells',
-  'volume_spike',
-  'pump_dump',
-  'new_pool_drain',
-  'dev_sell',
-] as const satisfies readonly EventKind[];
 
 const evidenceId = z.custom<EvidenceId>((v) => typeof v === 'string' && /^E[1-9]\d*$/.test(v), 'invalid evidence id');
 
@@ -26,6 +14,8 @@ export const figureSchema = z.object({
   value: z.number().finite(),
   evidence: evidenceId,
   path: z.string().optional(),
+  // 'pct': value is a percentage of a 0..1 ratio in evidence (38 <-> 0.38); only then is the x100 rule applied.
+  unit: z.literal('pct').optional(),
 });
 
 export const claimSchema = z.object({
@@ -46,7 +36,7 @@ export const reportDraftSchema = z.object({
   agentEvents: z.array(
     z.object({
       at: z.string().min(1),
-      kind: z.enum(EVENT_KINDS),
+      kind: z.enum(KINDS),
       magnitude: z.number().finite(),
       summary: z.string().min(1),
       evidence: z.array(evidenceId),

@@ -11,13 +11,19 @@ export type { Figure, Claim, ReportDraft, VerifiedReport } from '@/lib/agent/rep
  *  3. every non-exempt number in its text matches a figure (unbacked_number).
  * Priority when several fail: unknown_evidence > value_mismatch > unbacked_number.
  *
- * Text vs figure: N matches F if |N-F| <= max(tol*|F|, halfUnit); halfUnit = half of the last displayed digit's
- * place times the suffix multiplier ("$1.2M" -> 50,000; "38%" -> 0.5; "3.5x" -> 0.05), so display rounding passes.
- * Figure vs evidence: relative tol only; both 0 matches. Percent rule: figures carry no unit, so x100 applies when
- * the resolved value is in [0,1], |figure| > 1 and figure ~ resolved*100 within tol (evidence 0.38 <-> figure 38).
- * Exempt text numbers: plain integers 1..10, plain 4-digit years 2000-2100; ISO dates, HH:MM times and evidence ids
- * (E12) are stripped before parsing.
+ * Text vs figure: N matches F if |N-F| <= max(tol*|F|, min(halfUnit, 0.1*|F|)); halfUnit = half of the last
+ * displayed digit's place times the suffix multiplier ("$1.2M" -> 50,000; "38%" -> 0.5), so display rounding passes
+ * but a coarse "$1M" cannot absorb 510K. A text number matching a pct figure must itself be a % token.
+ * Figure vs evidence: relative tol only; both 0 matches. The x100 rule applies ONLY to figures with unit 'pct'
+ * and a resolved value in [-1, 1] (0.38 <-> 38, -0.26 <-> -26).
+ * Magnitude suffixes: K/M/B, thousand/million/billion/trillion, bn/mn/mln/mm (case-insensitive); any suffix, sign,
+ * $, %, decimals or comma removes the small-integer exemption.
+ * Exempt text numbers: plain integers 1..10 (not glued to letters), years 2009-2100 only with context (in/since/by/
+ * from/until/during/early/late/mid/Q1-4/month name), window tokens 1h 6h 24h 7d 14d 30d. ISO dates, HH:MM times and
+ * evidence ids (E12) are stripped before parsing.
  * Summary has no figures of its own: its numbers may match figures of claims/events that were themselves verified.
+ *
+ * Known limits: spelled-out numbers ("half", "twelve") are NOT caught; the Task 9 prompt must require digits.
  */
 
 export const SUMMARY_WITHHELD = 'Summary withheld: it contained a figure we could not verify.';
@@ -26,23 +32,49 @@ interface ParsedNumber {
   value: number;
   halfUnit: number;
   exempt: boolean;
+  pct: boolean;
+}
+interface PoolEntry {
+  value: number;
+  pct: boolean;
 }
 
-const STRIP_RE = /\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?\b|\b\d{1,2}:\d{2}(?::\d{2})?\b|\bE\d+\b/g;
-const NUM_RE = /(?<![\w.,])([-−])?(\$)?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(?:([KkMmBb])(?![A-Za-z])|(%)|(x)(?![A-Za-z]))?/g;
-const MULT: Record<string, number> = { k: 1e3, m: 1e6, b: 1e9 };
+const STRIP_RE =
+  /\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?\b|\b\d{1,2}:\d{2}(?::\d{2})?\b|\bE\d+\b|\b(?:1h|6h|24h|7d|14d|30d)\b/g;
+const NUM_RE =
+  /(?<![\d.])(?:(?<!\w)([-−]))?(\$)?(?:(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?|\.(\d+))(?:\s?(thousand|million|billion|trillion|mln|mn|mm|bn)(?![a-z])|([kmb])(?![a-z])|(%)|(x)(?![a-z]))?/gi;
+const MULT: Record<string, number> = {
+  k: 1e3, thousand: 1e3,
+  m: 1e6, mm: 1e6, mn: 1e6, mln: 1e6, million: 1e6,
+  b: 1e9, bn: 1e9, billion: 1e9,
+  trillion: 1e12,
+};
+const YEAR_CTX_RE =
+  /(?:\b(?:in|since|by|from|until|during|early|late|mid|Q[1-4])|\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:\s+\d{1,2},?)?)[\s-]+$/i;
 
 function parseNumbers(text: string): ParsedNumber[] {
+  const src = text.replace(STRIP_RE, ' ');
   const out: ParsedNumber[] = [];
-  for (const m of text.replace(STRIP_RE, ' ').matchAll(NUM_RE)) {
-    const [, sign, dollar, int, frac, suffix, pct, times] = m;
-    const mult = suffix ? MULT[suffix.toLowerCase()] : 1;
-    const abs = Number(`${int.replace(/,/g, '')}${frac ? `.${frac}` : ''}`) * mult;
+  for (const m of src.matchAll(NUM_RE)) {
+    const [whole, sign, dollar, int, frac, lead, word, letter, pctTok, times] = m;
+    const suffix = (word ?? letter)?.toLowerCase();
+    const mult = suffix ? MULT[suffix] : 1;
+    const fracDigits = frac ?? lead;
+    const abs = Number(`${int ? int.replace(/,/g, '') : '0'}${fracDigits ? `.${fracDigits}` : ''}`) * mult;
     const value = sign ? -abs : abs;
-    const halfUnit = 0.5 * 10 ** -(frac?.length ?? 0) * mult;
-    const plain = !sign && !dollar && !frac && !suffix && !pct && !times && !int.includes(',');
-    const exempt = plain && ((abs >= 1 && abs <= 10) || (int.length === 4 && abs >= 2000 && abs <= 2100));
-    out.push({ value, halfUnit, exempt });
+    const halfUnit = 0.5 * 10 ** -(fracDigits?.length ?? 0) * mult;
+    const idx = m.index ?? 0;
+    const prev = idx > 0 ? src[idx - 1] : '';
+    const next = src[idx + whole.length] ?? '';
+    const plain = !sign && !dollar && !fracDigits && !suffix && !pctTok && !times && !int?.includes(',');
+    const quarter = /^Q$/i.test(prev) && abs >= 1 && abs <= 4 && !/\w/.test(src[idx - 2] ?? '');
+    const unglued = (quarter || !/[A-Za-z]/.test(prev)) && !/[A-Za-z]/.test(next);
+    let exempt = false;
+    if (plain && unglued && int) {
+      if (abs >= 1 && abs <= 10) exempt = true;
+      else if (int.length === 4 && abs >= 2009 && abs <= 2100) exempt = YEAR_CTX_RE.test(src.slice(Math.max(0, idx - 24), idx));
+    }
+    out.push({ value, halfUnit, exempt, pct: Boolean(pctTok) });
   }
   return out;
 }
@@ -51,36 +83,39 @@ export function extractNumbers(text: string): number[] {
   return parseNumbers(text).map((n) => n.value);
 }
 
-function figureMatchesEvidence(f: number, r: number, tol: number): boolean {
-  if (f === 0 && r === 0) return true;
-  if (r !== 0 && Math.abs(f - r) <= tol * Math.abs(r)) return true;
-  if (r >= 0 && r <= 1 && Math.abs(f) > 1 && r !== 0 && Math.abs(f - r * 100) <= tol * (r * 100)) return true;
-  return false;
+function figureMatchesEvidence(f: Figure, r: number, tol: number): boolean {
+  if (f.value === 0 && r === 0) return true;
+  const target = f.unit === 'pct' && r >= -1 && r <= 1 ? r * 100 : r;
+  return target !== 0 && Math.abs(f.value - target) <= tol * Math.abs(target);
 }
 
-type Check = { ok: true; figures: Figure[] } | { ok: false; reason: RejectReason };
+function textMatches(n: ParsedNumber, p: PoolEntry, tol: number): boolean {
+  if (p.pct && !n.pct) return false;
+  const a = Math.abs(p.value);
+  return Math.abs(n.value - p.value) <= Math.max(tol * a, Math.min(n.halfUnit, 0.1 * a));
+}
 
-function checkClaim(text: string, figures: Figure[], store: EvidenceStore, tol: number, extra: number[] = []): Check {
+type Check = { ok: true } | { ok: false; reason: RejectReason };
+
+function checkClaim(text: string, figures: Figure[], store: EvidenceStore, tol: number, extra: PoolEntry[] = []): Check {
   let mismatch = false;
   for (const fig of figures) {
     const r = store.resolveNumber(fig.evidence, fig.path);
     if (r === undefined) return { ok: false, reason: 'unknown_evidence' };
-    if (!figureMatchesEvidence(fig.value, r, tol)) mismatch = true;
+    if (!figureMatchesEvidence(fig, r, tol)) mismatch = true;
   }
   if (mismatch) return { ok: false, reason: 'value_mismatch' };
-  const pool = [...figures.map((f) => f.value), ...extra];
+  const pool: PoolEntry[] = [...figures.map((f) => ({ value: f.value, pct: f.unit === 'pct' })), ...extra];
   for (const n of parseNumbers(text)) {
     if (n.exempt) continue;
-    if (!pool.some((v) => Math.abs(n.value - v) <= Math.max(tol * Math.abs(v), n.halfUnit))) {
-      return { ok: false, reason: 'unbacked_number' };
-    }
+    if (!pool.some((p) => textMatches(n, p, tol))) return { ok: false, reason: 'unbacked_number' };
   }
-  return { ok: true, figures };
+  return { ok: true };
 }
 
 export function verifyReport(draft: ReportDraft, store: EvidenceStore, tol = 0.02): VerifiedReport {
   const rejected: VerifiedReport['rejected'] = [];
-  const verifiedValues: number[] = [];
+  const verifiedValues: PoolEntry[] = [];
 
   const filterClaims = (claims: Claim[]): Claim[] =>
     claims.filter((c) => {
@@ -89,7 +124,7 @@ export function verifyReport(draft: ReportDraft, store: EvidenceStore, tol = 0.0
         rejected.push({ claim: c.text, reason: r.reason });
         return false;
       }
-      verifiedValues.push(...c.figures.map((f) => f.value));
+      verifiedValues.push(...c.figures.map((f) => ({ value: f.value, pct: f.unit === 'pct' })));
       return true;
     });
 
@@ -103,7 +138,7 @@ export function verifyReport(draft: ReportDraft, store: EvidenceStore, tol = 0.0
       rejected.push({ claim: e.summary, reason: r.reason });
       continue;
     }
-    verifiedValues.push(...e.figures.map((f) => f.value));
+    verifiedValues.push(...e.figures.map((f) => ({ value: f.value, pct: f.unit === 'pct' })));
     const evidence = [...new Set(e.figures.map((f) => f.evidence))] as EvidenceId[];
     agentEvents.push({ at: e.at, kind: e.kind, magnitude: e.magnitude, summary: e.summary, evidence, origin: 'agent' });
   }

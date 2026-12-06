@@ -57,7 +57,7 @@ describe('verifyReport', () => {
 
   it('"38%" matches evidence 0.38 via path', () => {
     const { store, e2 } = setup();
-    const claim = { text: 'Top 10 hold 38%.', figures: [{ value: 38, evidence: e2, path: 'share' }] };
+    const claim = { text: 'Top 10 hold 38%.', figures: [{ value: 38, evidence: e2, path: 'share', unit: 'pct' as const }] };
     const r = verifyReport(draft({ keyPoints: [claim] }), store);
     expect(r.keyPoints).toEqual([claim]);
     expect(r.rejected).toEqual([]);
@@ -128,6 +128,56 @@ describe('verifyReport', () => {
       store,
     );
     expect(ok.summary).toBe('Liquidity is $1.2M.');
+  });
+});
+
+describe('verifier regressions', () => {
+  const one = (text: string, value: number, v: unknown, unit?: 'pct') => {
+    const store = new EvidenceStore();
+    const id = store.add('t', 'x', { v });
+    return verifyReport(draft({ findings: [{ text, figures: [{ value, evidence: id, path: 'v', ...(unit ? { unit } : {}) }] }] }), store);
+  };
+  const bare = (text: string) => verifyReport(draft({ findings: [{ text, figures: [] }] }), new EvidenceStore());
+
+  it('$1.2 vs evidence 0.012 is rejected (no x100 without unit)', () => {
+    expect(one('Price is $1.2.', 1.2, 0.012).rejected[0]?.reason).toBe('value_mismatch');
+  });
+  it('pct figure -26 vs evidence -0.26 accepted', () => {
+    expect(one('Down -26%.', -26, -0.26, 'pct').rejected).toEqual([]);
+  });
+  it('pct figure matched by a non-% text number is rejected', () => {
+    expect(one('Holds 38 of supply.', 38, 0.38, 'pct').rejected[0]?.reason).toBe('unbacked_number');
+  });
+  it('word magnitudes are unbacked', () => {
+    expect(bare('Dev holds 5 million tokens.').rejected[0]?.reason).toBe('unbacked_number');
+    expect(bare('Raised 3bn.').rejected[0]?.reason).toBe('unbacked_number');
+    expect(extractNumbers('5 million and 2 billion and 3mm')).toEqual([5e6, 2e9, 3e6]);
+  });
+  it('halfUnit is capped: "$1M" vs 510K rejected; "$1.2M" vs 1.234M accepted', () => {
+    expect(one('About $1M.', 510_000, 510_000).rejected[0]?.reason).toBe('unbacked_number');
+    expect(one('About $1.2M.', 1_234_000, 1_234_000).rejected).toEqual([]);
+  });
+  it('years need context; "2050 holders" unbacked, "since 2021" exempt', () => {
+    expect(bare('Only 2050 holders remain.').rejected[0]?.reason).toBe('unbacked_number');
+    expect(bare('Active since 2021.').rejected).toEqual([]);
+    expect(bare('Launched in Dec 2023 and Q1 2024.').rejected).toEqual([]);
+  });
+  it('glued and leading-dot numbers are extracted', () => {
+    expect(extractNumbers('USD180K')).toEqual([180000]);
+    expect(extractNumbers('x100 pump')).toEqual([100]);
+    expect(extractNumbers('top100')).toEqual([100]);
+    expect(extractNumbers('$.5M')).toEqual([500000]);
+    expect(extractNumbers('.180K')).toEqual([180]);
+    expect(extractNumbers('12,34')).toEqual([12, 34]);
+  });
+  it('window tokens: 24h exempt, 72h needs backing', () => {
+    expect(bare('24h volume rose.').rejected).toEqual([]);
+    expect(bare('72h volume rose.').rejected[0]?.reason).toBe('unbacked_number');
+  });
+  it('11 wallets, 10%, $5 and 2101 are not exempt', () => {
+    for (const t of ['11 wallets sold.', 'Down 10%.', 'Costs $5.', 'In 2101 it ends.']) {
+      expect(bare(t).rejected[0]?.reason).toBe('unbacked_number');
+    }
   });
 });
 

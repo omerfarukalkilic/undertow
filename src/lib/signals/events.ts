@@ -39,7 +39,7 @@ export interface TimelineEvent {
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const RANK: Record<Severity, number> = { none: 0, low: 1, medium: 2, high: 3, critical: 4 };
-const KINDS: EventKind[] = ['liquidity_drop', 'holder_drop', 'holder_spike', 'large_sell', 'repeated_sells', 'volume_spike', 'pump_dump', 'new_pool_drain', 'dev_sell'];
+export const KINDS = ['liquidity_drop', 'holder_drop', 'holder_spike', 'large_sell', 'repeated_sells', 'volume_spike', 'pump_dump', 'new_pool_drain', 'dev_sell'] as const satisfies readonly EventKind[];
 const LABEL: Record<EventKind, string> = {
   liquidity_drop: 'liquidity drops',
   holder_drop: 'holder drops',
