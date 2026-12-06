@@ -320,6 +320,22 @@ describe('confirmPayment (rulings)', () => {
     expect((await getPlan(kv, WALLET, now)).proUntil).toBe(new Date(T0 + 30 * DAY).toISOString());
   });
 
+  it('marking the claim granted fails after Pro was extended → a retry does not extend Pro again', async () => {
+    const ref = await issueRef();
+    const broken: KV = Object.create(kv);
+    broken.set = async (k, v, o) => {
+      if (k.startsWith('paysig:') && (v as { state?: string })?.state === 'granted') throw new Error('kv down');
+      return kv.set(k, v, o);
+    };
+    await expect(confirm(fakeRpc(transferTx({ ref })), sig(1), WALLET, broken)).rejects.toThrow('kv down');
+    expect(await kv.get(`paysig:${sig(1)}`)).toEqual({ wallet: WALLET, state: 'pending' });
+    const until = new Date(T0 + 30 * DAY).toISOString();
+    expect((await getPlan(kv, WALLET, now)).proUntil).toBe(until);
+    expect(await confirm(fakeRpc(transferTx({ ref })))).toEqual({ ok: true, proUntil: until });
+    expect((await getPlan(kv, WALLET, now)).proUntil).toBe(until);
+    expect(await kv.get(`paysig:${sig(1)}`)).toEqual({ wallet: WALLET, state: 'granted' });
+  });
+
   it('a pending claim is resumed after the 1 h age limit (it was checked when claimed)', async () => {
     const ref = await issueRef();
     await kv.set(`paysig:${sig(1)}`, { wallet: WALLET, state: 'pending' });

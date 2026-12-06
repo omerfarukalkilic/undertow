@@ -330,9 +330,9 @@ export async function confirmPayment(
       await kv.del(sigKey);
       return fail('missing_reference');
     }
-    // A crash between these two writes leaves the claim pending and a retry grants again (in the user's favour);
-    // every other failure leaves it pending with nothing granted.
-    const proUntil = await grantPro(kv, wallet, PRO_DAYS, now);
+    // grantPro records the signature in the same write as the extension: if marking the claim granted fails below,
+    // a retry resumes the pending claim and grantPro returns the existing end without extending again.
+    const proUntil = await grantPro(kv, wallet, signature, PRO_DAYS, now);
     await kv.set(sigKey, { wallet, state: 'granted' } satisfies SigRecord, { ttlSec: PAYSIG_TTL_SEC });
     return { ok: true, proUntil };
   } finally {

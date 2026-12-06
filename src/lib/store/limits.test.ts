@@ -147,18 +147,36 @@ describe('plan', () => {
   it('grantPro extends from existing future expiry', async () => {
     const now = Date.UTC(2026, 0, 1);
     const kv = new MemoryKV(() => now);
-    const first = await grantPro(kv, W, 30, () => now);
+    const first = await grantPro(kv, W, 'sig1', 30, () => now);
     expect(first).toBe(new Date(now + 30 * 86_400_000).toISOString());
-    const second = await grantPro(kv, W, 30, () => now);
+    const second = await grantPro(kv, W, 'sig2', 30, () => now);
     expect(second).toBe(new Date(now + 60 * 86_400_000).toISOString());
     expect(await getPlan(kv, W, () => now)).toEqual({ plan: 'pro', proUntil: second });
+  });
+
+  it('grantPro is idempotent per signature: the same signature never extends twice', async () => {
+    const now = Date.UTC(2026, 0, 1);
+    const kv = new MemoryKV(() => now);
+    const first = await grantPro(kv, W, 'sig1', 30, () => now);
+    expect(await grantPro(kv, W, 'sig1', 30, () => now)).toBe(first);
+    expect(await grantPro(kv, W, 'sig2', 30, () => now)).toBe(new Date(now + 60 * 86_400_000).toISOString());
+    expect(await grantPro(kv, W, 'sig1', 30, () => now)).toBe(new Date(now + 60 * 86_400_000).toISOString());
+  });
+
+  it('reads and extends a pass stored before signatures were kept (bare ISO string)', async () => {
+    const now = Date.UTC(2026, 0, 1);
+    const kv = new MemoryKV(() => now);
+    const old = new Date(now + 10 * 86_400_000).toISOString();
+    await kv.set(`pro:${W}`, old);
+    expect(await getPlan(kv, W, () => now)).toEqual({ plan: 'pro', proUntil: old });
+    expect(await grantPro(kv, W, 'sig1', 30, () => now)).toBe(new Date(now + 40 * 86_400_000).toISOString());
   });
 
   it('getPlan is free when expired or absent', async () => {
     const now = Date.UTC(2026, 0, 1);
     const kv = new MemoryKV(() => now);
     expect(await getPlan(kv, W, () => now)).toEqual({ plan: 'free' });
-    await grantPro(kv, W, 1, () => now);
+    await grantPro(kv, W, 'sig1', 1, () => now);
     expect((await getPlan(kv, W, () => now + 2 * 86_400_000)).plan).toBe('free');
   });
 });

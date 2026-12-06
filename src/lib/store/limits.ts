@@ -149,22 +149,37 @@ export async function rateLimitIp(
   return n <= limit;
 }
 
+/**
+ * `pro:{wallet}`: the pass end plus the payment signatures that extended it (newest last, bounded), so a grant and
+ * its signature land in one write. Records written before signatures were kept are a bare ISO string.
+ */
+type ProRecord = { until: string; sigs: string[] };
+const PRO_SIGS_KEPT = 50;
+function readPro(v: ProRecord | string | null): ProRecord | null {
+  if (v === null) return null;
+  return typeof v === 'string' ? { until: v, sigs: [] } : v;
+}
+
 export async function getPlan(
   kv: KV,
   wallet: string,
   now: Clock = sysNow,
 ): Promise<{ plan: 'free' | 'pro'; proUntil?: string }> {
-  const proUntil = await kv.get<string>(`pro:${wallet}`);
-  if (proUntil && Date.parse(proUntil) > now()) return { plan: 'pro', proUntil };
+  const rec = readPro(await kv.get<ProRecord | string>(`pro:${wallet}`));
+  if (rec && Date.parse(rec.until) > now()) return { plan: 'pro', proUntil: rec.until };
   return { plan: 'free' };
 }
 
-// NOTE: read-modify-write, not atomic. The caller must make payment confirmation idempotent
-// per tx signature (e.g. kv.set(`tx:${sig}`, 1, { nx: true }) before calling), or a replay extends Pro twice.
-export async function grantPro(kv: KV, wallet: string, days = 30, now: Clock = sysNow): Promise<string> {
-  const cur = await kv.get<string>(`pro:${wallet}`);
-  const base = Math.max(now(), cur ? Date.parse(cur) || 0 : 0);
-  const proUntil = new Date(base + days * DAY_MS).toISOString();
-  await kv.set(`pro:${wallet}`, proUntil);
-  return proUntil;
+/**
+ * Extend Pro by `days` for the payment `signature`. Idempotent per signature: a signature already in the record
+ * returns the current end unchanged, so a retried confirmation never extends twice. Read-modify-write: callers hold
+ * the per-wallet lock (payment.ts) so concurrent grants for one wallet do not overwrite each other.
+ */
+export async function grantPro(kv: KV, wallet: string, signature: string, days = 30, now: Clock = sysNow): Promise<string> {
+  const cur = readPro(await kv.get<ProRecord | string>(`pro:${wallet}`));
+  if (cur?.sigs.includes(signature)) return cur.until;
+  const base = Math.max(now(), cur ? Date.parse(cur.until) || 0 : 0);
+  const until = new Date(base + days * DAY_MS).toISOString();
+  await kv.set(`pro:${wallet}`, { until, sigs: [...(cur?.sigs ?? []), signature].slice(-PRO_SIGS_KEPT) } satisfies ProRecord);
+  return until;
 }
