@@ -27,6 +27,22 @@ Sonuç iki parçadan oluşur:
   3. Kaynaksız iddia kodla reddediliyor.
 - Kullanıcının güvenlik/SOC geçmişi bu "kanıta dayalı triage" yaklaşımına oturuyor.
 
+**Builder Kit'ten ayrışma (2026-12-06, kullanıcı onayladı):**
+- Kit: https://faint-thicket-5vqq.here.now/. Kit'teki örneklerin üçü bizim parçalarımıza dokunuyor:
+  - *Trading screener:* GT Score, mint/freeze authority, top-10 holder payı ve likiditeden kurallarla puan hesaplıyor; bazı sinyaller tek başına "Avoid" kararını zorluyor.
+  - *Consumer wallet:* Cüzdan bağlanıyor, her token GT Score'a göre bir güvenlik rozeti alıyor.
+  - *Market agent:* Araç çağıran bir LLM agent; "every number cites its call".
+- Bu yüzden ürünün ana vurgusu **anlık fotoğraf değil, olay hikâyesi**: token'da zaman içinde ne oldu (likidite çekildi mi, holder'lar kaçtı mı, büyük satış oldu mu, hacim şişirildi mi)?
+- Agent bu olayları araştırır ve bir **olay zaman çizelgesi** (incident timeline) kurar.
+- Anlık sinyaller (mint/freeze, GT Score, top-10 payı) korunur, ama ikincil kalır.
+- **Kit'te olmayan ve README'de açıkça vurgulanacak noktalar:**
+  1. Zaman içindeki değişime dayalı sinyaller ve olay zaman çizelgesi.
+  2. Agent'ın araştırması: hangi şüpheli olaya ineceğine kendisi karar verir.
+  3. Kodla doğrulama: kaynakla tutmayan iddia rapordan atılır, sadece kaynağı gösterilmekle kalmaz.
+- **Kopya gibi görünmemek için yapılmayacaklar:**
+  - Ana ekranın GT Score renk rozetli bir portföy listesi olması.
+  - Agent'ın sadece hazır sayıları açıklaması.
+
 ## 2. Kullanıcılar ve giriş kapıları
 
 **Hedef kitle:**
@@ -84,6 +100,11 @@ Sonuç iki parçadan oluşur:
   - onchain token info (holder sayısı, gt_score), top_holders, holders_chart
   - trending_pools, new_pools
 - `circulating_supply_chart` bu planda **yok**.
+- Builder Kit'in kullandığı ama bizim henüz probe etmediğimiz endpoint'ler (planın ilk adımında test edilecek):
+  - `onchain/networks/solana/wallets/{addr}/balances` ve `/pnl`: cüzdan taramasında RPC'nin yerini alabilir.
+  - `onchain .../tokens/{addr}/info` içindeki mint/freeze authority ve honeypot alanları: RPC'deki mint hesabı okumasının yerini alabilir.
+  - `/search`, `onchain/search/pools`: isimle arama.
+- Bu endpoint'ler çalışıyorsa Solana RPC kullanımı azalır. Ama mint authority gibi kritik bir sinyal için RPC ile çapraz doğrulama yapılması builder'ın kararıdır.
 
 **Attribution:** Veri gösterilen her yerde "Data by CoinGecko API" yazar.
 
@@ -130,11 +151,29 @@ Sonuç iki parçadan oluşur:
    - Jargonsuz, 3 cümlelik özet.
    - "Bilmen gereken 3 şey."
    - Detaylı bulgular. Her iddia `{metin, evidence_ids[], sayılar[]}` şeklindedir.
+4b. **Zaman çizelgesi:** Kodun ürettiği olaylar ve agent'ın araştırmayla bulduğu olaylar tarih sırasına dizilir. Rapor bu zaman çizelgesine "Ne oldu?" bölümü olarak dayanır. Agent'ın eklediği olaylar da doğrulayıcıdan geçer.
 5. **Doğrulayıcı (kod):** Her iddiadaki her sayı, gösterdiği evidence değeriyle karşılaştırılır (yuvarlama toleransı dahil). Tutmayan veya evidence göstermeyen iddia rapordan çıkarılır ve uzman katmanında "rejected claims" altında görünür. Bu, "grounded" iddiasının demoda görünür kanıtıdır.
 6. **Önbellek:** Sonuç token bazında 15 dakika saklanır. Aynı token için tekrar gelen istek LLM'e gitmez. Önbellekten dönen sonuç kotadan düşer mi? Bu karar builder'a bırakıldı (§8).
 
 ### 6.2 Başlangıç sinyal listesi
 Kesin eşikler builder'a bırakıldı (§8).
+
+**Birincil: zaman içindeki değişim sinyalleri (olay sinyalleri)**
+
+Her olay sinyali bir **olay** üretir. Olayın alanları: zaman, ne oldu, büyüklük, evidence id'leri. Olaylar zaman çizelgesinin ham maddesidir.
+
+| Olay sinyali | Kaynak |
+|---|---|
+| Likidite düşüşü (havuz rezervinde ani azalma; LP çekilmesi şüphesi) | pool OHLCV (hacim ve fiyat), pools rezervi; mümkünse havuz geçmişi |
+| Holder sayısında ani düşüş veya artış (kaçış ya da bot dolumu) | holders_chart |
+| Büyük satış veya kısa sürede tek cüzdandan yapılan tekrarlı satışlar | onchain trades (işlem tutarı, cüzdan adresi) |
+| Hacim/likidite oranında sıçrama (sahte hacim şüphesi) | pool OHLCV + pools |
+| Sert fiyat hareketi ve sonrasındaki çöküş (pump & dump kalıbı) | pool OHLCV |
+| Yeni havuz açılıp kısa sürede likiditenin çekilmesi | pools (`pool_created_at`) + OHLCV |
+
+Not: Bu sinyallerin hangi geçmiş derinliğiyle hesaplanabileceği (kaç günlük holder ve işlem geçmişi var) planın ilk adımında probe ile ölçülecek.
+
+**İkincil: anlık durum sinyalleri**
 
 | Sinyal | Kaynak |
 |---|---|
@@ -206,7 +245,8 @@ Kesin eşikler builder'a bırakıldı (§8).
 - Harcama kullanıcının kendi Anthropic API hesabından karşılanır. Hesapta $100 kredi var; bu, geliştirme dahil tüm hackathon süresine yetmeli. Geliştirme sırasında yapılan gerçek çağrılar da bu krediden düşer, bu yüzden testlerde LLM mock'lanır.
 
 ## 7. Riskler
-- **Builder Kit benzerliği:** Kategori için verilen hazır örnek henüz incelenmedi. Kodlamaya başlamadan önce incelenmeli, benzerlik varsa ayrışma noktaları netleştirilmeli.
+- **Builder Kit benzerliği:** İncelendi (§1). Ayrışma, olay hikâyesine ve doğrulayıcıya dayanıyor. Demo videosunun ilk 30 saniyesi zaman çizelgesini ve atılan bir iddiayı göstermeli.
+- **Geçmiş veri derinliği:** Olay sinyalleri yeterli geçmiş veri ister. Holder ve işlem geçmişi sığ çıkarsa ana vurgu zayıflar. Bu, planın ilk adımında probe ile ölçülür; sonuç kötüyse kullanıcıya geri dönülür.
 - **Kalabalık fikir:** Ayrışma §1'deki üç noktaya dayanıyor. Demo videosu bu üçünü göstermeli.
 - **Maliyet ve kötüye kullanım:** Kota, önbellek ve agent bütçe sınırı. Giriş yapmamış kullanıcı AI analizi yapamaz.
 - **Veri boşlukları:** Küçük veya yeni token'larda bazı endpoint'ler boş dönebilir. Sinyal motoru "veri yok" durumunu açıkça ele alır ve bunu risk seviyesine nasıl yansıttığını gösterir.
