@@ -13,11 +13,12 @@ Every Solana address or signature (base58, 32 to 88 chars) is replaced by a dete
 | `MINT_001`... | any other token mint |
 | `POOL_001`... | pool addresses (ids become `solana_POOL_001`) |
 | `WALLET_001`... | wallet / owner / sender / developer addresses |
-| `TX_0001`... | transaction signatures and trade or liquidity event ids |
+| `redacted-tx-NNNNN` | transaction signatures (`tx_hash`) |
+| `trade-NNNNN` | trade and liquidity event ids |
 | `CURSOR_REDACTED` | pagination cursors |
 | `https://example.invalid/image.png` | image URLs |
 
-Numbers, timestamps, names and symbols are unchanged. Trades arrays are trimmed to the 100 most recent.
+Numbers, timestamps, names and symbols are unchanged. `top_holders` `percentage` is a percent (24.776 means 24.776%, not a fraction). Trade `kind` is the sender's view relative to the pool base token (e.g. a JUP sell is from `MINT_JUP` to `MINT_WSOL`). Trades arrays are trimmed to the 100 most recent.
 
 ## Mint table (public mints)
 
