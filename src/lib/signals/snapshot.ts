@@ -182,9 +182,12 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
     const g = status('pools');
     // priceChange is the base token's: when the mint is the quote token, use the mint-priced hourly candles instead
     if (g === 'go' && top && mintSide(top, s.mint) === 'quote') {
+      // Last traded price now vs 24h ago: `now` is the newest close; `then` is the close of the newest candle that ended
+      // by now - 24h (candles exist only for hours with trades, so its price held until the window opened). Anchored
+      // on `now`, not on the newest candle, so a quiet token cannot stretch the window. No candle that old: unavailable.
       const c = s.ohlcvHour?.items ?? []; // newest first
       const last = c[0];
-      const prev = last ? c.find((x) => x.t <= last.t - 86_400_000) : undefined;
+      const prev = c.find((x) => x.t + 3_600_000 <= now - 86_400_000);
       if (!s.ohlcvHour || !last || !prev || prev.close <= 0) out.push(miss('price_move', av.ohlcv === 'skipped' ? 'not_checked' : 'unavailable', 'Price move'));
       else {
         const m = Math.abs((last.close / prev.close - 1) * 100);

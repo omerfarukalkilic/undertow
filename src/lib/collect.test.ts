@@ -237,9 +237,10 @@ describe('price_move with the mint on the quote side', () => {
     top.attributes.price_change_percentage.h24 = '900'; // OTHER's move: must not be used
     vi.stubGlobal('fetch', router({ pools: () => json({ data: [top] }) }));
     const s = await collectTokenData('MINT_JUP', new EvidenceStore(), { rpc: rpcWith().rpc });
-    const sig = snapshotSignals(s).find((x) => x.id === 'price_move')!;
     const c = s.ohlcvHour!.items;
-    const prev = c.find((x) => x.t <= c[0].t - 86_400_000)!;
+    const now = c[0].t + 3_600_000;
+    const sig = snapshotSignals(s, now).find((x) => x.id === 'price_move')!;
+    const prev = c.find((x) => x.t + 3_600_000 <= now - 86_400_000)!;
     expect(sig.evidence).toEqual([s.ohlcvHour!.evidenceId]);
     expect(sig.value).toBeCloseTo(Math.abs((c[0].close / prev.close - 1) * 100));
     expect(sig.value).not.toBe(900);

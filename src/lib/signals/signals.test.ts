@@ -201,6 +201,31 @@ describe('snapshotSignals', () => {
     expect([at(-30), at(-31), at(61), at(-65)]).toEqual(['none', 'medium', 'high', 'high']);
   });
 
+  describe('price_move when the mint is the quote token (mint-priced hourly candles)', () => {
+    const H = 3_600_000;
+    const quote = (candles: Array<[hoursAgo: number, close: number]>) => {
+      const s = healthy();
+      s.pools = [pool({ baseTokenId: 'solana_OTHER', quoteTokenId: 'solana_M', priceChange: periods(900) })];
+      s.ohlcvHour = { items: candles.map(([h, c]) => ({ t: NOW - h * H, open: c, high: c, low: c, close: c, volumeUsd: 1 })), evidenceId: 'E9' };
+      s.availability = { ...s.availability, ohlcv: 'ok' };
+      return sig(s, 'price_move');
+    };
+    it('compares the newest close with the close that stood 24h before now', () => {
+      // the 26h-old candle ended 25h ago: its close was the price when the 24h window opened
+      expect(quote([[1, 2], [10, 1.5], [26, 1], [40, 0.1]])).toMatchObject({ status: 'ok', value: 100, evidence: ['E9'] });
+    });
+    it('a sparse token: the last trade 3 days ago and nothing since is no move, not a 3-day change', () => {
+      expect(quote([[72, 5], [96, 1]])).toMatchObject({ status: 'ok', value: 0 });
+    });
+    it('the newest candle is not stretched into the window: a stale last candle measures from now', () => {
+      // newest candle 20h ago: the price 24h before NOW was the 30h-old close (2), not the 50h-old one (1)
+      expect(quote([[20, 3], [30, 2], [50, 1]])).toMatchObject({ status: 'ok', value: 50 });
+    });
+    it('no candle old enough to know the price 24h ago → unavailable', () => {
+      expect(quote([[1, 2], [20, 1]])).toMatchObject({ status: 'unavailable', value: null });
+    });
+  });
+
   it('thresholds: fdv_liq_ratio', () => {
     const at = (fdv: number) => {
       const s = healthy();
