@@ -666,7 +666,7 @@ tests/fixtures/*.json               # Task 0'da kaydedilen gerçek yanıtlar
 
 **Sabitler:**
 - `USDC_MINT.devnet = 4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`
-- `USDC_MINT.mainnet = EPjFWdd5AufqSSqeM2qZqkW4yAMw7rCMg9C2WkVkUGzr`
+- `USDC_MINT.mainnet = EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`
 - USDC decimals = 6.
 
 Bu adresler implementasyon sırasında `solana-mcp` ile bir kez daha doğrulanır.
