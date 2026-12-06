@@ -43,8 +43,9 @@ export type { Figure, Claim, ReportDraft, VerifiedReport } from '@/lib/agent/rep
  *    windows in words (1 hour, 6 hours, 24 hours, 7 days, 14 days, 30 days; "24-hour", "7-day"; case-insensitive) are
  *    stripped too. Any other duration ("58 minutes", "3 days", "6.8 days") needs a figure.
  *  - wallet addresses (identifiers, not quantities), stripped before parsing: a standalone run of 32-44 base58 chars
- *    containing a letter, and the shortened form "ab12..cd34" (2-8 base58 chars, "..", "..." or "…", 2-8 base58 chars,
- *    standalone, at least one letter on each side so "12..34" stays a number range). Nothing else.
+ *    with at least 2 letters, and the shortened form "ab12..cd34" (2-8 base58 chars, "..", "..." or "…", 2-8 base58 chars,
+ *    standalone, at least 2 letters per side; a side that is digits plus a recognised suffix such as "125k", "2bn", "3x" is
+ *    never an address, so "5k..9k" and "12..34" stay number ranges). Nothing else.
  *  - ISO dates (2026-12-01, with optional time) stripped; month-day forms ("Dec 31") are NOT exempt, dates must be ISO.
  *  - times HH:MM (HH 0-23, MM 0-59) stripped only when followed by UTC/GMT/am/pm or preceded by "at " (any case);
  *    otherwise both parts are extracted ("Split at 60:40" is rejected).
@@ -72,12 +73,6 @@ const STRIP_RE =
   /\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?\b|\bE\d+\b|\b(?:1[hH]|6[hH]|24[hH]|7[dD]|14[dD]|30[dD])\b/g;
 // standard windows written in words; the lookbehind keeps "1.6 hours" / "16 hours" from leaving a window inside another number
 const WINDOW_WORDS_RE = /(?<![\d.,])(?:(?:1|6|24)(?:[ \t]+|-)hours?|(?:7|14|30)(?:[ \t]+|-)days?)(?![a-z\d])/gi;
-// wallet addresses: base58 alphabet, standalone (not glued to other letters/digits); a letter is required so digit runs are not swallowed
-const B58 = '[1-9A-HJ-NP-Za-km-z]';
-const ADDRESS_RE = new RegExp(
-  `(?<![A-Za-z0-9])(?:(?=\\d*[A-Za-z])${B58}{32,44}|(?=\\d*[A-Za-z])${B58}{2,8}(?:\\.{2,3}|…)(?=\\d*[A-Za-z])${B58}{2,8})(?![A-Za-z0-9])`,
-  'g',
-);
 const TIME = '(?:[01]?\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?';
 const TIME_RE = new RegExp(`\\b${TIME}\\b(?=[ \\t]*(?:UTC|GMT|am|pm)\\b)|(?<=\\bat )${TIME}\\b`, 'gi');
 const WORD = 'thousands?|millions?|billions?|trillions?|hundreds?|mln|mn|mm|bn|bln|mil|bil|mio|tn';
@@ -92,6 +87,13 @@ const MULT: Record<string, number> = {
 };
 const wordMult = (w: string) => MULT[w.toLowerCase().replace(/s$/, '')] ?? 1;
 const WORD_RE = new RegExp(WORD, 'gi');
+// wallet addresses: base58 alphabet, standalone (not glued to other letters/digits), at least 2 letters per run so digit runs and
+// "5k..9k" ranges are not swallowed; a side that is digits plus a recognised magnitude/ratio suffix ("125k", "2bn", "3x", "5%") is never an address
+const B58 = '[1-9A-HJ-NP-Za-km-z]';
+const ci = (re: string) => re.replace(/[a-z]/gi, (c) => `[${c.toLowerCase()}${c.toUpperCase()}]`);
+const NUM_SUFFIX = `(?:${ci(WORD)}|[kKmMbB]|[xX×]|${ci('bps|percent|pct')}|%)`;
+const addrRun = (len: string) => `(?=\\d*[A-Za-z]\\d*[A-Za-z])(?!\\d+${NUM_SUFFIX}(?![A-Za-z0-9]))${B58}{${len}}`;
+const ADDRESS_RE = new RegExp(`(?<![A-Za-z0-9])(?:${addrRun('32,44')}|${addrRun('2,8')}(?:\\.{2,3}|…)${addrRun('2,8')})(?![A-Za-z0-9])`, 'g');
 const COUNT_NOUN_RE = /^[ \t]*(?:wallets?|holders?|pools?|trades?|sells?|sales?|buys?|buyers?|sellers?|transactions?|txs?|events?|signals?|address(?:es)?|accounts?|whales?|exchanges?)(?![a-z])/i;
 const MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
 const YEAR_AFTER_RE = new RegExp(`^[ \\t]*(?:$|[,.;:)!?]|(?:${MONTH}|Q[1-4])(?![a-z]))`, 'i');

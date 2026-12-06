@@ -218,7 +218,7 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
       const days = (b.t - a.t) / 86_400_000;
       const sev: Severity = decline >= 25 ? 'high' : decline >= 10 ? 'medium' : 'none';
       const verb = decline > 0 ? `fell ${num(decline)}%` : `changed by +${num(-decline)}%`;
-      out.push(ok('holder_trend', sev, decline, `Holder count ${verb} over ${plural(days, 'day')} (${num(a.count, 0)} to ${num(b.count, 0)})`, [s.holdersHistory.evidenceId], { days, from: a.count, to: b.count }));
+      out.push(ok('holder_trend', sev, decline, `Holder count ${verb} over ${plural(days, 'day')} (${num(a.count, 0)} to ${num(b.count, 0)})`, [s.holdersHistory.evidenceId], { days, from: a.count, to: b.count, pct: Math.abs(decline) }));
     }
   }
 

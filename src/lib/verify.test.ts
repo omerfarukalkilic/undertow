@@ -241,7 +241,7 @@ describe('verifier regressions', () => {
     }
   });
   it('numbers next to an address are still checked; digit ranges are not addresses', () => {
-    for (const t of ['9tH2..amAp sold 1.2M.', 'FkaL…3MZp sold $5.19K.', 'The range 12..34 holds.', 'Between 12...34 wallets.', 'ab..cd1234567890.', `${'1'.repeat(40)} units.`]) {
+    for (const t of ['9tH2..amAp sold 1.2M.', 'FkaL…3MZp sold $5.19K.', 'The range 12..34 holds.', 'Between 12...34 wallets.', 'ab..cd1234567890.', 'It rose 5k..9k.', 'From $2M...3M.', 'Between 125k..375k.', 'About 3x...then flat.', 'Sold 25k...and left.', 'Range 5K..9M.', 'Worth 2bn...3bn.', 'Up 5%...10%.', 'About 1m..2m units.', `${'1'.repeat(40)} units.`]) {
       expect(bare(t).rejected[0]?.reason, t).toBe('unbacked_number');
     }
   });

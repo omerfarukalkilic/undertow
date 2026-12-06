@@ -88,6 +88,7 @@ function snapshotToken(over: Partial<TokenSnapshot> = {}): TokenSnapshot {
     ...over,
   };
 }
+const rising = (): TokenSnapshot => snapshotToken({ holdersHistory: { items: [{ t: NOW - 6.8 * DAY, count: 49_077 }, { t: NOW, count: 50_810 }], evidenceId: 'E32' } });
 const withHours24 = (): TokenSnapshot =>
   snapshotToken({ poolDetails: { buyVolumeUsd: periods(120_345), sellVolumeUsd: periods(98_765), netBuyVolumeUsd: null, lockedLiquidityPct: 61.37, baseTokenLiquidityUsd: null, quoteTokenLiquidityUsd: null, evidenceId: 'E33' } });
 const onlySells = (): TokenSnapshot =>
@@ -123,7 +124,7 @@ describe('code summaries are fully citable', () => {
     }
     for (const s of sigs) if (s.status === 'ok' && typeof s.value === 'number' && s.id.startsWith('event_') && s.details) rows.push({ what: `${name} signal ${s.id}`, text: s.summary, id: lastId(s.evidence) });
   }
-  for (const [name, make] of [['snapshot', snapshotToken], ['24h volumes', withHours24], ['only sells', onlySells]] as const) {
+  for (const [name, make] of [['snapshot', snapshotToken], ['24h volumes', withHours24], ['only sells', onlySells], ['rising holders', rising]] as const) {
     const sigs: Signal[] = addDerivedEvidence(snapshotSignals(make(), now), store);
     for (const s of sigs) if (s.status === 'ok' && typeof s.value === 'number') rows.push({ what: `${name} signal ${s.id}`, text: s.summary, id: lastId(s.evidence) });
   }
@@ -153,6 +154,7 @@ describe('code summaries are fully citable', () => {
     expect(d.value).toMatchObject({ value: expect.any(Number), inputs: expect.any(Array), sells: 3, usd: 64_500 });
     const s = store.list().find((e) => e.source === 'derived:holder_trend')!;
     expect(s.value).toMatchObject({ from: 50_810, to: 49_077 });
+    expect((s.value as { pct: number }).pct).toBeCloseTo(3.4, 1);
   });
 
   it('a dropped detail is caught: a summary with a number the evidence lacks is rejected', () => {
@@ -193,7 +195,10 @@ describe('real drops rebuilt with placeholder wallets and the new detail fields'
     const rs = store.add('derived:event:repeated_sells', 'repeated_sells', { value: 5.7, inputs: [], sells: 23, durationMinutes: 58.2, durationHours: 0.97, usd: 83_100, liquidityPct: 5.7 });
     const dev = store.add('derived:event:dev_sell', 'dev_sell', { value: 5190, inputs: [], usd: 5190, trades: 11 });
     const vol = store.add('derived:event:volume_spike', 'volume_spike', { value: 26.4, inputs: [], hourlyUsd: 1_590_000, ratio: 26.4, medianUsd: 60_400 });
-    const ht = store.add('derived:holder_trend', 'holder_trend', { value: 3.4, inputs: [], pct: 3.4, days: 6.8, from: 50_810, to: 49_077 });
+    // holder_trend comes from the code path: its derived evidence (pct, days, from, to) is what the model cites
+    const trend = addDerivedEvidence(snapshotSignals(snapshotToken(), NOW), store).find((x) => x.id === 'holder_trend')!;
+    const ht = lastId(trend.evidence);
+    const htPct = store.resolveNumber(ht, 'pct')!;
     const pct = (value: number, evidence: EvidenceId, path: string): Figure => ({ value, evidence, path, unit: 'pct' });
     const draft: ReportDraft = {
       summary: 'Ok.',
@@ -202,7 +207,7 @@ describe('real drops rebuilt with placeholder wallets and the new detail fields'
         { text: 'Wallet WALL..ETAA made 23 sells in 58 minutes, totaling about $83K or 5.7% of the top pool\'s liquidity.', figures: [{ value: 23, evidence: rs, path: 'sells' }, { value: 58.2, evidence: rs, path: 'durationMinutes' }, { value: 83_100, evidence: rs, path: 'usd' }, pct(5.7, rs, 'liquidityPct')] },
         { text: 'Developer wallet DEVW..ALLT sold $5.19K in 11 trades.', figures: [{ value: 5190, evidence: dev, path: 'usd' }, { value: 11, evidence: dev, path: 'trades' }] },
         { text: 'Hourly volume reached $1.59M, 26.4x the 7-day hourly median of $60.4K.', figures: [{ value: 1_590_000, evidence: vol, path: 'hourlyUsd' }, { value: 26.4, evidence: vol, path: 'ratio' }, { value: 60_400, evidence: vol, path: 'medianUsd' }] },
-        { text: 'The holder count fell 3.4% over about 6.8 days, from 50,810 to 49,077.', figures: [pct(3.4, ht, 'pct'), { value: 6.8, evidence: ht, path: 'days' }, { value: 50_810, evidence: ht, path: 'from' }, { value: 49_077, evidence: ht, path: 'to' }] },
+        { text: 'The holder count fell 3.4% over about 6.8 days, from 50,810 to 49,077.', figures: [pct(htPct, ht, 'pct'), { value: 6.8, evidence: ht, path: 'days' }, { value: 50_810, evidence: ht, path: 'from' }, { value: 49_077, evidence: ht, path: 'to' }] },
       ],
       agentEvents: [],
     };
