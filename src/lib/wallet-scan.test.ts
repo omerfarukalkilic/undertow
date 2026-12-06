@@ -5,11 +5,12 @@ import type { Signal } from '@/lib/signals/types';
 
 const h = vi.hoisted(() => ({
   balances: vi.fn(),
+  infos: vi.fn(),
   collect: vi.fn(),
   multi: vi.fn(),
   signals: vi.fn(),
 }));
-vi.mock('@/lib/solana/rpc', () => ({ getWalletTokenBalances: h.balances }));
+vi.mock('@/lib/solana/rpc', () => ({ getWalletTokenBalances: h.balances, getMintInfos: h.infos }));
 vi.mock('@/lib/coingecko/client', () => ({ cg: { tokensMulti: h.multi } }));
 vi.mock('@/lib/collect', () => ({ collectTokenData: h.collect }));
 vi.mock('@/lib/signals/snapshot', () => ({ snapshotSignals: h.signals }));
@@ -19,15 +20,16 @@ import { quickCheck } from './wallet-scan';
 const bal = (mint: string, uiAmount: number) => ({ mint, uiAmount, decimals: 6, program: 'spl-token' as const });
 const sig = (id: string, status: Signal['status'], severity: Signal['severity'] = 'none'): Signal =>
   ({ id, status, severity, value: null, summary: '', evidence: [] }) as Signal;
-const snap = (mint: string, av: Record<string, string> = {}) => ({
+const snap = (mint: string, av: Record<string, string> = {}, mintInfo?: object) => ({
   mint,
+  mintInfo,
   name: `N_${mint}`,
   symbol: `S_${mint}`,
   availability: av,
 });
 const GOOD = () => [
-  sig('mint_authority', 'ok'),
-  sig('freeze_authority', 'ok'),
+  { ...sig('mint_authority', 'ok'), value: false },
+  { ...sig('freeze_authority', 'ok'), value: true },
   sig('liquidity', 'ok'),
   sig('top10_share', 'not_checked'),
 ];
@@ -36,6 +38,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   h.collect.mockImplementation(async (mint: string) => snap(mint));
   h.multi.mockImplementation(async (mints: string[]) => mints.map((address) => ({ address })));
+  h.infos.mockImplementation(async (mints: string[]) => new Map(mints.map((m) => [m, { mintAuthority: null, freezeAuthority: null }])));
   h.signals.mockImplementation(GOOD);
 });
 
@@ -150,14 +153,15 @@ describe('quickCheck', () => {
     expect(set.mock.calls[0][2]?.ttlSec).toBe(900);
   });
 
-  it('spam token (mint ok, pools/info not_found) → noMarketData, cached 900 s, 0 collect calls on rescan', async () => {
+  it('spam token (mint ok, pools/info not_found) → noMarketData with authority, cached 300 s, 0 collect calls on rescan', async () => {
     h.balances.mockResolvedValue([bal('SPAM', 1)]);
-    h.collect.mockImplementation(async (mint: string) => snap(mint, { pools: 'not_found', info: 'not_found', mintInfo: 'ok' }));
+    h.collect.mockImplementation(async (mint: string) => snap(mint, { pools: 'not_found', info: 'not_found', mintInfo: 'ok' }, { mintAuthority: 'X', freezeAuthority: null }));
     const kv = new MemoryKV();
     const set = vi.spyOn(kv, 'set');
     const r = await quickCheck('OWNER', { kv });
-    expect(r.items[0]).toMatchObject({ noMarketData: true, level: null });
-    expect(set.mock.calls[0][2]?.ttlSec).toBe(900);
+    expect(r.items[0]).toMatchObject({ noMarketData: true, level: null, authority: { mint: 'open', freeze: 'revoked' } });
+    expect(set.mock.calls[0][2]?.ttlSec).toBe(300);
+    expect(h.infos).not.toHaveBeenCalled(); // reused the snapshot's mintInfo
     h.collect.mockClear();
     h.multi.mockClear();
     await quickCheck('OWNER', { kv });
@@ -165,7 +169,7 @@ describe('quickCheck', () => {
     expect(h.multi).not.toHaveBeenCalled();
   });
 
-  it('mint absent from tokensMulti → noMarketData, no collect, cached 900 s', async () => {
+  it('mint absent from tokensMulti → noMarketData, no collect, cached 300 s', async () => {
     h.balances.mockResolvedValue([bal('KNOWN', 2), bal('GHOST', 1)]);
     h.multi.mockResolvedValue([{ address: 'KNOWN' }]);
     const kv = new MemoryKV();
@@ -174,7 +178,50 @@ describe('quickCheck', () => {
     expect(h.collect).toHaveBeenCalledTimes(1);
     expect(h.collect).toHaveBeenCalledWith('KNOWN', expect.anything(), expect.anything());
     expect(r.items.find((i) => i.mint === 'GHOST')).toMatchObject({ noMarketData: true, level: null });
-    expect(set.mock.calls.find((c) => c[0] === 'quick:GHOST')![2]?.ttlSec).toBe(900);
+    expect(set.mock.calls.find((c) => c[0] === 'quick:GHOST')![2]?.ttlSec).toBe(300);
+  });
+
+  it('absent mints get authority from ONE batched getMintInfos call', async () => {
+    h.balances.mockResolvedValue([bal('S1', 3), bal('S2', 2), bal('S3', 1)]);
+    h.multi.mockResolvedValue([]);
+    h.infos.mockResolvedValue(
+      new Map([
+        ['S1', { mintAuthority: 'X', freezeAuthority: 'F' }],
+        ['S2', { mintAuthority: null, freezeAuthority: null }],
+        ['S3', null],
+      ]),
+    );
+    const r = await quickCheck('OWNER', { kv: new MemoryKV() });
+    expect(h.infos).toHaveBeenCalledTimes(1);
+    expect(h.infos.mock.calls[0][0].sort()).toEqual(['S1', 'S2', 'S3']);
+    expect(h.collect).not.toHaveBeenCalled();
+    const by = Object.fromEntries(r.items.map((i) => [i.mint, i.authority]));
+    expect(by.S1).toEqual({ mint: 'open', freeze: 'open' });
+    expect(by.S2).toEqual({ mint: 'revoked', freeze: 'revoked' });
+    expect(by.S3).toEqual({ mint: 'unknown', freeze: 'unknown' });
+  });
+
+  it('authority RPC failure → unknown, item still returned, cached 60 s; known authority cached 300 s', async () => {
+    h.balances.mockResolvedValue([bal('S1', 1)]);
+    h.multi.mockResolvedValue([]);
+    h.infos.mockRejectedValue(new Error('rpc down'));
+    const kv = new MemoryKV();
+    const set = vi.spyOn(kv, 'set');
+    const r = await quickCheck('OWNER', { kv });
+    expect(r.items[0]).toMatchObject({ noMarketData: true, level: null, authority: { mint: 'unknown', freeze: 'unknown' } });
+    expect(set.mock.calls[0][2]?.ttlSec).toBe(60);
+  });
+
+  it('full-data item authority is derived from its signals', async () => {
+    h.balances.mockResolvedValue([bal('A', 1), bal('B', 1)]);
+    h.signals.mockImplementation((s: { mint: string }) =>
+      s.mint === 'A'
+        ? [{ ...sig('mint_authority', 'ok'), value: true }, { ...sig('freeze_authority', 'ok'), value: false }]
+        : [sig('mint_authority', 'unavailable'), sig('freeze_authority', 'unavailable'), sig('liquidity', 'ok')],
+    );
+    const r = await quickCheck('OWNER', { kv: new MemoryKV() });
+    expect(r.items.find((i) => i.mint === 'A')!.authority).toEqual({ mint: 'open', freeze: 'revoked' });
+    expect(r.items.find((i) => i.mint === 'B')!.authority).toEqual({ mint: 'unknown', freeze: 'unknown' });
   });
 
   it('tokensMulti batch failure → its mints go through collect, not noMarketData, failure not cached', async () => {

@@ -31,6 +31,10 @@ export interface WalletTokenBalance {
 // Addresses are plain strings here (kit brands them); we cast at the boundary.
 export interface RpcLike {
   getAccountInfo(address: string, config: { encoding: 'jsonParsed' }): { send(): Promise<{ value: unknown }> };
+  getMultipleAccounts(
+    addresses: string[],
+    config: { encoding: 'jsonParsed' },
+  ): { send(): Promise<{ value: unknown[] }> };
   getTokenAccountsByOwner(
     owner: string,
     filter: { programId: string },
@@ -75,6 +79,35 @@ export async function getMintInfo(mint: string, rpc: RpcLike = defaultRpc()): Pr
     supply: info.supply,
     program,
   };
+}
+
+const MULTI_ACCOUNTS_MAX = 100; // getMultipleAccounts limit
+
+export type MintAuthorities = { mintAuthority: string | null; freezeAuthority: string | null };
+
+/**
+ * Authorities for many mints with one getMultipleAccounts per 100. A mint whose account is missing or is
+ * not a parseable token mint maps to null. Throws UpstreamError when the RPC call itself fails.
+ */
+export async function getMintInfos(mints: string[], rpc: RpcLike = defaultRpc()): Promise<Map<string, MintAuthorities | null>> {
+  const out = new Map<string, MintAuthorities | null>();
+  for (let i = 0; i < mints.length; i += MULTI_ACCOUNTS_MAX) {
+    const chunk = mints.slice(i, i + MULTI_ACCOUNTS_MAX);
+    const { value } = await rpcCall(() => rpc.getMultipleAccounts(chunk, { encoding: 'jsonParsed' }).send());
+    chunk.forEach((mint, j) => {
+      const acc = rec(value[j]);
+      const parsed = rec(rec(acc?.data)?.parsed);
+      const info = rec(parsed?.info);
+      const okProgram = PROGRAMS.some(([addr]) => addr === acc?.owner);
+      out.set(
+        mint,
+        okProgram && parsed?.type === 'mint' && info
+          ? { mintAuthority: strOrNull(info.mintAuthority), freezeAuthority: strOrNull(info.freezeAuthority) }
+          : null,
+      );
+    });
+  }
+  return out;
 }
 
 export async function getWalletTokenBalances(owner: string, rpc: RpcLike = defaultRpc()): Promise<WalletTokenBalance[]> {

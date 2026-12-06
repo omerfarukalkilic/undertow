@@ -5,8 +5,8 @@ import { EvidenceStore } from '@/lib/evidence';
 import { UpstreamError } from '@/lib/http';
 import { computeLevel } from '@/lib/signals/level';
 import { snapshotSignals } from '@/lib/signals/snapshot';
-import type { RiskLevel, SignalId } from '@/lib/signals/types';
-import { getWalletTokenBalances, type RpcLike } from '@/lib/solana/rpc';
+import type { RiskLevel, Signal, SignalId } from '@/lib/signals/types';
+import { getMintInfos, getWalletTokenBalances, type MintAuthorities, type RpcLike } from '@/lib/solana/rpc';
 import { getKV, type KV } from '@/lib/store/kv';
 
 export const MAX_TOKENS = 50;
@@ -14,7 +14,20 @@ export const CONCURRENCY = 5;
 const MAX_TEXT = 64;
 const MULTI_BATCH = 30; // tokens/multi address limit
 const CACHE_TTL_SEC = 900;
+const NO_MARKET_TTL_SEC = 300; // short: new listings should show up soon
 const PARTIAL_TTL_SEC = 60; // partial/degraded/error: short, but still stops per-scan refetch amplification
+
+export type AuthorityState = 'open' | 'revoked' | 'unknown';
+export interface Authority {
+  mint: AuthorityState;
+  freeze: AuthorityState;
+}
+const UNKNOWN: Authority = { mint: 'unknown', freeze: 'unknown' };
+const isUnknown = (a: Authority) => a.mint === 'unknown' || a.freeze === 'unknown';
+const fromInfo = (i: MintAuthorities | null | undefined): Authority =>
+  i
+    ? { mint: i.mintAuthority ? 'open' : 'revoked', freeze: i.freezeAuthority ? 'open' : 'revoked' }
+    : UNKNOWN;
 
 export interface QuickItem {
   mint: string;
@@ -29,6 +42,8 @@ export interface QuickItem {
   /** Signals attempted but the data source failed or lacks the data. */
   unavailable: SignalId[];
   noMarketData: boolean;
+  /** Mint/freeze authority state; also filled for tokens without market data (spam: freeze risk). */
+  authority: Authority;
   /** Critical quick signals (mint/freeze authority) missing: no confident level is shown. */
   partial?: true;
   error?: true;
@@ -44,6 +59,7 @@ const empty = (mint: string): Cached => ({
   notChecked: [],
   unavailable: [],
   noMarketData: false,
+  authority: UNKNOWN,
 });
 
 /** Runs `fn` over `items` with at most `limit` calls in flight; never rejects (allSettled semantics). */
@@ -64,6 +80,16 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (t: T) => Promise<R
   return out;
 }
 
+const noMarket = (mint: string, authority: Authority): Cached => ({ ...empty(mint), noMarketData: true, authority });
+const noMarketTtl = (a: Authority) => (isUnknown(a) ? PARTIAL_TTL_SEC : NO_MARKET_TTL_SEC);
+const authorityOf = (signals: Signal[]): Authority => {
+  const of = (id: SignalId): AuthorityState => {
+    const s = signals.find((x) => x.id === id);
+    return s?.status === 'ok' ? (s.value === true ? 'open' : s.value === false ? 'revoked' : 'unknown') : 'unknown';
+  };
+  return { mint: of('mint_authority'), freeze: of('freeze_authority') };
+};
+
 const CRITICAL: SignalId[] = ['mint_authority', 'freeze_authority'];
 
 /** `ttlSec` is 900 for complete results (incl. noMarketData) and 60 for partial/degraded ones. */
@@ -72,7 +98,8 @@ async function quickOne(mint: string, rpc: RpcLike | undefined): Promise<{ item:
     const snap = await collectTokenData(mint, new EvidenceStore(), { quick: true, rpc });
     // spam/airdrop tokens: a mint account exists but CoinGecko knows nothing about them
     if (snap.availability.pools === 'not_found' && snap.availability.info === 'not_found') {
-      return { item: { ...empty(mint), noMarketData: true }, ttlSec: CACHE_TTL_SEC };
+      const a = snap.availability.mintInfo === 'ok' ? fromInfo(snap.mintInfo) : UNKNOWN;
+      return { item: noMarket(mint, a), ttlSec: noMarketTtl(a) };
     }
     const signals = snapshotSignals(snap, Date.now());
     const ids = (status: string) => signals.filter((s) => s.status === status).map((s) => s.id);
@@ -86,6 +113,7 @@ async function quickOne(mint: string, rpc: RpcLike | undefined): Promise<{ item:
       symbol: cap(snap.symbol),
       // never a confident level without the authority signals; computeLevel also says 'Low' on no data
       level: partial || !checked.length ? null : computeLevel(signals),
+      authority: authorityOf(signals),
       checked,
       notChecked: ids('not_checked'),
       unavailable,
@@ -94,7 +122,7 @@ async function quickOne(mint: string, rpc: RpcLike | undefined): Promise<{ item:
     return { item, ttlSec: degraded || partial || unavailable.length > 0 ? PARTIAL_TTL_SEC : CACHE_TTL_SEC };
   } catch (err) {
     if (err instanceof UpstreamError && err.kind === 'not_found') {
-      return { item: { ...empty(mint), noMarketData: true }, ttlSec: CACHE_TTL_SEC };
+      return { item: noMarket(mint, UNKNOWN), ttlSec: PARTIAL_TTL_SEC };
     }
     throw err;
   }
@@ -139,12 +167,24 @@ export async function quickCheck(
   });
 
   const toCollect: string[] = [];
+  const absent: string[] = [];
   for (const mint of missing) {
     if (failed.has(mint) || known.has(mint)) toCollect.push(mint);
-    else {
-      const c = { ...empty(mint), noMarketData: true };
+    else absent.push(mint);
+  }
+  if (absent.length) {
+    // one batched RPC for all absent mints: spam tokens are where a live freeze authority matters most
+    let infos: Map<string, MintAuthorities | null> | null = null;
+    try {
+      infos = await getMintInfos(absent, deps.rpc);
+    } catch {
+      infos = null; // RPC failure: authority unknown, item still returned
+    }
+    for (const mint of absent) {
+      const a = infos ? fromInfo(infos.get(mint)) : UNKNOWN;
+      const c = noMarket(mint, a);
       results.set(mint, c);
-      await kv.set(`quick:${mint}`, c, { ttlSec: CACHE_TTL_SEC });
+      await kv.set(`quick:${mint}`, c, { ttlSec: noMarketTtl(a) });
     }
   }
 
