@@ -101,3 +101,19 @@ Final call count: about 27 + 36 + 38 + 6 = 107 across all runs (over the ~60/70 
 ## Fixtures are sanitized
 
 `tests/fixtures/*.json` are sanitized copies; raw recordings stay in gitignored `tests/fixtures/raw/` (`pnpm probe:depth` writes there, `pnpm fixtures:sanitize` produces the committed files). Addresses and signatures are replaced by deterministic placeholders. Use these names in tests: `MINT_JUP`, `MINT_SMALL`, `MINT_WSOL`, `MINT_USDC`, `MINT_001`..., `POOL_001`..., `WALLET_001`.... Trade tx hashes are `redacted-tx-NNNNN` and trade/event ids are `trade-NNNNN`. Trades arrays are trimmed to 100 items; cursors are `CURSOR_REDACTED`. Real JUP and small-token mints are listed in `tests/fixtures/README.md`. The JSON shape and all numbers, timestamps, names and symbols are unchanged. `top_holders` `percentage` is a percent (24.776 means 24.776%). Trade `kind` is the sender's view versus the pool base token (e.g. a JUP sell is from `MINT_JUP` to `MINT_WSOL`). Exact pool and wallet addresses quoted earlier in this document are the real public ones.
+
+## Smoke test: measured cost (2026-12-06, real keys, model claude-opus-5-5)
+
+Run through `analyzeToken` directly (MemoryKV, test wallet, plan pro), not through the HTTP route. Numbers come from the per-analysis `"evt":"analysis"` log line.
+
+| Token | Result | costUsd | API calls | Tool calls | Input tok | Output tok | Kept (key points / findings / events) | Rejected | Time |
+|---|---|---|---|---|---|---|---|---|---|
+| JUP | report, level High | 0.4094 | 3 | 4 | 76,958 | 3,055 | 2 / 2 / 1 | 7 | 33.7 s |
+| Small token (search "cat", pool reserve ~$205k) | report, level High | 0.2203 | 2 | 2 | 38,189 | 2,031 | 1 / 1 / 0 | 10 | 24.0 s |
+| Random mint, not on CoinGecko | 404 not_found, agent not called | 0 | 0 | 0 | 0 | 0 | - | - | 0.4 s |
+
+Observations:
+- JUP is above the $0.30 per-analysis target (the hard cap is $0.50). Cost is input-driven: tool results make up most of the ~77k input tokens.
+- The verifier rejected more claims than it kept (7 vs 5 for JUP, 10 vs 2 for the small token). The rejection reasons were not captured in this run.
+- The serialized result was 0.85 to 0.93 MB.
+- The first attempt at this run spent about the same again, but its log output was hidden by vitest, so it is not in the table.
