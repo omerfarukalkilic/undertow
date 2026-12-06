@@ -33,7 +33,8 @@ export function buildSystemPrompt(): string {
 - Small counts 1 to 10 may be written without a figure only directly before a noun like wallets, holders, pools, trades, sells, buys, transactions, events, addresses or whales (example: "3 sells"). Otherwise back them with a figure.
 - Write "top holders" or "the largest holders", never "top 10" or "top 20".
 - Never write dates or clock times in text (no "Dec 5", no "14:30", no "2026-12-01"). Dates belong only in an agent event's "at" field, as an ISO timestamp.
-- Evidence ids in text are fine.
+- Round numbers in text for readers: USD as $1.77M / $41.2K, or with thousands separators ($1,767,861); percentages to 1 decimal place (47.5%); ratios to 1 decimal place (3.4x). Keep at least 2 significant digits ($1.8M, never $2M for 1,767,861). The figure value stays the exact evidence value (1767861, 47.4754).
+- Every claim must cite evidence: a figure, or an evidence id in the text such as (E7). A claim with neither is dropped. Use only ids that exist; an unknown id drops the claim. Qualitative facts with no number (for example "mint authority is revoked") cite their id in the text.
 
 ## Report fields
 - summary: up to 3 sentences, whose numbers match figures of your claims or events.

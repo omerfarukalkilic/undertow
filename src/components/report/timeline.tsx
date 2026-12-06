@@ -1,5 +1,6 @@
 import { EvidenceTags } from '@/components/evidence-tag';
 import { SEVERITY_BAR } from '@/components/level-badge';
+import { notInline, ProseWithEvidence } from '@/components/report/prose';
 import { utcShort } from '@/lib/format';
 import { EVENT_LABEL, SEVERITY_LABEL } from '@/lib/labels';
 import type { TimelineEvent } from '@/lib/signals/events';
@@ -10,7 +11,7 @@ import type { Signal } from '@/lib/signals/types';
  * Rule-detected events take the severity of their event signal; agent events are marked and left unrated
  * (the agent cannot set severity or the risk level).
  */
-export function Timeline({ events, signals }: { events: TimelineEvent[]; signals: Signal[] }) {
+export function Timeline({ events, signals, evidenceIds }: { events: TimelineEvent[]; signals: Signal[]; evidenceIds: ReadonlySet<string> }) {
   const unavailable = signals.filter((s) => s.id.startsWith('event_') && s.status !== 'ok').length;
   if (!events.length) {
     return (
@@ -41,7 +42,15 @@ export function Timeline({ events, signals }: { events: TimelineEvent[]; signals
               <span aria-hidden="true" className={`rounded-sm ${SEVERITY_BAR[sev]}`} />
               <div className="min-w-0">
                 <p className="break-words">
-                  {e.summary} <EvidenceTags ids={e.evidence} />
+                  {e.origin === 'agent' ? (
+                    <>
+                      <ProseWithEvidence text={e.summary} evidenceIds={evidenceIds} /> <EvidenceTags ids={notInline(e.evidence, e.summary)} />
+                    </>
+                  ) : (
+                    <>
+                      {e.summary} <EvidenceTags ids={e.evidence} />
+                    </>
+                  )}
                 </p>
                 <p className="mt-0.5 text-xs text-muted">
                   {EVENT_LABEL[e.kind]} ·{' '}

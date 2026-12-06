@@ -6,6 +6,7 @@ import { EvidenceTags } from '@/components/evidence-tag';
 import { LevelBadge } from '@/components/level-badge';
 import { Notice } from '@/components/notice';
 import { LinkButton } from '@/components/button';
+import { notInline, ProseWithEvidence } from '@/components/report/prose';
 import { EvidenceSection, RejectedSection, SignalsSection, TraceSection } from '@/components/report/sections';
 import { Timeline } from '@/components/report/timeline';
 import { utcLong } from '@/lib/format';
@@ -53,6 +54,7 @@ function NoReportNotice({ reason, action }: { reason: AnalysisResult['reportErro
 /** Incident case file: identity and level, summary, what happened, then expandable detail. */
 export function ReportView({ result, noReportAction }: { result: AnalysisResult; noReportAction?: ReactNode }) {
   const r = result.report;
+  const evidenceIds = new Set(result.evidence.map((e) => e.id));
   return (
     <article className="space-y-8">
       <header className="space-y-3 border-b border-rule pb-5">
@@ -87,11 +89,14 @@ export function ReportView({ result, noReportAction }: { result: AnalysisResult;
         </h2>
         {r ? (
           <>
-            <p className="text-lg leading-relaxed break-words">{r.summary}</p>
+            <p className="text-lg leading-relaxed break-words">
+              <ProseWithEvidence text={r.summary} evidenceIds={evidenceIds} />
+            </p>
             <ul className="list-disc space-y-2 pl-5">
               {r.keyPoints.map((k, i) => (
                 <li key={i} className="break-words">
-                  {k.text} <EvidenceTags ids={k.figures.map((f) => f.evidence)} />
+                  <ProseWithEvidence text={k.text} evidenceIds={evidenceIds} />{' '}
+                  <EvidenceTags ids={notInline(k.figures.map((f) => f.evidence), k.text)} />
                 </li>
               ))}
             </ul>
@@ -108,7 +113,7 @@ export function ReportView({ result, noReportAction }: { result: AnalysisResult;
         <h2 id="happened-h" className="mb-3 text-sm font-semibold tracking-wide text-muted">
           What happened
         </h2>
-        <Timeline events={result.timeline} signals={result.signals} />
+        <Timeline events={result.timeline} signals={result.signals} evidenceIds={evidenceIds} />
       </section>
 
       {r && r.findings.length > 0 && (
@@ -119,7 +124,8 @@ export function ReportView({ result, noReportAction }: { result: AnalysisResult;
           <ul className="list-disc space-y-2 pl-5">
             {r.findings.map((f, i) => (
               <li key={i} className="break-words">
-                {f.text} <EvidenceTags ids={f.figures.map((x) => x.evidence)} />
+                <ProseWithEvidence text={f.text} evidenceIds={evidenceIds} />{' '}
+                <EvidenceTags ids={notInline(f.figures.map((x) => x.evidence), f.text)} />
               </li>
             ))}
           </ul>

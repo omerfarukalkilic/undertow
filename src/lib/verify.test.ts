@@ -202,6 +202,13 @@ describe('verifier regressions', () => {
     expect(bare('Raised 3bn.').rejected[0]?.reason).toBe('unbacked_number');
     expect(extractNumbers('5 million and 2 billion and 3mm')).toEqual([5e6, 2e9, 3e6]);
   });
+  it('the prompt\'s rounding examples verify; one significant digit does not', () => {
+    for (const t of ['About $1.77M.', 'About $1.8M.', 'About $1,767,861.', 'About $1,768K.']) expect(one(t, 1_767_861, 1_767_861).rejected, t).toEqual([]);
+    expect(one('About $2M.', 1_767_861, 1_767_861).rejected[0]?.reason).toBe('unbacked_number');
+    expect(one('Owns 47.5%.', 47.4754, 47.4754, 'pct').rejected).toEqual([]);
+    expect(one('Owns 47%.', 47.4754, 47.4754, 'pct').rejected).toEqual([]);
+    expect(one('Ratio 3.4x.', 3.4171, 3.4171).rejected).toEqual([]);
+  });
   it('halfUnit is capped: "$1M" vs 510K rejected; "$1.2M" vs 1.234M accepted', () => {
     expect(one('About $1M.', 510_000, 510_000).rejected[0]?.reason).toBe('unbacked_number');
     expect(one('About $1.2M.', 1_234_000, 1_234_000).rejected).toEqual([]);

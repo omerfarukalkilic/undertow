@@ -42,6 +42,13 @@ describe('buildSystemPrompt', () => {
     ['event at: from evidence, last 30 days', /evidence timestamp.*last 30 days/],
     ['event magnitude equals a figure', /magnitude must equal one of the event's figure values/],
     ['event needs a figure', /at least one figure/],
+    ['citation rule', /Every claim must cite evidence: a figure, or an evidence id in the text such as \(E7\)/],
+    ['readable rounding', /\$1\.77M/],
+    ['thousands separators', /\$1,767,861/],
+    ['percent to 1 decimal', /47\.5%/],
+    ['2 significant digits', /at least 2 significant digits/],
+    ['exact figure value', /figure value stays the exact evidence value/],
   ])('mentions %s', (_n, re) => expect(p).toMatch(re));
+  it('drops the old "Evidence ids in text are fine" line', () => expect(p).not.toMatch(/Evidence ids in text are fine/));
   it('is concise', () => expect(p.split(/\s+/).length).toBeLessThan(1200));
 });
