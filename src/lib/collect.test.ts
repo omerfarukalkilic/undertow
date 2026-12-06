@@ -85,6 +85,8 @@ describe('collectTokenData', () => {
     expect(urls.filter((u) => u.includes('/trades') && !u.includes('/wallets/')).every((u) => u.includes(`/pools/${top}/trades`))).toBe(true);
     const walletUrl = new URL(urls.find((u) => u.includes('/wallets/'))!);
     expect(walletUrl.searchParams.get('token')).toBe('MINT_JUP');
+    const chart = urls.find((u) => u.includes('/holders_chart'))!;
+    expect(new URL(chart).searchParams.get('days')).toBe('7');
   });
 
   it("plan error on topHolders marks availability.topHolders='plan' and still resolves", async () => {

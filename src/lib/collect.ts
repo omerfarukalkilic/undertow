@@ -13,7 +13,7 @@ import { getMintInfo, type MintInfo, type RpcLike } from '@/lib/solana/rpc';
  *   pool (one per pool)   value = Pool            e.g. `reserveUsd`, `fdvUsd`, `volumeUsd.h24`, `tx24h.sells`, `priceChange.h24`
  *   info                  value = TokenInfo       e.g. `holders.count`, `holders.distribution.top10`, `gtScore`, `developerHoldingPercent`
  *   topHolders            value = { items }       e.g. `items.0.percentage`, `items.0.amount`
- *   holdersHistory        value = { items }       e.g. `items.0.count`, `items.0.t` (epoch ms)
+ *   holdersHistory        value = { items }       e.g. `items.0.count`, `items.0.t` (epoch ms); days=7 window (sub-daily points; 'max' is weekly and stale)
  *   trades / devTrades    value = { items }       e.g. `items.0.volumeUsd`, `items.0.t` (epoch ms)
  *   ohlcvHour             value = { items }       e.g. `items.0.close`, `items.0.volumeUsd` (items are newest first)
  *   poolDetails           value = PoolDetails     e.g. `sellVolumeUsd.h24`, `buyVolumeUsd.h24`, `lockedLiquidityPct`
@@ -98,7 +98,7 @@ export async function collectTokenData(mint: string, store: EvidenceStore, opts:
     cg.tokenInfo(mint),
     getMintInfo(mint, opts.rpc),
     quick ? never : cg.topHolders(mint),
-    quick ? never : cg.holdersChart(mint, 'max'),
+    quick ? never : cg.holdersChart(mint, '7'),
   ]);
 
   availability.pools = statusOf(poolsR);
@@ -138,7 +138,7 @@ export async function collectTokenData(mint: string, store: EvidenceStore, opts:
   }
   if (historyR.status === 'fulfilled' && historyR.value) {
     const v = { items: historyR.value };
-    snap.holdersHistory = { ...v, evidenceId: store.add('coingecko:holders_chart', `Holder count history ${mint}`, v) };
+    snap.holdersHistory = { ...v, evidenceId: store.add('coingecko:holders_chart', `Holder count history ${mint} (7d)`, v) };
   }
 
   // wave 2: depend on the most liquid pool / the developer address
