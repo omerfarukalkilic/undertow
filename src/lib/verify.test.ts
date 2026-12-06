@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EvidenceStore } from '@/lib/evidence';
 import type { ReportDraft } from '@/lib/agent/report-schema';
 import { reportDraftSchema } from '@/lib/agent/report-schema';
-import { extractNumbers, SUMMARY_WITHHELD, verifyReport } from './verify';
+import { extractNumbers, SUMMARY_WITHHELD, verifyReport, type Figure } from './verify';
 
 const setup = () => {
   const store = new EvidenceStore();
@@ -26,6 +26,37 @@ describe('verifyReport', () => {
     const r = verifyReport(draft({ findings: [claim] }), store);
     expect(r.findings).toEqual([claim]);
     expect(r.rejected).toEqual([]);
+  });
+
+  describe('evidence shapes models actually cite (smoke test)', () => {
+    const shapes = () => {
+      const store = new EvidenceStore();
+      const trades = store.add('tool:get_wallet_activity', 'Wallet activity', { wallet: 'WALLET_X', tradeCount: 12, items: [{ buys: 4, sells: 8 }] });
+      const derived = store.add('derived:event_repeated_sells', 'Repeated sells', { value: 2, inputs: [trades] });
+      const nested = store.add('cg', 'nested', { data: { x: 7 } });
+      return { store, trades, derived, nested };
+    };
+    const one = (store: EvidenceStore, text: string, f: Figure) =>
+      verifyReport(draft({ findings: [{ text, figures: [f] }] }), store);
+
+    it('derived evidence cited with no path is kept; path "value" too', () => {
+      const { store, derived } = shapes();
+      expect(one(store, 'Repeated sell events: 2.', { value: 2, evidence: derived }).rejected).toEqual([]);
+      expect(one(store, 'Repeated sell events: 2.', { value: 2, evidence: derived, path: 'value' }).rejected).toEqual([]);
+    });
+
+    it('data.-prefixed path against a stored object without a data key is kept', () => {
+      const { store, trades } = shapes();
+      const r = one(store, 'The wallet made 12 trades.', { value: 12, evidence: trades, path: 'data.tradeCount' });
+      expect(r.rejected).toEqual([]);
+      expect(one(store, 'The wallet made 4 buys.', { value: 4, evidence: trades, path: 'data.items.0.buys' }).rejected).toEqual([]);
+    });
+
+    it('data.x resolves inside a real data key; a wrong path is still rejected', () => {
+      const { store, trades, nested } = shapes();
+      expect(one(store, 'The value is 7 units.', { value: 7, evidence: nested, path: 'data.x' }).rejected).toEqual([]);
+      expect(one(store, 'The wallet made 4 buys.', { value: 4, evidence: trades, path: 'data.items.0.nope' }).rejected[0].reason).toBe('unknown_evidence');
+    });
   });
 
   it('figure off by 10% -> value_mismatch', () => {

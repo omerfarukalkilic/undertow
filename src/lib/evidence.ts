@@ -21,6 +21,9 @@ function toNumber(v: unknown): number | undefined {
   return undefined;
 }
 
+const hasOwn = (v: unknown, key: string): boolean =>
+  v !== null && typeof v === "object" && !Array.isArray(v) && Object.prototype.hasOwnProperty.call(v, key);
+
 export class EvidenceStore {
   private items: Evidence[] = [];
 
@@ -35,17 +38,26 @@ export class EvidenceStore {
     return this.items[Number(id.slice(1)) - 1];
   }
 
+  /**
+   * Resolves id + dotted path to a finite number (own properties only). Two lenient shapes models really cite:
+   * a leading "data" segment (tool results are shown as {"evidence","data":<stored value>}) is dropped unless the
+   * stored value has its own `data` key; and no path on a derived `{ value, inputs }` object reads its `value`.
+   */
   resolveNumber(id: string, path?: string): number | undefined {
     const ev = this.get(id);
     if (!ev) return undefined;
     let cur: unknown = ev.value;
-    if (path) {
-      for (const seg of path.split(".")) {
-        if (cur === null || typeof cur !== "object") return undefined;
-        if (Array.isArray(cur) ? !INDEX_RE.test(seg) : false) return undefined;
-        if (!Object.prototype.hasOwnProperty.call(cur, seg)) return undefined;
-        cur = (cur as Record<string, unknown>)[seg];
-      }
+    let segs = path ? path.split(".") : [];
+    if (segs[0] === "data" && !hasOwn(cur, "data")) segs = segs.slice(1);
+    if (segs.length === 0 && hasOwn(cur, "value")) {
+      const v = (cur as Record<string, unknown>).value;
+      if (typeof v === "number" && Number.isFinite(v)) cur = v;
+    }
+    for (const seg of segs) {
+      if (cur === null || typeof cur !== "object") return undefined;
+      if (Array.isArray(cur) ? !INDEX_RE.test(seg) : false) return undefined;
+      if (!Object.prototype.hasOwnProperty.call(cur, seg)) return undefined;
+      cur = (cur as Record<string, unknown>)[seg];
     }
     return toNumber(cur);
   }

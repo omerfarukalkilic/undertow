@@ -62,3 +62,47 @@ describe("EvidenceStore", () => {
     expect(s.resolveNumber(id, "data.1")).toBe(2);
   });
 });
+
+describe("resolveNumber lenient citation shapes", () => {
+  const stored = { wallet: "WALLET_X", tradeCount: 3, items: [{ buys: 2, sells: "5" }] };
+
+  it("derived { value, inputs } without a path returns value; path 'value' still works", () => {
+    const s = new EvidenceStore();
+    const id = s.add("derived:x", "x", { value: 12.5, inputs: ["E1"] });
+    expect(s.resolveNumber(id)).toBe(12.5);
+    expect(s.resolveNumber(id, "")).toBe(12.5);
+    expect(s.resolveNumber(id, "value")).toBe(12.5);
+  });
+
+  it("no path on an object without a finite numeric own value stays undefined", () => {
+    const s = new EvidenceStore();
+    expect(s.resolveNumber(s.add("cg", "a", { value: "5" }))).toBeUndefined();
+    expect(s.resolveNumber(s.add("cg", "b", { value: Infinity }))).toBeUndefined();
+    expect(s.resolveNumber(s.add("cg", "c", { items: [] }))).toBeUndefined();
+    expect(s.resolveNumber(s.add("cg", "d", Object.create({ value: 1 })))).toBeUndefined();
+  });
+
+  it("a leading 'data' segment is dropped when the stored value has no own data key", () => {
+    const s = new EvidenceStore();
+    const id = s.add("tool", "trades", stored);
+    expect(s.resolveNumber(id, "data.items.0.buys")).toBe(2);
+    expect(s.resolveNumber(id, "items.0.buys")).toBe(2);
+    expect(s.resolveNumber(id, "data.tradeCount")).toBe(3);
+    expect(s.resolveNumber(id, "data.items.0.sells")).toBe(5);
+  });
+
+  it("a stored own 'data' key is resolved inside, never stripped", () => {
+    const s = new EvidenceStore();
+    const id = s.add("cg", "nested", { data: { x: 7 }, x: 99 });
+    expect(s.resolveNumber(id, "data.x")).toBe(7);
+    expect(s.resolveNumber(id, "x")).toBe(99);
+  });
+
+  it("wrong paths are still rejected (no prototype access, bad indexes, missing keys)", () => {
+    const s = new EvidenceStore();
+    const id = s.add("tool", "trades", stored);
+    for (const p of ["data.items.0.nope", "data.nope", "data.data.tradeCount", "items.01.buys", "items.length", "data.constructor", "__proto__.x", "data.items.0.buys.x"]) {
+      expect(s.resolveNumber(id, p), p).toBeUndefined();
+    }
+  });
+});

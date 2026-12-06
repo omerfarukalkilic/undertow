@@ -23,6 +23,9 @@ export type { Figure, Claim, ReportDraft, VerifiedReport } from '@/lib/agent/rep
  * displayed digit's place times the suffix multiplier ("$1.2M" -> 50,000; "38%" -> 0.5), so display rounding passes
  * but a coarse "$1M" cannot absorb 510K. Pairing: a % token (%, percent, pct) in text must match a pct figure and a pct
  * figure must be matched by a % token.
+ * Evidence resolution (EvidenceStore.resolveNumber): path is dotted, own properties only; a leading "data" segment is dropped
+ * unless the stored value has its own `data` key (tool results are shown to the model as {"evidence","data":...}); no path on
+ * a derived { value, inputs } object reads its numeric `value`.
  * Figure vs evidence: relative tol only; both 0 matches. No ratio conversion: evidence percentages are already in
  * percent units (3.5 means 3.5%), so figure 50 never matches evidence 0.5.
  * Magnitude suffixes (optional spaces before, case-insensitive): k/m/b, word magnitudes (thousand, million, billion,
