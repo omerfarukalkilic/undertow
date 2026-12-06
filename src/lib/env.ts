@@ -9,7 +9,7 @@ const schema = z.object({
   COINGECKO_API_KEY: z.string().min(1),
   COINGECKO_API_PLAN: z.enum(['pro', 'demo']).default('pro'),
   ANTHROPIC_API_KEY: optionalStr,
-  ANTHROPIC_MODEL: z.string().min(1).default('claude-opus-5-5'),
+  ANTHROPIC_MODEL: z.string().min(1).default('claude-haiku-5-5'),
   SOLANA_RPC_URL: optionalStr,
   SOLANA_PAYMENT_NETWORK: z.enum(['devnet', 'mainnet-beta']).default('devnet'),
   SOLANA_PAYMENT_RPC_URL: optionalStr,

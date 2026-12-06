@@ -44,7 +44,7 @@ Names only. Keys are read on the server only; there are no `NEXT_PUBLIC_` secret
 | `COINGECKO_API_KEY` | required | CoinGecko API key |
 | `COINGECKO_API_PLAN` | `pro` (or `demo`) | Selects base URL and header. With `demo`, endpoints not on the plan show as "unavailable" and are left out of the level |
 | `ANTHROPIC_API_KEY` | required in production; needed for AI analysis | Claude API key for the agent |
-| `ANTHROPIC_MODEL` | `claude-opus-5-5` | Model used by the agent |
+| `ANTHROPIC_MODEL` | `claude-haiku-5-5` | Model used by the agent. Haiku is the default (about $0.01 per analysis); `claude-sonnet-5-5` and `claude-opus-5-5` stay selectable |
 | `SOLANA_RPC_URL` | required (mainnet RPC) for full checks; required in production | Mainnet RPC for data (mint account, wallet token accounts). Without it the mint/freeze authority checks are unavailable (the report warns that the level may be understated) and the wallet scan fails |
 | `SOLANA_PAYMENT_NETWORK` | `devnet` | `devnet` or `mainnet-beta`, Pro payment only |
 | `SOLANA_PAYMENT_RPC_URL` | optional | RPC for payment verification (devnet public RPC is the fallback) |
@@ -110,7 +110,7 @@ Order for a paid analysis (`src/lib/analyze.ts`): cache, per-mint lock, cache re
 - **Explicit start only.** A paid analysis starts only when the user clicks. Opening a token page only reads the cache. **Cached reports are free** (no quota, no budget, no LLM call).
 - **Quota per wallet per day:** Free 3, Pro 10. Wallet scan and cached reads do not count.
 - **Global daily LLM cap:** `LLM_DAILY_BUDGET_USD` (default 5), reserved before each run and settled from real token usage. When it is used up, the app still returns the code-computed signals and level, says clearly that today's AI capacity is full, and does not consume quota. Each analysis also has a per-analysis cost cap of $0.50 (enforced from token-usage estimates).
-- **Cost per analysis:** estimated ~$0.10-0.20 (estimate, to be measured during smoke test; not yet measured). Every analysis writes one JSON log line (`"evt":"analysis"`) with `costUsd`, API calls, token totals, tool calls, agent error, kept/rejected claim counts, duration and result size; the wallet is shortened.
+- **Cost per analysis:** about $0.01 on the default Haiku model (measured in the smoke test; Sonnet and Opus cost more). When the verifier rejects claims, the agent gets one feedback round to fix them (one extra API call). Every analysis writes one JSON log line (`"evt":"analysis"`) with `costUsd`, API calls, token totals, tool calls, agent error, kept/rejected claim counts, whether a feedback round ran (`feedback`, `rejectedFirst`), duration and result size; the wallet is shortened.
 - **IP rate limits** on every API route (per minute).
 - **Per-mint lock:** one analysis per mint at a time (lock TTL 300 s, equal to the route's `maxDuration`).
 - **Prompt injection.** Token names, pool names and tool results are written by anyone. They are escaped and wrapped as `<untrusted_data>`; the system prompt says it is data, not instructions. The agent cannot change the level, and the verifier drops any claim not backed by evidence: every key point, finding and agent event must cite a figure or an evidence id such as (E7), and every number in the text must match a cited figure. Tests cover a hostile token name.

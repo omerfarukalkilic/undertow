@@ -29,6 +29,11 @@ describe('getEnv', () => {
     expect(env.SOLANA_PAYMENT_NETWORK).toBe('devnet');
   });
 
+  it('defaults the agent model to Haiku and keeps an override', () => {
+    expect(parseEnv({ COINGECKO_API_KEY: 'k' }).ANTHROPIC_MODEL).toBe('claude-haiku-5-5');
+    expect(parseEnv({ COINGECKO_API_KEY: 'k', ANTHROPIC_MODEL: 'claude-opus-5-5' }).ANTHROPIC_MODEL).toBe('claude-opus-5-5');
+  });
+
   it('getEnv reads process.env and caches', () => {
     process.env.COINGECKO_API_KEY = 'k';
     expect(getEnv()).toBe(getEnv());
