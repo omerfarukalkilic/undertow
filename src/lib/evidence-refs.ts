@@ -9,9 +9,25 @@ export function inlineEvidenceIds(text: string): string[] {
   return [...text.matchAll(new RegExp(`\\b${ID}\\b`, 'g'))].map((m) => m[0]);
 }
 
+const GROUP = `\\(\\s*(${ID_LIST})\\s*\\)`;
+
+// Trailing spaces/tabs, by a backwards scan. A regex prefix like /[ \t]*\(/ is quadratic on long blank runs.
+function trimBlanksEnd(s: string): string {
+  let i = s.length;
+  while (i > 0 && (s[i - 1] === ' ' || s[i - 1] === '\t')) i--;
+  return s.slice(0, i);
+}
+
 /** Remove parentheticals that hold only ids, with the space before them: "in 2024 (E1)." becomes "in 2024.". */
 export function stripIdGroups(text: string): string {
-  return text.replace(new RegExp(`[ \\t]*\\(\\s*${ID_LIST}\\s*\\)`, 'g'), '');
+  let out = '';
+  let last = 0;
+  for (const m of text.matchAll(new RegExp(GROUP, 'g'))) {
+    const idx = m.index ?? 0;
+    out = trimBlanksEnd(out + text.slice(last, idx));
+    last = idx + m[0].length;
+  }
+  return out + text.slice(last);
 }
 
 export type ProseSegment = { kind: 'text'; text: string } | { kind: 'ref'; id: string };
@@ -28,15 +44,22 @@ export function segmentProse(text: string, known: ReadonlySet<string>): ProseSeg
     if (prev?.kind === 'text') prev.text += t;
     else out.push({ kind: 'text', text: t });
   };
-  const re = new RegExp(`([ \\t]*)(?:\\(\\s*(${ID_LIST})\\s*\\)|\\b(${ID})\\b)`, 'g');
+  const re = new RegExp(`${GROUP}|\\b(${ID})\\b`, 'g');
   let last = 0;
   for (const m of text.matchAll(re)) {
     const idx = m.index ?? 0;
     pushText(text.slice(last, idx));
     last = idx + m[0].length;
-    const ids = (m[2] ?? m[3]).split(/\s*[,;]\s*/).filter((id) => known.has(id));
-    if (!ids.length) continue;
-    pushText(m[1]);
+    const ids = (m[1] ?? m[2]).split(/\s*[,;]\s*/).filter((id) => known.has(id));
+    if (!ids.length) {
+      // drop the reference and the blanks before it
+      const prev = out.at(-1);
+      if (prev?.kind === 'text') {
+        prev.text = trimBlanksEnd(prev.text);
+        if (!prev.text) out.pop();
+      }
+      continue;
+    }
     ids.forEach((id, i) => {
       if (i > 0) pushText(' ');
       out.push({ kind: 'ref', id });

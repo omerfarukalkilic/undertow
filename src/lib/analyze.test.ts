@@ -388,6 +388,7 @@ describe('analyzeToken', () => {
     const paths: Array<[string, Partial<Parameters<typeof analyzeToken>[1]>, number]> = [
       ['success', { agent: agentOk() }, 0],
       ['agent error', { agent: vi.fn(async (): Promise<AgentResult> => ({ draft: null, error: 'budget_limit', costUsd: 0.3, trace: [] })) }, 1],
+      ['agent deadline', { agent: vi.fn(async (): Promise<AgentResult> => ({ draft: null, error: 'deadline', costUsd: 0.3, trace: [] })) }, 1],
       ['agent throws', { agent: vi.fn(async (): Promise<AgentResult> => { throw new Error('x'); }) }, 1],
       ['not_found', { agent: agentOk(), collect: async () => { throw new UpstreamError('not_found', 'x'); } }, 1],
       ['upstream', { agent: agentOk(), collect: async () => { throw new Error('x'); } }, 1],
@@ -522,6 +523,14 @@ describe('analysis log line (I4)', () => {
     const raw = String(info.mock.calls[0][0]);
     expect(raw).not.toContain(FULL_WALLET);
     expect(raw).not.toContain('test-key');
+  });
+
+  it('agent deadline → ai_unavailable, quota refunded, settled at actual cost, logged as agentError deadline', async () => {
+    const r = await run({ agent: vi.fn(async (): Promise<AgentResult> => ({ draft: null, error: 'deadline', costUsd: 0.07, trace: [] })) });
+    expect(r.result!.reportError).toBe('ai_unavailable');
+    expect(await kv.get(quotaKey())).toBe(0);
+    expect(await kv.get(budgetKey())).toBe(70_000);
+    expect(lines().at(-1)).toMatchObject({ outcome: 'ai_unavailable', agentError: 'deadline', costUsd: 0.07 });
   });
 
   it('agent error, cache hit, quota and upstream paths each log once with their status', async () => {

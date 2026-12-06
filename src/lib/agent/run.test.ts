@@ -144,11 +144,11 @@ describe('runAgent', () => {
     expect(r.usage).toMatchObject({ apiCalls: 2, inputTokens: 2000, outputTokens: 400 });
   });
 
-  it('stops with budget_limit once the wall-clock deadline has passed (route maxDuration is 300 s)', async () => {
+  it('stops with deadline (not budget_limit) once the wall-clock deadline has passed (route maxDuration is 300 s)', async () => {
     let t = 0;
     const { client, requests } = fakeClient([msg([toolUse('get_top_holders', {})]), msg([toolUse('submit_report', validDraft)])]);
     const r = await runAgent({ ...base(), client, now: () => (t += 100_000) });
-    expect(r.error).toBe('budget_limit');
+    expect(r.error).toBe('deadline');
     expect(requests).toHaveLength(1);
   });
 

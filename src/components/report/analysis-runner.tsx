@@ -56,7 +56,7 @@ function RetryFullButton({ retryAt, onRun, runNote, note }: { retryAt: number; o
         Run full analysis
       </Button>
       <span className="text-sm text-muted" role="status">
-        {ready ? runNote : (note ?? 'Try again in about a minute.')}
+        {note ?? (ready ? runNote : 'Try again in about a minute.')}
       </span>
     </>
   );
@@ -100,7 +100,7 @@ export function AnalysisRunner({ mint }: { mint: string }) {
     if (r.kind === 'ok') {
       // the server answered with the still-cached agent failure: say so instead of silently showing the same notice
       const stillFailed = r.result.cached && !r.result.report && r.result.reportError === 'ai_unavailable';
-      setState({ mint, phase: { kind: 'done', result: r.result, note: stillFailed ? 'The AI agent failed less than a minute ago, so nothing was run or charged. Try again in about a minute.' : undefined } });
+      setState({ mint, phase: { kind: 'done', result: r.result, note: stillFailed ? 'The AI agent failed less than a minute ago, so nothing was run or charged.' : undefined } });
     }
     else {
       if (r.kind === 'unauthorized') setSessionHint(null);

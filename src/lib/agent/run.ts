@@ -14,7 +14,7 @@ export interface AnthropicLike {
   messages: { create(params: Anthropic.MessageCreateParamsNonStreaming): Promise<Anthropic.Message> };
 }
 
-export type AgentError = 'no_report' | 'invalid_report' | 'tool_limit' | 'api_error' | 'budget_limit';
+export type AgentError = 'no_report' | 'invalid_report' | 'tool_limit' | 'api_error' | 'budget_limit' | 'deadline';
 export interface TraceEntry {
   tool: string;
   input: unknown;
@@ -50,7 +50,7 @@ export interface RunAgentInput {
 }
 
 const MAX_TOKENS = 6000;
-// no new API call after this much wall-clock time, so the last call (90 s client timeout) and settle/refund in
+// no new API call after this much wall-clock time ('deadline' error), so the last call (90 s client timeout) and settle/refund in
 // analyze's finally normally fit inside the route's 300 s maxDuration. A call that times out AND is retried right at
 // the deadline can still overrun; that needs a hung API, and the reservation then stays booked (conservative).
 const DEADLINE_MS = 120_000;
@@ -173,7 +173,8 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
   };
 
   for (;;) {
-    if (costUsd + worst() > budgetUsd || now() - startedAt > DEADLINE_MS) return done(null, 'budget_limit');
+    if (now() - startedAt > DEADLINE_MS) return done(null, 'deadline');
+    if (costUsd + worst() > budgetUsd) return done(null, 'budget_limit');
     // no room for a typical call after this one: make this the last one and ask for the report now
     const last = messages.at(-1)!;
     if (!forced && costUsd + worst() + typical() > budgetUsd && last.role === 'user') {

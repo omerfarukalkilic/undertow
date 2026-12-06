@@ -48,3 +48,22 @@ describe('segmentProse', () => {
     expect(segmentProse('', known)).toEqual([]);
   });
 });
+
+describe('linear time on long whitespace runs', () => {
+  it('100K spaces before "(E1)" completes in under 50 ms', () => {
+    const text = `${' '.repeat(100_000)}(E1)`;
+    const t0 = performance.now();
+    expect(segmentProse(text, new Set(['E1'])).at(-1)).toEqual({ kind: 'ref', id: 'E1' });
+    expect(segmentProse(text, new Set())).toEqual([]);
+    expect(stripIdGroups(text)).toBe('');
+    expect(performance.now() - t0).toBeLessThan(50);
+  });
+
+  it('100K spaces with no id group completes in under 50 ms', () => {
+    const text = `x${' '.repeat(100_000)}(y)`;
+    const t0 = performance.now();
+    expect(stripIdGroups(text)).toBe(text);
+    expect(segmentProse(text, new Set(['E1']))).toEqual([{ kind: 'text', text }]);
+    expect(performance.now() - t0).toBeLessThan(50);
+  });
+});
