@@ -14,7 +14,8 @@ export const figureSchema = z.object({
   value: z.number().finite(),
   evidence: evidenceId,
   path: z.string().optional(),
-  // 'pct': value is a percentage of a 0..1 ratio in evidence (38 <-> 0.38); only then is the x100 rule applied.
+  // 'pct': value is a percentage; evidence percentages are stored in percent units (3.5 means 3.5%), no x100 conversion.
+  // Pairing rule only: a % token in text must match a pct figure and vice versa.
   unit: z.literal('pct').optional(),
 });
 

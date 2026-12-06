@@ -7,7 +7,7 @@ import { extractNumbers, SUMMARY_WITHHELD, verifyReport } from './verify';
 const setup = () => {
   const store = new EvidenceStore();
   const e1 = store.add('t', 'liquidity', { usd: 1_200_000 });
-  const e2 = store.add('t', 'top10', { share: 0.38 });
+  const e2 = store.add('t', 'top10', { share: 38 });
   return { store, e1, e2 };
 };
 const draft = (over: Partial<ReportDraft> = {}): ReportDraft => ({
@@ -55,7 +55,7 @@ describe('verifyReport', () => {
     expect(r.rejected).toEqual([{ claim: claim.text, reason: 'unbacked_number' }]);
   });
 
-  it('"38%" matches evidence 0.38 via path', () => {
+  it('"38%" matches pct figure 38 (percent-unit evidence) via path', () => {
     const { store, e2 } = setup();
     const claim = { text: 'Top 10 hold 38%.', figures: [{ value: 38, evidence: e2, path: 'share', unit: 'pct' as const }] };
     const r = verifyReport(draft({ keyPoints: [claim] }), store);
@@ -142,11 +142,36 @@ describe('verifier regressions', () => {
   it('$1.2 vs evidence 0.012 is rejected (no x100 without unit)', () => {
     expect(one('Price is $1.2.', 1.2, 0.012).rejected[0]?.reason).toBe('value_mismatch');
   });
-  it('pct figure -26 vs evidence -0.26 accepted', () => {
-    expect(one('Down -26%.', -26, -0.26, 'pct').rejected).toEqual([]);
+  it('pct figure -26 vs evidence -26 accepted', () => {
+    expect(one('Down -26%.', -26, -26, 'pct').rejected).toEqual([]);
   });
   it('pct figure matched by a non-% text number is rejected', () => {
-    expect(one('Holds 38 of supply.', 38, 0.38, 'pct').rejected[0]?.reason).toBe('unbacked_number');
+    expect(one('Holds 38 of supply.', 38, 38, 'pct').rejected[0]?.reason).toBe('unbacked_number');
+  });
+  it('pct 50 vs evidence 0.5 is rejected (no x100)', () => {
+    expect(one('Dev holds 50%.', 50, 0.5, 'pct').rejected[0]?.reason).toBe('value_mismatch');
+  });
+  it('"38%" backed by a non-pct figure 38 is rejected', () => {
+    expect(one('Holds 38%.', 38, 38).rejected[0]?.reason).toBe('unbacked_number');
+  });
+  it('spaced/plural suffixes and units are not exempt', () => {
+    for (const t of ['5 K', '5 M', '5 B', '5 millions', '5 thousands', '5 %', '5 percent', '5 pct', '5 bps', '5 mil', '5 Mio', '5 hundred', '5\u00d7', '5 x']) {
+      expect(bare(`Holds ${t} now.`).rejected[0]?.reason, t).toBe('unbacked_number');
+    }
+    expect(extractNumbers('5 hundred and 5 Mio and 5 bps')).toEqual([500, 5e6, 5]);
+  });
+  it('ratios and fractions are not exempt; times only with UTC/am/pm or "at "', () => {
+    for (const t of ['Split 60:40.', 'Ratio 1/2.', 'Ratio 3/4.', 'Ratio 3:2.']) expect(bare(t).rejected[0]?.reason, t).toBe('unbacked_number');
+    expect(bare('At 14:00 UTC and at 09:30, 3:15 pm.').rejected).toEqual([]);
+  });
+  it('year needs context before and punctuation/month after', () => {
+    expect(bare('Held by 2050 wallets.').rejected[0]?.reason).toBe('unbacked_number');
+    expect(bare('Seen in 2050 wallets.').rejected[0]?.reason).toBe('unbacked_number');
+    expect(bare('In 2024, the pool grew.').rejected).toEqual([]);
+    expect(bare('Dec 31, 2025.').rejected).toEqual([]);
+  });
+  it('window whitelist is case-insensitive', () => {
+    expect(bare('24H volume rose.').rejected).toEqual([]);
   });
   it('word magnitudes are unbacked', () => {
     expect(bare('Dev holds 5 million tokens.').rejected[0]?.reason).toBe('unbacked_number');
@@ -160,7 +185,7 @@ describe('verifier regressions', () => {
   it('years need context; "2050 holders" unbacked, "since 2021" exempt', () => {
     expect(bare('Only 2050 holders remain.').rejected[0]?.reason).toBe('unbacked_number');
     expect(bare('Active since 2021.').rejected).toEqual([]);
-    expect(bare('Launched in Dec 2023 and Q1 2024.').rejected).toEqual([]);
+    expect(bare('Launched in Dec 2023, and Q1 2024.').rejected).toEqual([]);
   });
   it('glued and leading-dot numbers are extracted', () => {
     expect(extractNumbers('USD180K')).toEqual([180000]);

@@ -13,13 +13,16 @@ export type { Figure, Claim, ReportDraft, VerifiedReport } from '@/lib/agent/rep
  *
  * Text vs figure: N matches F if |N-F| <= max(tol*|F|, min(halfUnit, 0.1*|F|)); halfUnit = half of the last
  * displayed digit's place times the suffix multiplier ("$1.2M" -> 50,000; "38%" -> 0.5), so display rounding passes
- * but a coarse "$1M" cannot absorb 510K. A text number matching a pct figure must itself be a % token.
- * Figure vs evidence: relative tol only; both 0 matches. The x100 rule applies ONLY to figures with unit 'pct'
- * and a resolved value in [-1, 1] (0.38 <-> 38, -0.26 <-> -26).
- * Magnitude suffixes: K/M/B, thousand/million/billion/trillion, bn/mn/mln/mm (case-insensitive); any suffix, sign,
- * $, %, decimals or comma removes the small-integer exemption.
- * Exempt text numbers: plain integers 1..10 (not glued to letters), years 2009-2100 only with context (in/since/by/
- * from/until/during/early/late/mid/Q1-4/month name), window tokens 1h 6h 24h 7d 14d 30d. ISO dates, HH:MM times and
+ * but a coarse "$1M" cannot absorb 510K. Pairing: a % token (%, percent, pct) in text must match a pct figure and a pct
+ * figure must be matched by a % token.
+ * Figure vs evidence: relative tol only; both 0 matches. No ratio conversion: evidence percentages are already in
+ * percent units (3.5 means 3.5%), so figure 50 never matches evidence 0.5.
+ * Magnitude suffixes (optional spaces before, case-insensitive): k/m/b, thousand/million/billion/trillion/hundred (+plural),
+ * bn/mn/mln/mm/mil/mio, bps, x/×, %/percent/pct; any suffix, sign, $, decimals, comma, or being part of a ratio (60:40) or
+ * fraction (1/2) removes the small-integer exemption. Times are stripped only with UTC/GMT/am/pm or after "at ".
+ * Exempt text numbers: plain integers 1..10 (not glued to letters), years 2009-2100 only with a context word before
+ * (in/since/by/from/until/during/early/late/mid/Q1-4/month name) AND end/punctuation/month/quarter after, a day 1-31
+ * right after a month name, window tokens 1h 6h 24h 7d 14d 30d. ISO dates, HH:MM times and
  * evidence ids (E12) are stripped before parsing.
  * Summary has no figures of its own: its numbers may match figures of claims/events that were themselves verified.
  *
@@ -40,15 +43,19 @@ interface PoolEntry {
 }
 
 const STRIP_RE =
-  /\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?\b|\b\d{1,2}:\d{2}(?::\d{2})?\b|\bE\d+\b|\b(?:1h|6h|24h|7d|14d|30d)\b/g;
+  /\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?\b|\b\d{1,2}:\d{2}(?::\d{2})?\b(?=[ \t]*(?:UTC|GMT|am|pm)\b)|(?<=\bat )\d{1,2}:\d{2}(?::\d{2})?\b|\bE\d+\b|\b(?:1[hH]|6[hH]|24[hH]|7[dD]|14[dD]|30[dD])\b/g;
 const NUM_RE =
-  /(?<![\d.])(?:(?<!\w)([-−]))?(\$)?(?:(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?|\.(\d+))(?:\s?(thousand|million|billion|trillion|mln|mn|mm|bn)(?![a-z])|([kmb])(?![a-z])|(%)|(x)(?![a-z]))?/gi;
+  /(?<![\d.])(?:(?<!\w)([-−]))?(\$)?(?:(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?|\.(\d+))(?:[ \t]*(thousands?|millions?|billions?|trillions?|hundreds?|mln|mn|mm|bn|mil|mio)(?![a-z])|[ \t]*([kmb])(?![a-z])|[ \t]*(%|percent(?![a-z])|pct(?![a-z]))|[ \t]*(bps(?![a-z]))|[ \t]*([x×])(?![a-z]))?/gi;
 const MULT: Record<string, number> = {
-  k: 1e3, thousand: 1e3,
-  m: 1e6, mm: 1e6, mn: 1e6, mln: 1e6, million: 1e6,
-  b: 1e9, bn: 1e9, billion: 1e9,
-  trillion: 1e12,
+  k: 1e3, thousand: 1e3, thousands: 1e3,
+  m: 1e6, mm: 1e6, mn: 1e6, mln: 1e6, mil: 1e6, mio: 1e6, million: 1e6, millions: 1e6,
+  b: 1e9, bn: 1e9, billion: 1e9, billions: 1e9,
+  trillion: 1e12, trillions: 1e12,
+  hundred: 100, hundreds: 100,
 };
+const MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+const DAY_CTX_RE = new RegExp(`\\b${MONTH}[ \\t]+$`, 'i');
+const YEAR_AFTER_RE = new RegExp(`^[ \\t]*(?:$|[,.;:)!?\\-–—]|(?:${MONTH}|Q[1-4])(?![a-z]))`, 'i');
 const YEAR_CTX_RE =
   /(?:\b(?:in|since|by|from|until|during|early|late|mid|Q[1-4])|\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:\s+\d{1,2},?)?)[\s-]+$/i;
 
@@ -56,7 +63,7 @@ function parseNumbers(text: string): ParsedNumber[] {
   const src = text.replace(STRIP_RE, ' ');
   const out: ParsedNumber[] = [];
   for (const m of src.matchAll(NUM_RE)) {
-    const [whole, sign, dollar, int, frac, lead, word, letter, pctTok, times] = m;
+    const [whole, sign, dollar, int, frac, lead, word, letter, pctTok, bps, times] = m;
     const suffix = (word ?? letter)?.toLowerCase();
     const mult = suffix ? MULT[suffix] : 1;
     const fracDigits = frac ?? lead;
@@ -66,13 +73,18 @@ function parseNumbers(text: string): ParsedNumber[] {
     const idx = m.index ?? 0;
     const prev = idx > 0 ? src[idx - 1] : '';
     const next = src[idx + whole.length] ?? '';
-    const plain = !sign && !dollar && !fracDigits && !suffix && !pctTok && !times && !int?.includes(',');
+    const plain = !sign && !dollar && !fracDigits && !suffix && !pctTok && !bps && !times && !int?.includes(',');
     const quarter = /^Q$/i.test(prev) && abs >= 1 && abs <= 4 && !/\w/.test(src[idx - 2] ?? '');
     const unglued = (quarter || !/[A-Za-z]/.test(prev)) && !/[A-Za-z]/.test(next);
+    const ratio =
+      ((prev === '/' || prev === ':') && /\d/.test(src[idx - 2] ?? '')) || ((next === '/' || next === ':') && /\d/.test(src[idx + whole.length + 1] ?? ''));
     let exempt = false;
-    if (plain && unglued && int) {
+    if (plain && unglued && int && !ratio) {
       if (abs >= 1 && abs <= 10) exempt = true;
-      else if (int.length === 4 && abs >= 2009 && abs <= 2100) exempt = YEAR_CTX_RE.test(src.slice(Math.max(0, idx - 24), idx));
+      else if (abs <= 31 && DAY_CTX_RE.test(src.slice(Math.max(0, idx - 12), idx))) exempt = true;
+      else if (int.length === 4 && abs >= 2009 && abs <= 2100) {
+        exempt = YEAR_CTX_RE.test(src.slice(Math.max(0, idx - 24), idx)) && YEAR_AFTER_RE.test(src.slice(idx + whole.length));
+      }
     }
     out.push({ value, halfUnit, exempt, pct: Boolean(pctTok) });
   }
@@ -85,12 +97,11 @@ export function extractNumbers(text: string): number[] {
 
 function figureMatchesEvidence(f: Figure, r: number, tol: number): boolean {
   if (f.value === 0 && r === 0) return true;
-  const target = f.unit === 'pct' && r >= -1 && r <= 1 ? r * 100 : r;
-  return target !== 0 && Math.abs(f.value - target) <= tol * Math.abs(target);
+  return r !== 0 && Math.abs(f.value - r) <= tol * Math.abs(r);
 }
 
 function textMatches(n: ParsedNumber, p: PoolEntry, tol: number): boolean {
-  if (p.pct && !n.pct) return false;
+  if (p.pct !== n.pct) return false;
   const a = Math.abs(p.value);
   return Math.abs(n.value - p.value) <= Math.max(tol * a, Math.min(n.halfUnit, 0.1 * a));
 }
