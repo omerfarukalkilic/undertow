@@ -154,6 +154,14 @@ describe('POST /api/pro/confirm', () => {
     expect(res.status).toBe(422);
     expect(await res.json()).toEqual({ error: 'missing_reference' });
   });
+  it('503 busy when the wallet lock cannot be taken (UI retries)', async () => {
+    const intent = await (await intentPOST(req('/api/pro/intent'))).json();
+    h.tx.current = paidTx(intent.reference);
+    await (h.kv.current as MemoryKV).set(`prolock:${WALLET}`, 'held', { ttlSec: 10 });
+    const res = await confirmPOST(req('/api/pro/confirm', { signature: SIG }));
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: 'busy' });
+  });
   it('502 upstream on RPC failure, without details', async () => {
     h.rpcThrows.current = true;
     const res = await confirmPOST(req('/api/pro/confirm', { signature: SIG }));

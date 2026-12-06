@@ -114,5 +114,6 @@ export async function proConfirm(
   if (isFailure(r)) return r;
   if (r.status === 200 && typeof r.body.proUntil === 'string') return { kind: 'ok', proUntil: r.body.proUntil };
   if ([404, 409, 422].includes(r.status) && typeof r.body.error === 'string') return { kind: 'rejected', error: r.body.error as PaymentError };
+  if (r.status === 503 && r.body.error === 'busy') return { kind: 'rejected', error: 'busy' };
   return unavailable(r) ? { kind: 'payments_unavailable' } : failure(r.status, r.body);
 }

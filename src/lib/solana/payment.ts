@@ -23,6 +23,8 @@ export const PAYREF_TTL_SEC = 1800;
 // Signatures stay claimed far longer than any tx can be confirmed (the blockTime check below rejects > 1 h old).
 export const PAYSIG_TTL_SEC = 400 * 86_400;
 export const MAX_TX_AGE_MS = 3_600_000;
+const PROLOCK_TTL_SEC = 10;
+const PROLOCK_BACKOFF_MS = [50, 100, 200, 400];
 
 export type PaymentNetwork = 'devnet' | 'mainnet';
 export type PaymentError =
@@ -33,7 +35,8 @@ export type PaymentError =
   | 'underpaid'
   | 'wrong_payer'
   | 'missing_reference'
-  | 'replayed';
+  | 'replayed'
+  | 'busy';
 export type ConfirmResult = { ok: true; proUntil: string } | { ok: false; error: PaymentError };
 
 export type PaymentConfig = {
@@ -177,18 +180,46 @@ function balances(list: unknown): Map<number, Balance> {
   return out;
 }
 
-/** Per token account: post − pre, a missing pre counting as 0 and a missing post (closed account) as 0. */
-function tokenDeltas(meta: Record<string, unknown>): Array<{ mint: string; owner: string; delta: bigint }> {
+type Delta = { mint: string; owner: string; delta: bigint; ownerChanged: boolean };
+
+/**
+ * Per token account: post − pre, a missing pre counting as 0 and a missing post (closed account) as 0.
+ * `ownerChanged` marks accounts whose owner differs between pre and post (SetAuthority): they never count as payment.
+ */
+function tokenDeltas(meta: Record<string, unknown>): Delta[] {
   const pre = balances(meta.preTokenBalances);
   const post = balances(meta.postTokenBalances);
-  const out: Array<{ mint: string; owner: string; delta: bigint }> = [];
+  const out: Delta[] = [];
   for (const idx of new Set([...pre.keys(), ...post.keys()])) {
     const a = pre.get(idx);
     const b = post.get(idx);
     const id = (b ?? a)!;
-    out.push({ mint: id.mint, owner: id.owner, delta: (b?.amount ?? BigInt(0)) - (a?.amount ?? BigInt(0)) });
+    out.push({
+      mint: id.mint,
+      owner: id.owner,
+      delta: (b?.amount ?? BigInt(0)) - (a?.amount ?? BigInt(0)),
+      ownerChanged: !!a && !!b && a.owner !== b.owner,
+    });
   }
   return out;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Per-wallet mutex around grantPro's read-modify-write. Returns a release function, or null if not acquired. */
+async function lockWallet(kv: KV, wallet: string): Promise<(() => Promise<void>) | null> {
+  const key = `prolock:${wallet}`;
+  const token = crypto.randomUUID();
+  for (let attempt = 0; ; attempt++) {
+    if (await kv.set(key, token, { nx: true, ttlSec: PROLOCK_TTL_SEC })) {
+      return async () => {
+        // only release our own lock (it may have expired and been taken by another request)
+        if ((await kv.get(key)) === token) await kv.del(key);
+      };
+    }
+    if (attempt >= PROLOCK_BACKOFF_MS.length) return null;
+    await sleep(PROLOCK_BACKOFF_MS[attempt]);
+  }
 }
 
 /** Static account keys (jsonParsed objects or plain strings) plus v0 lookup-table addresses. */
@@ -204,7 +235,8 @@ const MAX_KEYS_CHECKED = 64;
 /**
  * Verify a USDC payment and grant Pro. Checks run in this order: tx found and succeeded; a reference issued for
  * this wallet is among the account keys (and the tx is recent); the treasury received ≥ price in USDC; this wallet
- * paid it; the signature has not been used. Only then is Pro granted and the reference consumed.
+ * paid it; the signature has not been used. Only then is Pro granted (under a per-wallet lock; 'busy' if it cannot
+ * be taken) and the reference consumed atomically.
  * RPC failures throw (callers report them as upstream errors, not as a verdict).
  */
 export async function confirmPayment(
@@ -229,6 +261,9 @@ export async function confirmPayment(
   }
   const tx = rec(raw);
   if (!tx) return fail('not_found');
+  // Bind to the tx identity: a multi-signer tx can be looked up by any of its signatures, and each would
+  // otherwise get its own paysig key and grant Pro again. Only the first (fee payer) signature counts.
+  if (arr(rec(tx.transaction)?.signatures)[0] !== signature) return fail('not_found');
 
   // 1. the transaction succeeded
   const meta = rec(tx.meta);
@@ -248,7 +283,7 @@ export async function confirmPayment(
 
   // 3. the treasury received at least the price in USDC
   const deltas = tokenDeltas(meta);
-  const toTreasury = deltas.filter((d) => d.owner === config.treasury);
+  const toTreasury = deltas.filter((d) => d.owner === config.treasury && !d.ownerChanged);
   const paid = toTreasury.filter((d) => d.mint === config.mint);
   if (paid.length === 0) {
     return fail(toTreasury.some((d) => d.delta > BigInt(0)) ? 'wrong_mint' : 'wrong_recipient');
@@ -260,15 +295,31 @@ export async function confirmPayment(
     return fail('wrong_payer');
   }
 
-  // 5. claim the signature (atomic), then 6. grant
+  // 5. claim the signature (atomic)
   if (!(await kv.set(sigKey, wallet, { nx: true, ttlSec: PAYSIG_TTL_SEC }))) return fail('replayed');
-  let proUntil: string;
-  try {
-    proUntil = await grantPro(kv, wallet, PRO_DAYS, now);
-  } catch (err) {
+
+  // 6. grant under a per-wallet lock, consuming the reference atomically. Every failure releases the
+  // signature (and restores the reference if it was taken) so the user can retry.
+  const release = await lockWallet(kv, wallet);
+  if (!release) {
     await kv.del(sigKey);
-    throw err;
+    return fail('busy');
   }
-  await kv.del(refKey);
-  return { ok: true, proUntil };
+  try {
+    const owner = await kv.take<string>(refKey);
+    if (owner !== wallet) {
+      if (owner !== null) await kv.set(refKey, owner, { ttlSec: PAYREF_TTL_SEC });
+      await kv.del(sigKey);
+      return fail('missing_reference');
+    }
+    try {
+      return { ok: true, proUntil: await grantPro(kv, wallet, PRO_DAYS, now) };
+    } catch (err) {
+      await kv.del(sigKey);
+      await kv.set(refKey, wallet, { ttlSec: PAYREF_TTL_SEC });
+      throw err;
+    }
+  } finally {
+    await release();
+  }
 }

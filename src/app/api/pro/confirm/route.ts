@@ -7,8 +7,9 @@ import { getKV } from '@/lib/store/kv';
 
 const body = z.object({ signature: z.string().refine(isSignatureString) });
 
-// not_found is retryable (confirmation can lag); the rest are final verdicts.
-const STATUS: Partial<Record<PaymentError, number>> = { not_found: 404, replayed: 409 };
+// not_found (confirmation can lag) and busy (another grant for this wallet in progress) are retryable;
+// the rest are final verdicts.
+const STATUS: Partial<Record<PaymentError, number>> = { not_found: 404, replayed: 409, busy: 503 };
 
 /** Verify the USDC payment in `signature` on-chain and grant Pro to the session wallet. */
 export async function POST(req: Request) {

@@ -57,6 +57,7 @@ type TxOpts = {
   err?: unknown;
   blockTime?: number | bigint | null;
   destPre?: bigint | null; // null: the destination account is created in this tx (no pre entry)
+  signature?: string; // signatures[0] (fee payer); defaults to sig(1)
 };
 
 /** A realistic getTransaction(jsonParsed, v0) result for create-ATA-idempotent + transferChecked with a reference key. */
@@ -95,7 +96,7 @@ function transferTx(o: TxOpts = {}) {
       status: o.err ? { Err: o.err } : { Ok: null },
     },
     transaction: {
-      signatures: [sig(1)],
+      signatures: [o.signature ?? sig(1), sig(99)],
       message: {
         accountKeys: keys,
         recentBlockhash: '11111111111111111111111111111111',
@@ -132,8 +133,8 @@ beforeEach(() => {
 async function issueRef(wallet = WALLET): Promise<string> {
   return (await createPaymentIntent(kv, wallet, config())).reference;
 }
-const confirm = (rpc: PaymentRpc, signature = sig(1), wallet = WALLET, k: KV = kv) =>
-  confirmPayment(k, { wallet, signature, rpc, config: config(), now });
+const confirm = (rpc: PaymentRpc, signature = sig(1), wallet = WALLET, k: KV = kv, cfg: PaymentConfig = config()) =>
+  confirmPayment(k, { wallet, signature, rpc, config: cfg, now });
 
 describe('confirmPayment (brief)', () => {
   it('valid payment grants pro 30 days', async () => {
@@ -249,14 +250,14 @@ describe('confirmPayment (rulings)', () => {
 
   it('a failed check does not consume the payref; a later valid tx with it succeeds', async () => {
     const ref = await issueRef();
-    expect((await confirm(fakeRpc(transferTx({ ref, amount: BigInt(1) })), sig(2))).ok).toBe(false);
-    expect((await confirm(fakeRpc(transferTx({ ref })), sig(3))).ok).toBe(true);
+    expect((await confirm(fakeRpc(transferTx({ ref, amount: BigInt(1), signature: sig(2) })), sig(2))).ok).toBe(false);
+    expect((await confirm(fakeRpc(transferTx({ ref, signature: sig(3) })), sig(3))).ok).toBe(true);
   });
 
   it('the payref is single-use: a second tx with the same reference → missing_reference', async () => {
     const ref = await issueRef();
-    expect((await confirm(fakeRpc(transferTx({ ref })), sig(4))).ok).toBe(true);
-    expect(await confirm(fakeRpc(transferTx({ ref })), sig(5))).toEqual({ ok: false, error: 'missing_reference' });
+    expect((await confirm(fakeRpc(transferTx({ ref, signature: sig(4) })), sig(4))).ok).toBe(true);
+    expect(await confirm(fakeRpc(transferTx({ ref, signature: sig(5) })), sig(5))).toEqual({ ok: false, error: 'missing_reference' });
   });
 
   it('an expired payref (30 min TTL) → missing_reference', async () => {
@@ -302,6 +303,95 @@ describe('confirmPayment (rulings)', () => {
     const rpc: PaymentRpc = { getTransaction: () => ({ send: async () => Promise.reject(new Error('503')) }) };
     await expect(confirm(rpc)).rejects.toBeInstanceOf(UpstreamError);
     expect(await kv.get(`paysig:${sig(1)}`)).toBeNull();
+  });
+});
+
+describe('confirmPayment (review fixes)', () => {
+  it('a tx looked up by a secondary signature → not_found and grants nothing', async () => {
+    const ref = await issueRef();
+    // the RPC resolves the tx for its second signer; signatures[0] is sig(1)
+    const r = await confirm(fakeRpc(transferTx({ ref })), sig(99));
+    expect(r).toEqual({ ok: false, error: 'not_found' });
+    expect(await getPlan(kv, WALLET, now)).toEqual({ plan: 'free' });
+    expect(await kv.get(`paysig:${sig(99)}`)).toBeNull();
+    expect(await kv.get(`payref:${ref}`)).toBe(WALLET);
+  });
+
+  it('two distinct txs with the same reference confirmed concurrently → exactly one grants', async () => {
+    const ref = await issueRef();
+    const [a, b] = await Promise.all([
+      confirm(fakeRpc(transferTx({ ref, signature: sig(2) })), sig(2)),
+      confirm(fakeRpc(transferTx({ ref, signature: sig(3) })), sig(3)),
+    ]);
+    expect([a, b].filter((r) => r.ok)).toHaveLength(1);
+    expect([a, b].find((r) => !r.ok)).toEqual({ ok: false, error: 'missing_reference' });
+    expect((await getPlan(kv, WALLET, now)).proUntil).toBe(new Date(T0 + 30 * DAY).toISOString());
+    // the loser released its signature claim
+    const loser = a.ok ? sig(3) : sig(2);
+    expect(await kv.get(`paysig:${loser}`)).toBeNull();
+  });
+
+  it('two concurrent confirms for the same wallet with different valid txs → proUntil = now + 60 days', async () => {
+    const [r1, r2] = [await issueRef(), await issueRef()];
+    const [a, b] = await Promise.all([
+      confirm(fakeRpc(transferTx({ ref: r1, signature: sig(2) })), sig(2)),
+      confirm(fakeRpc(transferTx({ ref: r2, signature: sig(3) })), sig(3)),
+    ]);
+    expect(a.ok && b.ok).toBe(true);
+    expect((await getPlan(kv, WALLET, now)).proUntil).toBe(new Date(T0 + 60 * DAY).toISOString());
+  });
+
+  it('two concurrent confirms with the same signature → one ok, the other replayed', async () => {
+    const ref = await issueRef();
+    const rpc = fakeRpc(transferTx({ ref }));
+    const results = await Promise.all([confirm(rpc), confirm(rpc)]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(results.find((r) => !r.ok)).toEqual({ ok: false, error: 'replayed' });
+    expect((await getPlan(kv, WALLET, now)).proUntil).toBe(new Date(T0 + 30 * DAY).toISOString());
+  });
+
+  it('wallet lock held elsewhere → busy; paysig and payref released so a retry works', async () => {
+    const ref = await issueRef();
+    await kv.set(`prolock:${WALLET}`, 'someone-else', { ttlSec: 10 });
+    expect(await confirm(fakeRpc(transferTx({ ref })))).toEqual({ ok: false, error: 'busy' });
+    expect(await kv.get(`paysig:${sig(1)}`)).toBeNull();
+    expect(await kv.get(`payref:${ref}`)).toBe(WALLET);
+    await kv.del(`prolock:${WALLET}`);
+    expect((await confirm(fakeRpc(transferTx({ ref })))).ok).toBe(true);
+    expect(await kv.get(`prolock:${WALLET}`)).toBeNull(); // released after success
+  });
+
+  it('treasury == wallet (paying yourself) → underpaid', async () => {
+    const ref = await issueRef();
+    const self = { ...config(), treasury: WALLET };
+    const r = await confirm(fakeRpc(transferTx({ ref, destOwner: WALLET, destPre: BigInt(0) })), sig(1), WALLET, kv, self);
+    expect(r).toEqual({ ok: false, error: 'underpaid' });
+  });
+
+  it('owner change (SetAuthority) of a funded token account to the treasury gives no credit', async () => {
+    const ref = await issueRef();
+    const tx = transferTx({ ref });
+    // no transfer: the wallet's 5 USDC account is handed to the treasury with SetAuthority(AccountOwner)
+    tx.meta.preTokenBalances = [bal(1, USDC, WALLET, BigInt(5_000_000))];
+    tx.meta.postTokenBalances = [bal(1, USDC, TREASURY, BigInt(5_000_000))];
+    tx.transaction.message.instructions = [
+      {
+        program: 'spl-token',
+        programId: TOKEN_PROGRAM,
+        parsed: { type: 'setAuthority', info: { account: WALLET_ATA, authority: WALLET, authorityType: 'accountOwner', newAuthority: TREASURY } },
+        stackHeight: null,
+      } as never,
+    ];
+    expect(await confirm(fakeRpc(tx))).toEqual({ ok: false, error: 'wrong_recipient' });
+    expect(await getPlan(kv, WALLET, now)).toEqual({ plan: 'free' });
+  });
+
+  it('owner change plus a transfer into that account still gives no credit', async () => {
+    const ref = await issueRef();
+    const tx = transferTx({ ref });
+    tx.meta.preTokenBalances = [bal(1, USDC, WALLET, BigInt(20_000_000)), bal(2, USDC, WALLET, BigInt(0))];
+    tx.meta.postTokenBalances = [bal(1, USDC, WALLET, BigInt(15_000_000)), bal(2, USDC, TREASURY, BigInt(5_000_000))];
+    expect((await confirm(fakeRpc(tx))).ok).toBe(false);
   });
 });
 

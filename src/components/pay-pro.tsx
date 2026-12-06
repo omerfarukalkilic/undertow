@@ -95,6 +95,8 @@ function verdictCopy(e: PaymentError | 'not_visible', price: number): { title: s
       };
     case 'replayed':
       return { title: 'This payment was already used', detail: 'This transaction has already activated a Pro pass.' };
+    case 'busy':
+      return { title: 'Another payment is being applied', detail: 'Your Pro pass is being updated by another request. Check again in a few seconds.', canRecheck: true };
   }
 }
 
@@ -174,7 +176,8 @@ function PayButton({ account, chain, network, priceUsdc }: { account: UiWalletAc
         await refresh();
         return;
       }
-      const retryable = (r.kind === 'rejected' && r.error === 'not_found') || r.kind === 'upstream' || r.kind === 'network';
+      const retryable =
+        (r.kind === 'rejected' && (r.error === 'not_found' || r.error === 'busy')) || r.kind === 'upstream' || r.kind === 'network';
       if (retryable && attempt < CONFIRM_DELAYS_MS.length) {
         await sleep(CONFIRM_DELAYS_MS[attempt]);
         continue;
