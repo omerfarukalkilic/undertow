@@ -28,7 +28,9 @@ import { verifyReport } from '@/lib/verify';
  * Order: cache -> per-mint lock -> reserve budget -> consume quota -> collect -> signals/events/level -> agent -> settle -> verify -> merge -> cache.
  * Once a reservation is held, settleBudget runs exactly once (finally); refundQuota runs exactly once when quota was
  * consumed and no report was produced; each cleanup is isolated (logged, never thrown). Budget-exhausted (no-AI)
- * results are cached under `signals:{mint}` (300 s), never under `report:`. The level is always computeLevel(signals): the agent cannot change it.
+ * results are cached under `signals:{mint}` (300 s), never under `report:`. Agent failures (ai_unavailable) are cached there
+ * too for 60 s so refreshes do not re-run the agent; a hit is served before the lock, without budget or quota.
+ * readCachedAnalysis is the cache-only read behind GET /api/analyze. The level is always computeLevel(signals): the agent cannot change it.
  */
 
 export interface AnalysisResult {
@@ -129,11 +131,25 @@ async function safely(what: string, fn: () => Promise<void>): Promise<void> {
 }
 
 const LOCK_TTL_SEC = 120;
+export const AI_ERROR_TTL_SEC = 60;
+
+type Stored = Omit<AnalysisResult, 'cached'>;
+
+/** Cache-only read: no budget, no quota, no upstream calls. AI report first, then a no-AI result, else null. */
+export async function readCachedAnalysis(mint: string, kv: KV): Promise<AnalysisResult | null> {
+  const report = await getCachedReport<Stored>(kv, mint);
+  if (report) return { ...report, cached: true };
+  const signals = await getCachedSignals<Stored>(kv, mint);
+  return signals ? { ...signals, cached: true } : null;
+}
 
 export async function analyzeToken(mint: string, deps: AnalyzeDeps): Promise<AnalyzeOutcome> {
   const { kv } = deps;
-  const hit = await getCachedReport<Omit<AnalysisResult, 'cached'>>(kv, mint);
+  const hit = await getCachedReport<Stored>(kv, mint);
   if (hit) return { status: 200, result: { ...hit, cached: true } };
+  // a recent agent failure: serve it instead of re-running the agent (60 s, see AI_ERROR_TTL_SEC)
+  const failed = await getCachedSignals<Stored>(kv, mint);
+  if (failed?.reportError === 'ai_unavailable') return { status: 200, result: { ...failed, cached: true } };
 
   // one analysis per mint at a time: concurrent requests would each collect (and maybe run the agent)
   const lockKey = `lock:analyze:${mint}`;
@@ -192,7 +208,9 @@ async function analyzeUnlocked(mint: string, deps: AnalyzeDeps): Promise<Analyze
     }
 
     if (!agentRes || agentRes.error || !agentRes.draft) {
-      return { status: 200, result: buildResult(mint, p, store, { report: null, reportError: 'ai_unavailable', trace: agentRes?.trace ?? [] }, now()) };
+      const result = buildResult(mint, p, store, { report: null, reportError: 'ai_unavailable', trace: agentRes?.trace ?? [] }, now());
+      await safely('signals cache write', () => setCachedSignals(kv, mint, forCache(result), AI_ERROR_TTL_SEC));
+      return { status: 200, result };
     }
 
     const report = verifyReport(agentRes.draft, store, undefined, now());

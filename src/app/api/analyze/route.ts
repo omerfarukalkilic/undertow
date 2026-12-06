@@ -1,6 +1,6 @@
 import { isAddress } from '@solana/kit';
 import { z } from 'zod';
-import { analyzeToken } from '@/lib/analyze';
+import { analyzeToken, readCachedAnalysis } from '@/lib/analyze';
 import { guard, json } from '@/lib/auth/request';
 import { getSessionWallet } from '@/lib/auth/session';
 import { getKV } from '@/lib/store/kv';
@@ -28,6 +28,24 @@ export async function POST(req: Request) {
     return out.result ? json(out.result, out.status) : json({ error: out.error }, out.status);
   } catch (err) {
     console.error('[api/analyze]', err instanceof Error ? err.message : '');
+    return json({ error: 'internal error' }, 500);
+  }
+}
+
+/**
+ * Cache-only read for the token page: never collects, never runs the agent, never touches budget or quota.
+ * No session needed (it only serves results already computed). 404 { error: 'not_cached' } when nothing is cached.
+ */
+export async function GET(req: Request) {
+  const g = await guard(req, 'analyze-read', 60);
+  if ('error' in g) return g.error;
+  const mint = new URL(req.url).searchParams.get('mint') ?? '';
+  if (!isAddress(mint)) return json({ error: 'invalid request' }, 400);
+  try {
+    const result = await readCachedAnalysis(mint, getKV());
+    return result ? json(result) : json({ error: 'not_cached' }, 404);
+  } catch (err) {
+    console.error('[api/analyze GET]', err instanceof Error ? err.message : '');
     return json({ error: 'internal error' }, 500);
   }
 }

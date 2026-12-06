@@ -100,8 +100,8 @@ export async function getCachedSignals<T>(kv: KV, mint: string): Promise<T | nul
   return kv.get<T>(`signals:${mint}`);
 }
 
-export async function setCachedSignals(kv: KV, mint: string, value: unknown): Promise<void> {
-  await kv.set(`signals:${mint}`, value, { ttlSec: SIGNALS_TTL_SEC });
+export async function setCachedSignals(kv: KV, mint: string, value: unknown, ttlSec: number = SIGNALS_TTL_SEC): Promise<void> {
+  await kv.set(`signals:${mint}`, value, { ttlSec });
 }
 
 /** Fixed-window counter; true when the request is allowed. */

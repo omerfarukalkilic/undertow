@@ -149,7 +149,8 @@ export async function quickCheck(
   await Promise.all(
     balances.map(async (b) => {
       const hit = await kv.get<Cached>(`quick:${b.mint}`);
-      if (hit) results.set(b.mint, hit);
+      // entries cached before authority existed (pre-7aa3f70) lack it: normalise instead of crashing readers
+      if (hit) results.set(b.mint, { ...hit, authority: hit.authority ?? UNKNOWN });
       else missing.push(b.mint);
     }),
   );

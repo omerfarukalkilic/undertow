@@ -11,7 +11,7 @@ import { TOKEN_PROGRAM, type RpcLike } from '@/lib/solana/rpc';
 import { MemoryKV } from '@/lib/store/kv';
 import * as limits from '@/lib/store/limits';
 import * as verifyMod from '@/lib/verify';
-import { analyzeToken, type AnalysisResult } from './analyze';
+import { AI_ERROR_TTL_SEC, analyzeToken, readCachedAnalysis, type AnalysisResult } from './analyze';
 
 vi.mock('@/lib/store/limits', async (orig) => {
   const m = await orig<typeof import('@/lib/store/limits')>();
@@ -133,6 +133,40 @@ describe('analyzeToken', () => {
     expect(await kv.get(quotaKey())).toBe(0);
     expect(await kv.get(budgetKey())).toBe(70_000);
     expect(await kv.get(`report:${MINT}`)).toBeNull();
+  });
+
+  it('agent error is cached 60 s: a repeat within 60 s makes 0 agent calls and uses no quota; after expiry it runs again', async () => {
+    let t = Date.now();
+    const ckv = new MemoryKV(() => t);
+    const failing = () => vi.fn(async (): Promise<AgentResult> => ({ draft: null, error: 'api_error', costUsd: 0.01, trace: [] }));
+    const a1 = failing();
+    const r1 = await run({ kv: ckv, agent: a1 });
+    expect(r1.result!.reportError).toBe('ai_unavailable');
+    expect(r1.result!.cached).toBe(false);
+    expect(await ckv.get(quotaKey())).toBe(0); // refunded, unchanged behaviour
+    expect(AI_ERROR_TTL_SEC).toBe(60);
+
+    t += 59_000;
+    const a2 = failing();
+    const r2 = await run({ kv: ckv, agent: a2 });
+    expect(a2).not.toHaveBeenCalled();
+    expect(r2.status).toBe(200);
+    expect(r2.result!.reportError).toBe('ai_unavailable');
+    expect(r2.result!.cached).toBe(true);
+    expect(await ckv.get(quotaKey())).toBe(0);
+
+    t += 2_000; // past 60 s
+    const a3 = agentOk();
+    const r3 = await run({ kv: ckv, agent: a3 });
+    expect(a3).toHaveBeenCalledTimes(1);
+    expect(r3.result!.report).not.toBeNull();
+    expect(await ckv.get(quotaKey())).toBe(1);
+  });
+
+  it('agent error result is not cached as a report', async () => {
+    await run({ agent: vi.fn(async (): Promise<AgentResult> => ({ draft: null, error: 'no_report', costUsd: 0, trace: [] })) });
+    expect(await kv.get(`report:${MINT}`)).toBeNull();
+    expect((await kv.get<AnalysisResult>(`signals:${MINT}`))!.reportError).toBe('ai_unavailable');
   });
 
   it('quota exceeded → 429', async () => {
@@ -352,5 +386,30 @@ describe('analyzeToken', () => {
       await run({ agent: vi.fn(async (): Promise<AgentResult> => { throw new Error('x'); }) });
       expect(await kv.get(budgetKey())).toBe(Math.ceil(limits.MAX_ANALYSIS_COST_USD * 1e6));
     });
+  });
+});
+
+describe('readCachedAnalysis', () => {
+  it('null when nothing is cached; touches no quota or budget', async () => {
+    expect(await readCachedAnalysis(MINT, kv)).toBeNull();
+    expect(await kv.get(quotaKey())).toBeNull();
+    expect(await kv.get(budgetKey())).toBeNull();
+  });
+
+  it('returns the AI report with cached:true, preferring it over a no-AI result', async () => {
+    await run({ agent: agentOk() });
+    await kv.set(`signals:${MINT}`, { mint: MINT, report: null, reportError: 'budget_exhausted' });
+    const r = await readCachedAnalysis(MINT, kv);
+    expect(r!.cached).toBe(true);
+    expect(r!.report).not.toBeNull();
+  });
+
+  it('falls back to the no-AI result and keeps its reportError', async () => {
+    await kv.set(budgetKey(), 5_000_000);
+    await run({ agent: agentOk() });
+    const r = await readCachedAnalysis(MINT, kv);
+    expect(r!.report).toBeNull();
+    expect(r!.reportError).toBe('budget_exhausted');
+    expect(r!.cached).toBe(true);
   });
 });

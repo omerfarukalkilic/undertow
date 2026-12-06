@@ -262,4 +262,14 @@ describe('quickCheck', () => {
     await quickCheck('OWNER', { kv });
     expect(h.collect).toHaveBeenCalledTimes(1);
   });
+
+  it('legacy cache entry without authority → authority unknown, no collect', async () => {
+    const kv = new MemoryKV();
+    h.balances.mockResolvedValue([bal('OLD', 5)]);
+    await kv.set('quick:OLD', { mint: 'OLD', level: 'Low', checked: [], notChecked: [], unavailable: [], noMarketData: false });
+    const { items } = await quickCheck('OWNER', { kv });
+    expect(items[0].authority).toEqual({ mint: 'unknown', freeze: 'unknown' });
+    expect(items[0].level).toBe('Low');
+    expect(h.collect).not.toHaveBeenCalled();
+  });
 });
