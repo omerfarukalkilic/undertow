@@ -26,7 +26,7 @@ import { verifyReport } from '@/lib/verify';
 
 /*
  * Analysis orchestration (brief, Task 12).
- * Order: cache -> per-mint lock -> reserve budget -> consume quota -> collect -> signals/events/level -> agent -> settle -> verify -> merge -> cache.
+ * Order: cache -> per-mint lock (TTL = maxDuration) -> report cache re-check -> reserve budget -> consume quota -> collect -> signals/events/level -> agent -> settle -> verify -> merge -> cache.
  * Once a reservation is held, settleBudget runs exactly once (finally); refundQuota runs exactly once when quota was
  * consumed and no report was produced; each cleanup is isolated (logged, never thrown). Budget-exhausted (no-AI)
  * results are cached under `signals:{mint}` (300 s), never under `report:`. Agent failures (ai_unavailable) are cached there
@@ -138,7 +138,8 @@ async function safely(what: string, fn: () => Promise<void>): Promise<void> {
   }
 }
 
-const LOCK_TTL_SEC = 120;
+// equal to the route's maxDuration: a slow run must not lose its lock to a second, paid run
+const LOCK_TTL_SEC = 300;
 export const AI_ERROR_TTL_SEC = 60;
 
 type Stored = Omit<AnalysisResult, 'cached'>;
@@ -224,6 +225,9 @@ async function analyzeLocked(mint: string, deps: AnalyzeDeps, log: RunLog): Prom
   const lockKey = `lock:analyze:${mint}`;
   if (!(await kv.set(lockKey, 1, { nx: true, ttlSec: LOCK_TTL_SEC }))) return { status: 409, error: 'in_progress' };
   try {
+    // a run that finished between the cache read above and taking the lock: serve it instead of paying again
+    const late = await getCachedReport<Stored>(kv, mint);
+    if (late) return { status: 200, result: { ...late, cached: true } };
     return await analyzeUnlocked(mint, deps, log);
   } finally {
     await safely('lock release', () => kv.del(lockKey));

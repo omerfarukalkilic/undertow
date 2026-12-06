@@ -349,6 +349,33 @@ describe('analyzeToken', () => {
     expect(await kv.get(`lock:analyze:${MINT}`)).toBeNull();
   });
 
+  it('lock TTL covers maxDuration (300 s)', async () => {
+    const set = vi.spyOn(kv, 'set');
+    await run({ agent: agentOk() });
+    expect(set).toHaveBeenCalledWith(`lock:analyze:${MINT}`, 1, { nx: true, ttlSec: 300 });
+  });
+
+  it('re-checks the report cache after taking the lock: a run that finished meanwhile is served, nothing paid', async () => {
+    // first run produces the cached report
+    await run({ agent: agentOk() });
+    const cachedReport = await kv.get(`report:${MINT}`);
+    await kv.del(`report:${MINT}`);
+    const quotaBefore = await kv.get(quotaKey());
+    // the report lands between the pre-lock cache read and the lock acquisition
+    const origSet = kv.set.bind(kv);
+    vi.spyOn(kv, 'set').mockImplementation(async (k, v, o) => {
+      if (k === `lock:analyze:${MINT}`) await origSet(`report:${MINT}`, cachedReport, { ttlSec: 900 });
+      return origSet(k, v, o);
+    });
+    const agent = agentOk();
+    const r = await run({ agent });
+    expect(r.status).toBe(200);
+    expect(r.result!.cached).toBe(true);
+    expect(agent).not.toHaveBeenCalled();
+    expect(await kv.get(quotaKey())).toBe(quotaBefore);
+    expect(await kv.get(`lock:analyze:${MINT}`)).toBeNull();
+  });
+
   it('lock is released when the analysis throws', async () => {
     verify.mockImplementationOnce(() => {
       throw new Error('x');

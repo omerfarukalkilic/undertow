@@ -46,9 +46,14 @@ export interface RunAgentInput {
   client?: AnthropicLike;
   maxToolCalls?: number;
   budgetUsd?: number;
+  now?: () => number; // injected in tests
 }
 
 const MAX_TOKENS = 6000;
+// no new API call after this much wall-clock time, so the last call (90 s client timeout) and settle/refund in
+// analyze's finally normally fit inside the route's 300 s maxDuration. A call that times out AND is retried right at
+// the deadline can still overrun; that needs a hung API, and the reservation then stays booked (conservative).
+const DEADLINE_MS = 120_000;
 const MAX_PAUSES = 2;
 // worst-case pricing for the pre-call estimate (same rates as usageCostUsd)
 const INPUT_USD_PER_TOK = 4 / 1e6;
@@ -70,8 +75,9 @@ const DIGEST_CHARS = 12_000;
 
 let defaultClient: AnthropicLike | undefined;
 function getClient(): AnthropicLike {
-  // created lazily so tests (and pages that never run the agent) need no key
-  return (defaultClient ??= new Anthropic({ apiKey: getEnv().ANTHROPIC_API_KEY }));
+  // created lazily so tests (and pages that never run the agent) need no key. SDK defaults (10 min, 2 retries)
+  // could outlive the route's 300 s maxDuration, and then the finally that settles budget and refunds quota never runs.
+  return (defaultClient ??= new Anthropic({ apiKey: getEnv().ANTHROPIC_API_KEY, timeout: 90_000, maxRetries: 1 }));
 }
 
 function compactJson(v: unknown, max: number): string {
@@ -120,7 +126,8 @@ const usageOf = (u: Anthropic.Usage) => ({
 });
 
 export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
-  const { snapshot, signals, level, events, store, maxToolCalls = MAX_TOOL_CALLS, budgetUsd = MAX_ANALYSIS_COST_USD } = input;
+  const { snapshot, signals, level, events, store, maxToolCalls = MAX_TOOL_CALLS, budgetUsd = MAX_ANALYSIS_COST_USD, now = Date.now } = input;
+  const startedAt = now();
   const client = input.client ?? getClient();
   const model = getEnv().ANTHROPIC_MODEL;
   const ctx = { mint: snapshot.mint, store, snapshot };
@@ -166,7 +173,7 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
   };
 
   for (;;) {
-    if (costUsd + worst() > budgetUsd) return done(null, 'budget_limit');
+    if (costUsd + worst() > budgetUsd || now() - startedAt > DEADLINE_MS) return done(null, 'budget_limit');
     // no room for a typical call after this one: make this the last one and ask for the report now
     const last = messages.at(-1)!;
     if (!forced && costUsd + worst() + typical() > budgetUsd && last.role === 'user') {
