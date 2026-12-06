@@ -11,7 +11,7 @@ import type { Severity, Signal } from './types';
  *   holder_drop / holder_spike  holdersHistory: change vs the point ~24h earlier, >=10% medium, >=25% high (one event per run)
  *   large_sell                  one sell trade >=2% of liquidity medium, >=10% high
  *   repeated_sells              same wallet, >=3 sells in a rolling 60 min and total >=5% of liquidity -> high (one event per cluster)
- *   volume_spike                hourly volume >=10x the 7d hourly median -> medium (one event per contiguous run of hours)
+ *   volume_spike                hourly volume >=10x the 7d hourly median -> medium (one event per episode: spikes < 6h apart merge)
  *   pump_dump                   closes: >=+100% to a peak, then >=50% below the peak, all inside 72h -> high (one event per peak)
  *   liquidity_drop              derived (no reserve history): an hour whose price fell >=30% with a large_sell in it -> high ("suspected")
  *   dev_sell                    devTrades sells in window -> high; total >=10% of liquidity -> critical (one event, at the latest sell)
@@ -45,6 +45,9 @@ export interface TimelineEvent {
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const RANK: Record<Severity, number> = { none: 0, low: 1, medium: 2, high: 3, critical: 4 };
+const SPIKE_GAP = 6 * HOUR;
+// Timeline events kept per kind (worst first); the event_<kind> signal still counts all of them.
+export const MAX_EVENTS_PER_KIND = 5;
 export const KINDS = ['liquidity_drop', 'holder_drop', 'holder_spike', 'large_sell', 'repeated_sells', 'volume_spike', 'pump_dump', 'new_pool_drain', 'dev_sell'] as const satisfies readonly EventKind[];
 const LABEL: Record<EventKind, string> = {
   liquidity_drop: 'liquidity drops',
@@ -183,7 +186,7 @@ export function detectEvents(s: TokenSnapshot, now: number = Date.now()): { even
   const candleSpan = candles.length ? candles[candles.length - 1].t - candles[0].t + HOUR : undefined;
   const candleCovered = candleSpan !== undefined ? `hourly candles over ${formatDuration(candleSpan)}` : '';
 
-  // volume_spike
+  // volume_spike (an episode ends after 6 quiet hours, so one busy afternoon is one event, not one per burst)
   {
     const status: Signal['status'] = candleGate === 'go' && candles.length < 24 ? 'unavailable' : candleGate === 'go' ? 'ok' : candleGate;
     const evs: Ev[] = [];
@@ -202,7 +205,7 @@ export function detectEvents(s: TokenSnapshot, now: number = Date.now()): { even
         };
         for (const c of candles) {
           const spike = c.volumeUsd >= 10 * median;
-          if (!spike || c.t - prevT > HOUR * 1.5) flush();
+          if (spike && c.t - prevT > SPIKE_GAP) flush();
           if (spike) {
             if (!peak || c.volumeUsd > peak.v) peak = { t: c.t, v: c.volumeUsd };
             prevT = c.t;
@@ -336,7 +339,7 @@ export function detectEvents(s: TokenSnapshot, now: number = Date.now()): { even
         evidence: [],
       } satisfies Signal;
     }
-    all.push(...r.events);
+    all.push(...[...r.events].sort((a, b) => RANK[b.sev] - RANK[a.sev] || b.event.magnitude - a.event.magnitude).slice(0, MAX_EVENTS_PER_KIND));
     if (r.events.length === 0) {
       // numbers of the "none" text: the checked span, or the fixed 72h window of new_pool_drain
       const details = r.span !== undefined ? dur('span', r.span) : r.window !== undefined ? { windowHours: r.window / HOUR } : undefined;

@@ -150,6 +150,28 @@ describe('detectEvents', () => {
     const r = detectEvents(s, NOW);
     expect(sig(r, 'event_volume_spike')).toMatchObject({ severity: 'medium', value: 1 });
   });
+
+  it('volume_spike: bursts under 6h apart are one episode (its peak); 6h+ apart are two', () => {
+    const t0 = NOW - 3 * DAY;
+    const at = (spikes: Record<number, number>) => {
+      const items = Array.from({ length: 60 }, (_, i) => candle(t0 + i * HOUR, 1, spikes[i] ?? 100)).reverse();
+      return detectEvents(base({ ohlcvHour: { items, evidenceId: 'E22' }, availability: { ...base().availability, ohlcv: 'ok' } }), NOW);
+    };
+    const one = at({ 20: 5000, 23: 9000, 25: 4000 });
+    expect(one.events.filter((e) => e.kind === 'volume_spike').map((e) => e.details?.hourlyUsd)).toEqual([9000]);
+    const two = at({ 20: 5000, 27: 9000 });
+    expect(two.events.filter((e) => e.kind === 'volume_spike')).toHaveLength(2);
+  });
+
+  it('the timeline keeps the 5 worst events of a kind; the signal counts all of them', () => {
+    const sells = [3, 12, 4, 2.5, 11, 5, 2.2, 6].map((pct, i) => trade(NOW - (i + 1) * HOUR, 'sell', pct * 10_000, `W${i}`));
+    const r = detectEvents(withTrades(sells), NOW);
+    const kept = r.events.filter((e) => e.kind === 'large_sell');
+    expect(kept).toHaveLength(5);
+    expect(kept.map((e) => e.magnitude).sort((a, b) => b - a)).toEqual([12, 11, 6, 5, 4]);
+    expect(sig(r, 'event_large_sell')).toMatchObject({ value: 8, severity: 'high' });
+    expect(sig(r, 'event_large_sell').summary).toMatch(/^8 events, worst: /);
+  });
 });
 
 describe('coverage summaries', () => {
