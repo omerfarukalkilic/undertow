@@ -447,3 +447,81 @@ describe('readCachedAnalysis', () => {
     expect(r!.cached).toBe(true);
   });
 });
+
+describe('analysis log line (I4)', () => {
+  const FULL_WALLET = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263';
+  let info: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    info = vi.spyOn(console, 'info').mockImplementation(() => {});
+  });
+  afterEach(() => info.mockRestore());
+  const lines = () =>
+    info.mock.calls
+      .map((c: unknown[]) => String(c[0]))
+      .filter((l: string) => l.includes('"evt":"analysis"'))
+      .map((l: string) => JSON.parse(l) as Record<string, unknown>);
+
+  it('one JSON line per analysis with cost, usage, counts, duration and a shortened wallet', async () => {
+    const agent = vi.fn(async (input: RunAgentInput): Promise<AgentResult> => ({
+      draft: goodDraft(input),
+      costUsd: 0.1234,
+      trace: [{ tool: 'get_trades', input: {}, evidenceAdded: [] }],
+      usage: { apiCalls: 3, inputTokens: 1000, outputTokens: 200, cacheReadTokens: 500, cacheWriteTokens: 10 },
+    }));
+    const r = await run({ agent, wallet: FULL_WALLET });
+    expect(lines()).toHaveLength(1);
+    const l = lines()[0];
+    expect(l).toMatchObject({
+      evt: 'analysis',
+      mint: MINT,
+      wallet: 'DezX…B263',
+      plan: 'free',
+      status: 200,
+      outcome: 'report',
+      cached: false,
+      costUsd: 0.1234,
+      apiCalls: 3,
+      toolCalls: 1,
+      inTok: 1000,
+      outTok: 200,
+      cacheReadTok: 500,
+      cacheWriteTok: 10,
+      kept: { keyPoints: 3, findings: 0, events: 0 },
+      rejected: 0,
+      bytes: JSON.stringify(r.result).length,
+    });
+    expect(l.agentError).toBeUndefined();
+    expect(typeof l.ms).toBe('number');
+    const raw = String(info.mock.calls[0][0]);
+    expect(raw).not.toContain(FULL_WALLET);
+    expect(raw).not.toContain('test-key');
+  });
+
+  it('agent error, cache hit, quota and upstream paths each log once with their status', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await run({ agent: vi.fn(async (): Promise<AgentResult> => ({ draft: null, error: 'tool_limit', costUsd: 0.2, trace: [] })) });
+      expect(lines().at(-1)).toMatchObject({ status: 200, outcome: 'ai_unavailable', agentError: 'tool_limit', costUsd: 0.2, cached: false });
+
+      await run({ agent: agentOk() }); // served from the 60 s ai_unavailable cache
+      expect(lines().at(-1)).toMatchObject({ status: 200, outcome: 'ai_unavailable', cached: true, costUsd: 0 });
+
+      await kv.del(`signals:${MINT}`);
+      await run({ agent: agentOk() });
+      await run({ agent: agentOk() }); // report cache hit
+      expect(lines().at(-1)).toMatchObject({ status: 200, outcome: 'report', cached: true, costUsd: 0 });
+
+      await kv.del(`report:${MINT}`);
+      await kv.set(quotaKey(), 3);
+      await run({ agent: agentOk() });
+      expect(lines().at(-1)).toMatchObject({ status: 429, outcome: 'quota_exceeded', costUsd: 0 });
+
+      await kv.set(quotaKey(), 0);
+      await run({ agent: agentOk(), collect: async () => { throw new Error('x'); } });
+      expect(lines().at(-1)).toMatchObject({ status: 502, outcome: 'upstream', costUsd: 0 });
+      expect(lines()).toHaveLength(6);
+    } finally {
+      err.mockRestore();
+    }
+  });
+});

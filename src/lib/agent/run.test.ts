@@ -130,6 +130,20 @@ describe('runAgent', () => {
     expect(requests[0].max_tokens).toBe(6000);
   });
 
+  it('reports API call count and token totals for the cost log', async () => {
+    const u2 = { input_tokens: 300, output_tokens: 50, cache_read_input_tokens: 900, cache_creation_input_tokens: 40 };
+    const { client } = fakeClient([msg([toolUse('get_top_holders', {})]), msg([toolUse('submit_report', validDraft)], 'tool_use', u2)]);
+    const r = await runAgent({ ...base(), client });
+    expect(r.usage).toEqual({ apiCalls: 2, inputTokens: 1300, outputTokens: 250, cacheReadTokens: 900, cacheWriteTokens: 40 });
+  });
+
+  it('usage is reported on error paths too', async () => {
+    const { client } = fakeClient([msg([text('no')], 'end_turn'), msg([text('still no')], 'end_turn')]);
+    const r = await runAgent({ ...base(), client });
+    expect(r.error).toBe('no_report');
+    expect(r.usage).toMatchObject({ apiCalls: 2, inputTokens: 2000, outputTokens: 400 });
+  });
+
   it('7 non-submit tool calls → error tool_limit', async () => {
     const steps = Array.from({ length: 7 }, () => msg([toolUse('get_top_holders', {})]));
     const { client, requests } = fakeClient(steps);

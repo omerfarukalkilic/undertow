@@ -1,9 +1,10 @@
 import 'server-only';
 import type { VerifiedReport } from '@/lib/agent/report-schema';
-import { runAgent, type TraceEntry } from '@/lib/agent/run';
+import { runAgent, type AgentResult, type TraceEntry } from '@/lib/agent/run';
 import { collectTokenData, type Availability, type AvailabilityKey, type TokenSnapshot } from '@/lib/collect';
 import { getEnv } from '@/lib/env';
 import { EvidenceStore, type Evidence } from '@/lib/evidence';
+import { shortAddress } from '@/lib/format';
 import { UpstreamError } from '@/lib/http';
 import { detectEvents, type TimelineEvent } from '@/lib/signals/events';
 import { computeLevel } from '@/lib/signals/level';
@@ -150,7 +151,68 @@ export async function readCachedAnalysis(mint: string, kv: KV): Promise<Analysis
   return signals ? { ...signals, cached: true } : null;
 }
 
+/** Filled in while an analysis runs; read once by logAnalysis after settle/refund and lock release. */
+interface RunLog {
+  costUsd: number; // the amount settled against the daily budget (0 when nothing was reserved)
+  agent: AgentResult | null;
+}
+
+const round4 = (x: number) => Math.round(x * 1e4) / 1e4;
+
+function outcomeOf(out: AnalyzeOutcome | undefined): string {
+  if (!out) return 'error';
+  if (out.result) return out.result.report ? 'report' : (out.result.reportError ?? 'no_report');
+  return out.error ?? 'error';
+}
+
+/**
+ * One structured line per analysis (every outcome, cache hits included) for cost and failure monitoring.
+ * No secrets; the wallet is shortened.
+ */
+function logAnalysis(mint: string, deps: AnalyzeDeps, out: AnalyzeOutcome | undefined, log: RunLog, ms: number): void {
+  try {
+    const report = out?.result?.report ?? null;
+    const u = log.agent?.usage;
+    const line = {
+      evt: 'analysis',
+      mint,
+      wallet: shortAddress(deps.wallet),
+      plan: deps.plan,
+      status: out?.status ?? 500,
+      outcome: outcomeOf(out),
+      cached: out?.result?.cached ?? false,
+      agentError: log.agent?.error,
+      costUsd: round4(log.costUsd),
+      apiCalls: u?.apiCalls ?? 0,
+      toolCalls: log.agent?.trace.length ?? 0,
+      inTok: u?.inputTokens ?? 0,
+      outTok: u?.outputTokens ?? 0,
+      cacheReadTok: u?.cacheReadTokens ?? 0,
+      cacheWriteTok: u?.cacheWriteTokens ?? 0,
+      kept: { keyPoints: report?.keyPoints.length ?? 0, findings: report?.findings.length ?? 0, events: report?.agentEvents.length ?? 0 },
+      rejected: report?.rejected.length ?? 0,
+      ms,
+      bytes: out?.result ? JSON.stringify(out.result).length : 0,
+    };
+    console.info(JSON.stringify(line));
+  } catch {
+    // logging must never change the outcome
+  }
+}
+
 export async function analyzeToken(mint: string, deps: AnalyzeDeps): Promise<AnalyzeOutcome> {
+  const t0 = Date.now();
+  const log: RunLog = { costUsd: 0, agent: null };
+  let out: AnalyzeOutcome | undefined;
+  try {
+    out = await analyzeLocked(mint, deps, log);
+    return out;
+  } finally {
+    logAnalysis(mint, deps, out, log, Date.now() - t0);
+  }
+}
+
+async function analyzeLocked(mint: string, deps: AnalyzeDeps, log: RunLog): Promise<AnalyzeOutcome> {
   const { kv } = deps;
   const hit = await getCachedReport<Stored>(kv, mint);
   if (hit) return { status: 200, result: { ...hit, cached: true } };
@@ -162,13 +224,13 @@ export async function analyzeToken(mint: string, deps: AnalyzeDeps): Promise<Ana
   const lockKey = `lock:analyze:${mint}`;
   if (!(await kv.set(lockKey, 1, { nx: true, ttlSec: LOCK_TTL_SEC }))) return { status: 409, error: 'in_progress' };
   try {
-    return await analyzeUnlocked(mint, deps);
+    return await analyzeUnlocked(mint, deps, log);
   } finally {
     await safely('lock release', () => kv.del(lockKey));
   }
 }
 
-async function analyzeUnlocked(mint: string, deps: AnalyzeDeps): Promise<AnalyzeOutcome> {
+async function analyzeUnlocked(mint: string, deps: AnalyzeDeps, log: RunLog): Promise<AnalyzeOutcome> {
   const { kv, wallet, plan, agent = runAgent, collect = defaultCollect, now = Date.now } = deps;
 
   const reservation = await reserveBudget(kv, MAX_ANALYSIS_COST_USD, getEnv().LLM_DAILY_BUDGET_USD);
@@ -210,6 +272,7 @@ async function analyzeUnlocked(mint: string, deps: AnalyzeDeps): Promise<Analyze
     try {
       agentRes = await agent({ snapshot: p.snapshot, signals: p.signals, level: p.level, events: p.events, store, budgetUsd: MAX_ANALYSIS_COST_USD });
       spentUsd = agentRes.costUsd;
+      log.agent = agentRes;
     } catch (err) {
       console.error('[analyzeToken] agent threw', err instanceof Error ? err.message : '');
     }
@@ -227,6 +290,7 @@ async function analyzeUnlocked(mint: string, deps: AnalyzeDeps): Promise<Analyze
     return { status: 200, result };
   } finally {
     const q = quotaKey;
+    log.costUsd = spentUsd;
     await safely('settleBudget', () => settleBudget(kv, reservation, spentUsd));
     if (q && !keepQuota) await safely('refundQuota', () => refundQuota(kv, q));
   }

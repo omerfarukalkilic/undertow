@@ -20,11 +20,21 @@ export interface TraceEntry {
   input: unknown;
   evidenceAdded: EvidenceId[];
 }
+/** Totals for the per-analysis log line: Messages API requests sent and the tokens they reported. */
+export interface AgentUsage {
+  apiCalls: number;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+}
 export interface AgentResult {
   draft: ReportDraft | null;
   error?: AgentError;
   costUsd: number;
   trace: TraceEntry[];
+  /** Always set by runAgent; optional so injected test agents may omit it. */
+  usage?: AgentUsage;
 }
 
 export interface RunAgentInput {
@@ -133,8 +143,10 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
   let outputSum = 0;
   let responses = 0;
   let sinceChars = JSON.stringify({ system, tools, messages }).length;
+  const totals: AgentUsage = { apiCalls: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
 
-  const done = (draft: ReportDraft | null, error?: AgentError): AgentResult => (error ? { draft, error, costUsd, trace } : { draft, costUsd, trace });
+  const done = (draft: ReportDraft | null, error?: AgentError): AgentResult =>
+    error ? { draft, error, costUsd, trace, usage: { ...totals } } : { draft, costUsd, trace, usage: { ...totals } };
   const fail = (err: unknown): AgentResult => {
     const e = err as { status?: number; message?: string } | null;
     console.error('[runAgent]', e?.status ?? '', e?.message);
@@ -168,6 +180,7 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
     const worstUsd = worst();
     const worstTokens = inputEstimate() + MAX_TOKENS;
     let res: Anthropic.Message;
+    totals.apiCalls += 1;
     try {
       res = await client.messages.create({
         model,
@@ -186,6 +199,10 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
       if (res.usage) {
         const usage = usageOf(res.usage);
         costUsd += usageCostUsd(usage);
+        totals.inputTokens += usage.input_tokens;
+        totals.outputTokens += usage.output_tokens;
+        totals.cacheReadTokens += usage.cache_read_input_tokens;
+        totals.cacheWriteTokens += usage.cache_creation_input_tokens;
         lastTokens = usage.input_tokens + usage.cache_read_input_tokens + usage.cache_creation_input_tokens + usage.output_tokens;
         outputSum += usage.output_tokens;
       } else {
