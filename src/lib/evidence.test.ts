@@ -41,4 +41,24 @@ describe("EvidenceStore", () => {
       expect(s.get(bad)).toBeUndefined();
     }
   });
+
+  it("coerces only plain decimal strings", () => {
+    const s = new EvidenceStore();
+    const id = s.add("cg", "x", {
+      h: "0x10", w: " 5 ", i: "Infinity", p: "+5", d: ".5", e: "1e3", t: "1.2e-7", n: "-26.5",
+    });
+    for (const k of ["h", "w", "i", "p", "d"]) expect(s.resolveNumber(id, k)).toBeUndefined();
+    expect(s.resolveNumber(id, "e")).toBe(1000);
+    expect(s.resolveNumber(id, "t")).toBe(1.2e-7);
+    expect(s.resolveNumber(id, "n")).toBe(-26.5);
+  });
+
+  it("does not leak array length or prototype members", () => {
+    const s = new EvidenceStore();
+    const id = s.add("cg", "x", { data: [1, 2], o: { a: 1 } });
+    for (const p of ["data.length", "data.constructor", "data.__proto__", "data.toString", "o.constructor", "o.__proto__", "o.toString", "constructor", "__proto__", "toString"]) {
+      expect(s.resolveNumber(id, p)).toBeUndefined();
+    }
+    expect(s.resolveNumber(id, "data.1")).toBe(2);
+  });
 });

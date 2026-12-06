@@ -9,10 +9,12 @@ export interface Evidence {
 }
 
 const ID_RE = /^E[1-9]\d*$/;
+const DECIMAL_RE = /^-?\d+(\.\d+)?([eE][-+]?\d+)?$/;
+const INDEX_RE = /^(0|[1-9]\d*)$/;
 
 function toNumber(v: unknown): number | undefined {
   if (typeof v === "number") return Number.isFinite(v) ? v : undefined;
-  if (typeof v === "string" && v.trim() !== "") {
+  if (typeof v === "string" && DECIMAL_RE.test(v)) {
     const n = Number(v);
     return Number.isFinite(n) ? n : undefined;
   }
@@ -40,6 +42,7 @@ export class EvidenceStore {
     if (path) {
       for (const seg of path.split(".")) {
         if (cur === null || typeof cur !== "object") return undefined;
+        if (Array.isArray(cur) ? !INDEX_RE.test(seg) : false) return undefined;
         if (!Object.prototype.hasOwnProperty.call(cur, seg)) return undefined;
         cur = (cur as Record<string, unknown>)[seg];
       }
