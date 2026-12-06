@@ -9,6 +9,8 @@ export interface KV {
   /** Atomic add; `ttlSec` is applied only when the key is created by this call. */
   incrBy(k: string, n: number, ttlSec?: number): Promise<number>;
   del(k: string): Promise<void>;
+  /** Atomic read-and-delete (single use). Returns null when absent or expired. */
+  take<T>(k: string): Promise<T | null>;
 }
 
 type Entry = { v: unknown; exp?: number };
@@ -52,6 +54,14 @@ export class MemoryKV implements KV {
   async del(k: string): Promise<void> {
     this.m.delete(k);
   }
+
+  // No await between read and delete: atomic within one JS process.
+  async take<T>(k: string): Promise<T | null> {
+    const e = this.live(k);
+    if (!e) return null;
+    this.m.delete(k);
+    return e.v as T;
+  }
 }
 
 /** Upstash REST client; values are JSON-(de)serialized by @upstash/redis. */
@@ -85,6 +95,11 @@ export class UpstashKV implements KV {
 
   async del(k: string): Promise<void> {
     await this.r.del(k);
+  }
+
+  // GETDEL is a single atomic Redis command, so concurrent takes cannot both win.
+  async take<T>(k: string): Promise<T | null> {
+    return (await this.r.getdel<T>(k)) ?? null;
   }
 }
 

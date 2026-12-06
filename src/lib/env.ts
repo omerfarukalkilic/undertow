@@ -15,7 +15,11 @@ const schema = z.object({
   SOLANA_PAYMENT_RPC_URL: optionalStr,
   PRO_TREASURY_ADDRESS: optionalStr,
   PRO_PRICE_USDC: z.coerce.number().positive().default(5),
-  SESSION_SECRET: optionalStr,
+  // HS256 key for the session cookie; checked at call time by lib/auth/session.
+  SESSION_SECRET: z.string().min(32).optional(),
+  // Expected SIWS domain (host[:port]). Must be set in production; otherwise the request
+  // Host header is trusted, which only holds behind a proxy that pins Host.
+  APP_DOMAIN: optionalStr,
   LLM_DAILY_BUDGET_USD: z.coerce.number().positive().default(5),
   UPSTASH_REDIS_REST_URL: optionalStr,
   UPSTASH_REDIS_REST_TOKEN: optionalStr,

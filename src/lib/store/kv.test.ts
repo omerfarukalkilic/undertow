@@ -36,4 +36,27 @@ describe('MemoryKV', () => {
     await kv.del('a');
     expect(await kv.get('a')).toBeNull();
   });
+
+  it('take returns the value once and deletes it', async () => {
+    const kv = new MemoryKV();
+    await kv.set('n', 1, { ttlSec: 60 });
+    expect(await kv.take<number>('n')).toBe(1);
+    expect(await kv.take('n')).toBeNull();
+    expect(await kv.get('n')).toBeNull();
+  });
+
+  it('take respects ttl', async () => {
+    let t = 0;
+    const kv = new MemoryKV(() => t);
+    await kv.set('n', 'x', { ttlSec: 5 });
+    t += 5_000;
+    expect(await kv.take('n')).toBeNull();
+  });
+
+  it('concurrent takes: exactly one wins', async () => {
+    const kv = new MemoryKV();
+    await kv.set('n', 1);
+    const rs = await Promise.all([kv.take('n'), kv.take('n'), kv.take('n')]);
+    expect(rs.filter((r) => r !== null)).toHaveLength(1);
+  });
 });

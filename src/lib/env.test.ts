@@ -33,4 +33,12 @@ describe('getEnv', () => {
     process.env.COINGECKO_API_KEY = 'k';
     expect(getEnv()).toBe(getEnv());
   });
+
+  it('SESSION_SECRET must be at least 32 chars; APP_DOMAIN optional', () => {
+    expect(() => parseEnv({ COINGECKO_API_KEY: 'k', SESSION_SECRET: 'short' })).toThrowError(/SESSION_SECRET/);
+    const env = parseEnv({ COINGECKO_API_KEY: 'k', SESSION_SECRET: 'x'.repeat(32), APP_DOMAIN: 'example.com' });
+    expect(env.SESSION_SECRET).toHaveLength(32);
+    expect(env.APP_DOMAIN).toBe('example.com');
+    expect(parseEnv({ COINGECKO_API_KEY: 'k' }).APP_DOMAIN).toBeUndefined();
+  });
 });
