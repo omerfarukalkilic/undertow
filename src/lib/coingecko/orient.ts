@@ -32,3 +32,16 @@ export function orientPoolDetails<T extends Pick<PoolDetails, 'buyVolumeUsd' | '
     netBuyVolumeUsd: net ? (Object.fromEntries(Object.entries(net).map(([k, v]) => [k, typeof v === 'number' ? -v : v])) as typeof net) : net,
   };
 }
+
+/** The mint's side of a pool name ("MET / JUP 0.25%" -> "JUP" for JUP), from the first pool whose side is known;
+ *  null when none says (a name is not guessed from the wrong side). */
+export function nameFromPools(pools: Array<Pick<Pool, 'name' | 'baseTokenId' | 'quoteTokenId'>>, mint: string): string | null {
+  for (const p of pools) {
+    const side = mintSide(p, mint);
+    const parts = p.name.split(' / ');
+    if (!side || parts.length !== 2) continue;
+    const name = (side === 'base' ? parts[0] : parts[1].replace(/\s+\d+(\.\d+)?%$/, '')).trim();
+    if (name) return name;
+  }
+  return null;
+}

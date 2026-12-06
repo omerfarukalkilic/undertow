@@ -228,6 +228,20 @@ describe('collectTokenData: mint on the quote side of the top pool', () => {
   });
 });
 
+describe('name fallback when token info is unavailable', () => {
+  it("names the token from its side of the first pool, not the pool's left side", async () => {
+    const pools = fx('jup.pools.json');
+    const met = pools.data.find((p: { attributes: { name: string } }) => p.attributes.name === 'MET / JUP');
+    vi.stubGlobal('fetch', router({
+      pools: () => json({ data: [met, ...pools.data.filter((p: unknown) => p !== met)] }),
+      info: () => json({ errors: [{ status: '404' }] }, 404),
+    }));
+    const s = await collectTokenData('MINT_JUP', new EvidenceStore(), { rpc: rpcWith().rpc });
+    expect(s.pools[0].name).toBe('MET / JUP');
+    expect(s.name).toBe('JUP');
+  });
+});
+
 describe('price_move with the mint on the quote side', () => {
   it('uses the mint-priced hourly candles, not the base token priceChange', async () => {
     const pools = fx('jup.pools.json');

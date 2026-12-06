@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mintSide, orientPoolDetails, orientTrade } from './orient';
+import { mintSide, nameFromPools, orientPoolDetails, orientTrade } from './orient';
 
 const t = (kind: string, fromToken: string, toToken: string) => ({ kind, fromToken, toToken, volumeUsd: 10 });
 
@@ -32,5 +32,22 @@ describe('orientPoolDetails', () => {
   it('leaves base-side and unknown-side details untouched', () => {
     expect(orientPoolDetails(d, 'base')).toBe(d);
     expect(orientPoolDetails(d, null)).toBe(d);
+  });
+});
+
+describe('nameFromPools', () => {
+  const pool = (name: string, base: string, quote: string) => ({ name, baseTokenId: `solana_${base}`, quoteTokenId: `solana_${quote}` });
+  it("takes the mint's side of the name, also when the mint is the quote token", () => {
+    expect(nameFromPools([pool('MET / JUP', 'MET', 'JUP')], 'JUP')).toBe('JUP');
+    expect(nameFromPools([pool('JUP / SOL', 'JUP', 'WSOL')], 'JUP')).toBe('JUP');
+  });
+  it('drops a fee tier suffix from the quote side', () => {
+    expect(nameFromPools([pool('PYTH / JUP 1%', 'PYTH', 'JUP')], 'JUP')).toBe('JUP');
+    expect(nameFromPools([pool('RAY / JUP 0.25%', 'RAY', 'JUP')], 'JUP')).toBe('JUP');
+  });
+  it('skips pools whose side is unknown and returns null when none is known', () => {
+    const unknown = { name: 'MET / JUP', baseTokenId: null, quoteTokenId: null };
+    expect(nameFromPools([unknown, pool('USDC / JUP', 'USDC', 'JUP')], 'JUP')).toBe('JUP');
+    expect(nameFromPools([unknown], 'JUP')).toBeNull();
   });
 });

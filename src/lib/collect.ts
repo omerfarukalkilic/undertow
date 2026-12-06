@@ -1,6 +1,6 @@
 import 'server-only';
 import { cg } from '@/lib/coingecko/client';
-import { mintSide, orientPoolDetails, orientTrade } from '@/lib/coingecko/orient';
+import { mintSide, nameFromPools, orientPoolDetails, orientTrade } from '@/lib/coingecko/orient';
 import type { Candle, HolderPoint, Pool, PoolDetails, TokenInfo, TopHolder, Trade } from '@/lib/coingecko/schemas';
 import type { EvidenceId, EvidenceStore } from '@/lib/evidence';
 import { UpstreamError } from '@/lib/http';
@@ -133,7 +133,7 @@ export async function collectTokenData(mint: string, store: EvidenceStore, opts:
       snap.developer = { address: infoR.value.developerAddress, holdingPct: infoR.value.developerHoldingPercent };
     }
   }
-  snap.name ??= snap.pools[0]?.name.split(' / ')[0] ?? null;
+  snap.name ??= nameFromPools(snap.pools, mint);
   snap.symbol ??= snap.name;
   if (mintR.status === 'fulfilled') {
     snap.mintInfo = { ...mintR.value, evidenceId: store.add('solana-rpc:getAccountInfo', `Mint account ${mint}`, mintR.value) };
