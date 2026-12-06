@@ -285,7 +285,7 @@ describe('confirmPayment (rulings)', () => {
     expect(call?.[2]?.ttlSec ?? Infinity).toBeGreaterThanOrEqual(400 * 86_400);
   });
 
-  it('grantPro throws → paysig is deleted so the user can retry, and the error propagates', async () => {
+  it('grantPro throws → the error propagates and the claim stays pending; the same wallet resumes it with the same signature', async () => {
     const ref = await issueRef();
     const broken: KV = Object.create(kv);
     broken.set = async (k, v, o) => {
@@ -293,9 +293,47 @@ describe('confirmPayment (rulings)', () => {
       return kv.set(k, v, o);
     };
     await expect(confirm(fakeRpc(transferTx({ ref })), sig(1), WALLET, broken)).rejects.toThrow('kv down');
-    expect(await kv.get(`paysig:${sig(1)}`)).toBeNull();
+    expect(await kv.get(`paysig:${sig(1)}`)).toEqual({ wallet: WALLET, state: 'pending' });
+    expect(await getPlan(kv, WALLET, now)).toEqual({ plan: 'free' });
+    // another wallet cannot take over the pending claim
+    expect(await confirm(fakeRpc(transferTx({ ref, payer: OTHER })), sig(1), OTHER)).toEqual({ ok: false, error: 'replayed' });
+    // the reference was consumed before the failure; the resume does not need it
+    expect(await kv.get(`payref:${ref}`)).toBeNull();
+    expect(await confirm(fakeRpc(transferTx({ ref })))).toEqual({ ok: true, proUntil: new Date(T0 + 30 * DAY).toISOString() });
+    expect(await kv.get(`paysig:${sig(1)}`)).toEqual({ wallet: WALLET, state: 'granted' });
+    expect(await confirm(fakeRpc(transferTx({ ref })))).toEqual({ ok: false, error: 'replayed' });
+    expect((await getPlan(kv, WALLET, now)).proUntil).toBe(new Date(T0 + 30 * DAY).toISOString());
+  });
+
+  it('the store failing while taking the wallet lock → error propagates, claim pending, a later retry grants once', async () => {
+    const ref = await issueRef();
+    const broken: KV = Object.create(kv);
+    broken.set = async (k, v, o) => {
+      if (k.startsWith('prolock:')) throw new Error('kv down');
+      return kv.set(k, v, o);
+    };
+    await expect(confirm(fakeRpc(transferTx({ ref })), sig(1), WALLET, broken)).rejects.toThrow('kv down');
+    expect(await kv.get(`paysig:${sig(1)}`)).toEqual({ wallet: WALLET, state: 'pending' });
     expect(await kv.get(`payref:${ref}`)).toBe(WALLET);
     expect((await confirm(fakeRpc(transferTx({ ref })))).ok).toBe(true);
+    expect(await kv.get(`payref:${ref}`)).toBeNull();
+    expect((await getPlan(kv, WALLET, now)).proUntil).toBe(new Date(T0 + 30 * DAY).toISOString());
+  });
+
+  it('a pending claim is resumed after the 1 h age limit (it was checked when claimed)', async () => {
+    const ref = await issueRef();
+    await kv.set(`paysig:${sig(1)}`, { wallet: WALLET, state: 'pending' });
+    await kv.del(`payref:${ref}`);
+    const late = () => T0 + 5 * 3_600_000;
+    const r = await confirmPayment(kv, { wallet: WALLET, signature: sig(1), rpc: fakeRpc(transferTx({ ref })), config: config(), now: late });
+    expect(r).toEqual({ ok: true, proUntil: new Date(late() + 30 * DAY).toISOString() });
+  });
+
+  it('a resumed claim still re-checks the transaction on-chain', async () => {
+    const ref = await issueRef();
+    await kv.set(`paysig:${sig(1)}`, { wallet: WALLET, state: 'pending' });
+    expect(await confirm(fakeRpc(transferTx({ ref, amount: BigInt(4_990_000) })))).toEqual({ ok: false, error: 'underpaid' });
+    expect(await getPlan(kv, WALLET, now)).toEqual({ plan: 'free' });
   });
 
   it('an RPC failure throws UpstreamError (not reported as a verdict) and claims nothing', async () => {

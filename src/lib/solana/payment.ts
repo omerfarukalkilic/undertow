@@ -232,11 +232,20 @@ function accountKeys(tx: Record<string, unknown>, meta: Record<string, unknown>)
 
 const MAX_KEYS_CHECKED = 64;
 
+/** `paysig:{signature}` value. Records written before claims could be resumed hold the wallet string: granted. */
+type SigRecord = { wallet: string; state: 'pending' | 'granted' };
+function readSig(v: SigRecord | string | null): SigRecord | null {
+  if (v === null) return null;
+  if (typeof v === 'string') return { wallet: v, state: 'granted' };
+  return v;
+}
+
 /**
  * Verify a USDC payment and grant Pro. Checks run in this order: tx found and succeeded; a reference issued for
  * this wallet is among the account keys (and the tx is recent); the treasury received ≥ price in USDC; this wallet
  * paid it; the signature has not been used. Only then is Pro granted (under a per-wallet lock; 'busy' if it cannot
- * be taken) and the reference consumed atomically.
+ * be taken) and the reference consumed atomically. A claim left pending by an earlier attempt of the same wallet
+ * (store error or crash after the claim) is resumed with the same signature.
  * RPC failures throw (callers report them as upstream errors, not as a verdict).
  */
 export async function confirmPayment(
@@ -249,8 +258,11 @@ export async function confirmPayment(
   const fail = (error: PaymentError): ConfirmResult => ({ ok: false, error });
   const sigKey = `paysig:${signature}`;
 
-  // Cheap early exit; the authoritative claim is the nx write below.
-  if ((await kv.get(sigKey)) !== null) return fail('replayed');
+  // Cheap early exit; the authoritative claim is the nx write below. A claim this wallet left pending (crash or
+  // store error after claiming) is resumed instead of being reported as replayed.
+  const prior = readSig(await kv.get<SigRecord | string>(sigKey));
+  if (prior && !(prior.state === 'pending' && prior.wallet === wallet)) return fail('replayed');
+  const resume = prior !== null;
 
   const rpc = opts.rpc ?? paymentRpc(config);
   let raw: unknown;
@@ -271,7 +283,8 @@ export async function confirmPayment(
 
   // 2. a reference issued for this session wallet, on a recent tx
   const blockTime = toNum(tx.blockTime);
-  if (blockTime === null || now() - blockTime * 1000 > MAX_TX_AGE_MS) return fail('missing_reference');
+  // (a resumed claim passed this check when it was claimed; its reference may already be consumed)
+  if (!resume && (blockTime === null || now() - blockTime * 1000 > MAX_TX_AGE_MS)) return fail('missing_reference');
   let refKey: string | null = null;
   for (const key of accountKeys(tx, meta).slice(0, MAX_KEYS_CHECKED)) {
     if ((await kv.get<string>(`payref:${key}`)) === wallet) {
@@ -279,7 +292,7 @@ export async function confirmPayment(
       break;
     }
   }
-  if (!refKey) return fail('missing_reference');
+  if (!refKey && !resume) return fail('missing_reference');
 
   // 3. the treasury received at least the price in USDC
   const deltas = tokenDeltas(meta);
@@ -295,30 +308,33 @@ export async function confirmPayment(
     return fail('wrong_payer');
   }
 
-  // 5. claim the signature (atomic)
-  if (!(await kv.set(sigKey, wallet, { nx: true, ttlSec: PAYSIG_TTL_SEC }))) return fail('replayed');
+  // 5. claim the signature (atomic). The claim stays 'pending' until Pro is granted, so a failure or crash from
+  // here on leaves something the same wallet can resume with the same signature, never a paid but dead signature.
+  const pending: SigRecord = { wallet, state: 'pending' };
+  if (!resume && !(await kv.set(sigKey, pending, { nx: true, ttlSec: PAYSIG_TTL_SEC }))) return fail('replayed');
 
-  // 6. grant under a per-wallet lock, consuming the reference atomically. Every failure releases the
-  // signature (and restores the reference if it was taken) so the user can retry.
+  // 6. grant under a per-wallet lock, consuming the reference atomically
   const release = await lockWallet(kv, wallet);
   if (!release) {
-    await kv.del(sigKey);
+    if (!resume) await kv.del(sigKey); // nothing happened yet: release the fresh claim
     return fail('busy');
   }
   try {
-    const owner = await kv.take<string>(refKey);
-    if (owner !== wallet) {
-      if (owner !== null) await kv.set(refKey, owner, { ttlSec: PAYREF_TTL_SEC });
+    // re-read under the lock: a concurrent confirm with this signature may have finished (or released) it
+    const cur = readSig(await kv.get<SigRecord | string>(sigKey));
+    if (!cur || cur.state !== 'pending' || cur.wallet !== wallet) return fail(cur ? 'replayed' : 'busy');
+    const owner = refKey ? await kv.take<string>(refKey) : null;
+    if (owner !== wallet && owner !== null && refKey) await kv.set(refKey, owner, { ttlSec: PAYREF_TTL_SEC });
+    if (owner !== wallet && !resume) {
+      // another tx used this reference first
       await kv.del(sigKey);
       return fail('missing_reference');
     }
-    try {
-      return { ok: true, proUntil: await grantPro(kv, wallet, PRO_DAYS, now) };
-    } catch (err) {
-      await kv.del(sigKey);
-      await kv.set(refKey, wallet, { ttlSec: PAYREF_TTL_SEC });
-      throw err;
-    }
+    // A crash between these two writes leaves the claim pending and a retry grants again (in the user's favour);
+    // every other failure leaves it pending with nothing granted.
+    const proUntil = await grantPro(kv, wallet, PRO_DAYS, now);
+    await kv.set(sigKey, { wallet, state: 'granted' } satisfies SigRecord, { ttlSec: PAYSIG_TTL_SEC });
+    return { ok: true, proUntil };
   } finally {
     await release();
   }
