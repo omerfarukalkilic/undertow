@@ -1,5 +1,6 @@
 import { EvidenceStore, type Evidence } from '@/lib/evidence';
-import type { VerifiedReport } from '@/lib/agent/report-schema';
+import type { Figure, ReportDraft, VerifiedReport } from '@/lib/agent/report-schema';
+import { normalizeText } from '@/lib/verify';
 
 /*
  * Size control for the result that is sent to the browser and cached (Upstash rejects requests above about 1 MB).
@@ -8,7 +9,7 @@ import type { VerifiedReport } from '@/lib/agent/report-schema';
  *  1. slimEvidence drops fields nobody reads (per-row tx hashes, token addresses, amounts and prices of trades) and hourly
  *     candles older than the 168 h the UI plots. Dropped candles are counted in `omitted`; kept rows keep their order and
  *     index (the API list is newest first, so the kept rows are a prefix).
- *  2. A slimmed record is kept only if every figure of a kept claim still resolves to the same number on it; else the
+ *  2. A slimmed record is kept only if every figure of a kept claim or kept agent event still resolves to the same number on it; else the
  *     record stays unslimmed.
  *  3. capEvidence is the hard cap: while the serialized result is over the cap, the largest records that no figure references
  *     and no UI reader needs become `{ omitted: true, reason: 'size' }`.
@@ -64,14 +65,21 @@ function resolve(e: Evidence, value: unknown, path?: string): number | undefined
   return s.resolveNumber(id, path);
 }
 
-/** Every figure of the kept claims: what the verifier checked against the complete record. */
-function figuresOf(report: VerifiedReport | null) {
-  return report ? [...report.keyPoints, ...report.findings].flatMap((c) => c.figures) : [];
+/**
+ * Every figure the result still stands on: those of the kept claims, and those of the kept agent events. verifyReport checks
+ * event figures and then keeps only the evidence ids, so the kept events are matched back to the draft (same time, kind and
+ * normalized summary; a draft event that was rejected has no kept twin).
+ */
+export function keptFigures(report: VerifiedReport | null, draft: ReportDraft | null): Figure[] {
+  if (!report) return [];
+  const claims = [...report.keyPoints, ...report.findings].flatMap((c) => c.figures);
+  const kept = new Set(report.agentEvents.map((e) => `${e.at}|${e.kind}|${e.summary}`));
+  const events = (draft?.agentEvents ?? []).filter((e) => kept.has(`${e.at}|${e.kind}|${normalizeText(e.summary)}`)).flatMap((e) => e.figures);
+  return [...claims, ...events];
 }
 
 /** Slimmed copy of the evidence list; ids, sources, labels and fetchedAt never change. */
-export function slimEvidence(evidence: Evidence[], report: VerifiedReport | null): Evidence[] {
-  const figures = figuresOf(report);
+export function slimEvidence(evidence: Evidence[], figures: Figure[]): Evidence[] {
   return evidence.map((e) => {
     const value = slimValue(e);
     if (value === e.value) return e;
@@ -92,14 +100,14 @@ function isProtected(e: Evidence, cited: ReadonlySet<string>): boolean {
  * Hard cap: `sizeOf(evidence)` is the serialized size of the whole result with that evidence list. While it is over `cap`, the
  * values of the largest unprotected records are replaced by a small marker, largest first. Returns the list as is when it fits.
  */
-export function capEvidence(evidence: Evidence[], report: VerifiedReport | null, sizeOf: (evidence: Evidence[]) => number, cap = RESULT_CAP_BYTES): Evidence[] {
+export function capEvidence(evidence: Evidence[], figures: Figure[], sizeOf: (evidence: Evidence[]) => number, cap = RESULT_CAP_BYTES): Evidence[] {
   let size = sizeOf(evidence);
   if (size <= cap) return evidence;
-  const cited = new Set(figuresOf(report).map((f) => f.evidence));
-  const marker = JSON.stringify(OMITTED).length;
+  const cited = new Set(figures.map((f) => f.evidence));
+  const marker = Buffer.byteLength(JSON.stringify(OMITTED));
   const out = [...evidence];
   const candidates = evidence
-    .map((e, i) => ({ i, bytes: JSON.stringify(e.value)?.length ?? 0, e }))
+    .map((e, i) => ({ i, bytes: Buffer.byteLength(JSON.stringify(e.value) ?? ''), e }))
     .filter((c) => !isProtected(c.e, cited) && c.bytes > marker)
     .sort((a, b) => b.bytes - a.bytes);
   for (const c of candidates) {
@@ -111,6 +119,6 @@ export function capEvidence(evidence: Evidence[], report: VerifiedReport | null,
 }
 
 /** slim, then cap. `sizeOf` measures the full result so the cap covers everything else in it too. */
-export function shrinkEvidence(evidence: Evidence[], report: VerifiedReport | null, sizeOf: (evidence: Evidence[]) => number, cap = RESULT_CAP_BYTES): Evidence[] {
-  return capEvidence(slimEvidence(evidence, report), report, sizeOf, cap);
+export function shrinkEvidence(evidence: Evidence[], figures: Figure[], sizeOf: (evidence: Evidence[]) => number, cap = RESULT_CAP_BYTES): Evidence[] {
+  return capEvidence(slimEvidence(evidence, figures), figures, sizeOf, cap);
 }

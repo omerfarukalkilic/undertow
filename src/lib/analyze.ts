@@ -1,5 +1,5 @@
 import 'server-only';
-import type { VerifiedReport } from '@/lib/agent/report-schema';
+import type { ReportDraft, VerifiedReport } from '@/lib/agent/report-schema';
 import { runAgent, type AgentResult, type TraceEntry } from '@/lib/agent/run';
 import { collectTokenData, type Availability, type AvailabilityKey, type TokenSnapshot } from '@/lib/collect';
 import { getEnv } from '@/lib/env';
@@ -23,7 +23,7 @@ import {
   setCachedSignals,
   settleBudget,
 } from '@/lib/store/limits';
-import { shrinkEvidence } from '@/lib/slim-evidence';
+import { keptFigures, RESULT_CAP_BYTES, shrinkEvidence } from '@/lib/slim-evidence';
 import { verifyReport } from '@/lib/verify';
 
 /*
@@ -119,7 +119,9 @@ const atKey = (e: TimelineEvent) => {
   return Number.isNaN(t) ? Infinity : t;
 };
 
-function buildResult(mint: string, p: Prepared, store: EvidenceStore, extra: Pick<AnalysisResult, 'report' | 'reportError' | 'trace'>, now: number): AnalysisResult {
+const byteSize = (v: unknown) => Buffer.byteLength(JSON.stringify(v));
+
+function buildResult(mint: string, p: Prepared, store: EvidenceStore, extra: Pick<AnalysisResult, 'report' | 'reportError' | 'trace'>, now: number, draft: ReportDraft | null = null): AnalysisResult {
   const timeline = [...p.events, ...(extra.report?.agentEvents ?? [])].sort((a, b) => atKey(a) - atKey(b));
   const result: AnalysisResult = {
     mint,
@@ -137,7 +139,9 @@ function buildResult(mint: string, p: Prepared, store: EvidenceStore, extra: Pic
   };
   if (extra.reportError) result.reportError = extra.reportError;
   // the store stays complete for the agent and the verifier; only the copy in the result (browser, cache) is slimmed
-  result.evidence = shrinkEvidence(store.toJSON(), extra.report, (evidence) => JSON.stringify({ ...result, evidence }).length);
+  result.evidence = shrinkEvidence(store.toJSON(), keptFigures(extra.report, draft), (evidence) => byteSize({ ...result, evidence }));
+  const bytes = byteSize(result);
+  if (bytes > RESULT_CAP_BYTES) console.warn(`[analyzeToken] result over the size cap mint=${mint} bytes=${bytes}`);
   return result;
 }
 
@@ -214,7 +218,7 @@ function logAnalysis(mint: string, deps: AnalyzeDeps, out: AnalyzeOutcome | unde
       feedback: log.agent?.feedback ?? false,
       rejectedFirst: log.agent?.feedback ? (log.agent.rejectedFirst ?? null) : null,
       ms,
-      bytes: out?.result ? JSON.stringify(out.result).length : 0,
+      bytes: out?.result ? byteSize(out.result) : 0,
     };
     console.info(JSON.stringify(line));
   } catch {
@@ -309,7 +313,7 @@ async function analyzeUnlocked(mint: string, deps: AnalyzeDeps, log: RunLog): Pr
     }
 
     const report = verifyReport(agentRes.draft, store, undefined, now());
-    const result = buildResult(mint, p, store, { report, trace: agentRes.trace }, now());
+    const result = buildResult(mint, p, store, { report, trace: agentRes.trace }, now(), agentRes.draft);
     keepQuota = true;
     await safely('report cache write', () => setCachedReport(kv, mint, forCache(result)));
     return { status: 200, result };
