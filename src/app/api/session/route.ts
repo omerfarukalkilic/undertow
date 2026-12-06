@@ -5,7 +5,7 @@ import { getPlan, QUOTA_LIMITS } from '@/lib/store/limits';
 
 /** The signed-in wallet with its plan and daily analysis limit; 401 when signed out. Source of truth for the UI. */
 export async function GET(req: Request) {
-  const g = await guard(req, 'session', 60);
+  const g = await guard(req, 'session', 60, 'session');
   if ('error' in g) return g.error;
 
   const wallet = await getSessionWallet();

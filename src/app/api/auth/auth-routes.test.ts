@@ -24,6 +24,8 @@ const h = vi.hoisted(() => {
 vi.mock('next/headers', () => ({ cookies: async () => h.store }));
 vi.mock('@/lib/env', () => ({
   getEnv: () => ({ APP_DOMAIN: h.env.APP_DOMAIN, SESSION_SECRET: 's'.repeat(32) }),
+  // the production gate itself is covered in config-gate.test.ts; here expectedDomain's own fail-closed path is tested
+  configProblems: () => [],
 }));
 vi.mock('@/lib/store/kv', async (orig) => {
   const mod = await orig<typeof import('@/lib/store/kv')>();
@@ -95,12 +97,12 @@ describe('auth routes', () => {
     expect(h.jar.has('tra_session')).toBe(false);
   });
 
-  it('production without APP_DOMAIN fails closed with 500 and logs the variable name once', async () => {
+  it('production without APP_DOMAIN fails closed with 503 misconfigured and logs the variable name once', async () => {
     vi.stubEnv('NODE_ENV', 'production');
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
       const { res } = await signIn();
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(503);
       expect(await res.text()).not.toContain(HOST);
       expect(h.jar.has('tra_session')).toBe(false);
       await verifyPOST(req('/api/auth/verify', {}));

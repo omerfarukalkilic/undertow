@@ -7,7 +7,7 @@ const h = vi.hoisted(() => ({
   analyzeToken: vi.fn(),
   readCachedAnalysis: vi.fn(),
 }));
-vi.mock('@/lib/env', () => ({ getEnv: () => ({ APP_DOMAIN: undefined }) }));
+vi.mock('@/lib/env', () => ({ getEnv: () => ({ APP_DOMAIN: undefined }), configProblems: () => [] }));
 vi.mock('@/lib/store/kv', async (orig) => ({ ...(await orig<typeof import('@/lib/store/kv')>()), getKV: () => h.kv.current }));
 vi.mock('@/lib/auth/session', () => ({ getSessionWallet: async () => h.wallet.current }));
 vi.mock('@/lib/analyze', () => ({ analyzeToken: h.analyzeToken, readCachedAnalysis: h.readCachedAnalysis }));

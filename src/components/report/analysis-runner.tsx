@@ -51,7 +51,14 @@ export function AnalysisRunner({ mint }: { mint: string }) {
     let live = true;
     readCached(mint).then((r) => {
       if (!live) return;
-      const next: Phase = r.kind === 'ok' ? { kind: 'done', result: r.result } : r.kind === 'not_cached' ? { kind: 'idle' } : { kind: 'read_failed', failure: r.kind };
+      const next: Phase =
+        r.kind === 'ok'
+          ? { kind: 'done', result: r.result }
+          : r.kind === 'not_cached'
+            ? { kind: 'idle' }
+            : r.kind === 'misconfigured'
+              ? { kind: 'failed', failure: r.kind } // nothing can run on this deployment: say so, no Run button
+              : { kind: 'read_failed', failure: r.kind };
       setState({ mint, phase: next });
     });
     return () => {

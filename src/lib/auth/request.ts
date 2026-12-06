@@ -1,5 +1,5 @@
 import 'server-only';
-import { getEnv } from '@/lib/env';
+import { configProblems, getEnv, type ConfigScope } from '@/lib/env';
 import { getKV } from '@/lib/store/kv';
 import { rateLimitIp } from '@/lib/store/limits';
 
@@ -56,16 +56,35 @@ export function originAllowed(req: Request, domain: string): boolean {
 export const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
+const misconfigured = () => json({ error: 'misconfigured' }, 503);
+const loggedProblems = new Set<string>();
+
+/** 503 'misconfigured' when a required variable is missing or invalid; logs the variable names (never values) once. */
+function configGate(scope: ConfigScope): Response | null {
+  const names = configProblems(scope);
+  if (names.length === 0) return null;
+  const key = names.join(', ');
+  if (!loggedProblems.has(key)) {
+    loggedProblems.add(key);
+    console.error(`[config] missing or invalid environment variables: ${key}`);
+  }
+  return misconfigured();
+}
+
 /**
- * Origin + per-IP rate limit. Returns an error Response to send, or the expected domain.
+ * Config gate + Origin + per-IP rate limit. Returns an error Response to send, or the expected domain.
+ * `scope: 'session'` for routes that read or write the session cookie (they need SESSION_SECRET everywhere).
  */
 export async function guard(
   req: Request,
   bucket: string,
   limit: number,
+  scope: ConfigScope = 'public',
 ): Promise<{ error: Response } | { domain: string }> {
+  const gated = configGate(scope);
+  if (gated) return { error: gated };
   const domain = expectedDomain(req);
-  if (domain === 'misconfigured') return { error: json({ error: 'server misconfigured' }, 500) };
+  if (domain === 'misconfigured') return { error: misconfigured() };
   if (!domain) return { error: json({ error: 'bad request' }, 400) };
   if (!originAllowed(req, domain)) return { error: json({ error: 'forbidden' }, 403) };
   if (!(await rateLimitIp(getKV(), `${bucket}:${clientIp(req)}`, limit, 60))) {

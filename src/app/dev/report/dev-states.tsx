@@ -20,6 +20,7 @@ const VIEWS = [
   'not_found',
   'upstream',
   'rate_limited',
+  'misconfigured',
   'network',
   'search',
   'scan',

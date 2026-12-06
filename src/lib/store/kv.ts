@@ -1,6 +1,6 @@
 import 'server-only';
 import { Redis } from '@upstash/redis';
-import { getEnv } from '@/lib/env';
+import { ConfigError, getEnv } from '@/lib/env';
 
 export interface KV {
   get<T>(k: string): Promise<T | null>;
@@ -104,18 +104,20 @@ export class UpstashKV implements KV {
 }
 
 let singleton: KV | undefined;
-let warned = false;
 
+/**
+ * Upstash when both variables are set. In production a missing variable throws (fail closed): an in-memory
+ * store per instance would make the daily budget, quotas, rate limits, locks and sign-in nonces per-instance.
+ * Dev and tests fall back to MemoryKV.
+ */
 export function getKV(): KV {
   if (singleton) return singleton;
   const env = getEnv();
   if (env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN) {
     singleton = new UpstashKV(env.UPSTASH_REDIS_REST_URL, env.UPSTASH_REDIS_REST_TOKEN);
+  } else if (process.env.NODE_ENV === 'production') {
+    throw new ConfigError(['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'].filter((k) => !env[k as keyof typeof env]));
   } else {
-    if (process.env.NODE_ENV === 'production' && !warned) {
-      warned = true;
-      console.warn('Upstash Redis env vars not set: using in-memory KV (quota/budget not shared across instances)');
-    }
     singleton = new MemoryKV();
   }
   return singleton;

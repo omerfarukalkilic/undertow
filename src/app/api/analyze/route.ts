@@ -12,7 +12,7 @@ export const maxDuration = 300;
 const body = z.object({ mint: z.string().refine(isAddress) });
 
 export async function POST(req: Request) {
-  const g = await guard(req, 'analyze', 10);
+  const g = await guard(req, 'analyze', 10, 'session');
   if ('error' in g) return g.error;
 
   const wallet = await getSessionWallet();

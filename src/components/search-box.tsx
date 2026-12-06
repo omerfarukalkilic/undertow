@@ -22,6 +22,7 @@ const FAILURE_TEXT: Partial<Record<FailureKind, string>> = {
   rate_limited: 'Too many searches. Wait a minute, then search again.',
   upstream: 'CoinGecko search did not respond. Try again in a minute.',
   network: 'Could not reach the server. Check your connection and try again.',
+  misconfigured: 'This deployment is misconfigured: a required server setting is missing (see the server logs).',
 };
 
 /** Search-first entry: a mint address opens the report; anything else lists every match, never auto-selected. */

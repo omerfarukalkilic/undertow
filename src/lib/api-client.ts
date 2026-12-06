@@ -5,7 +5,17 @@ import type { SearchResult } from '@/lib/search';
 import type { PaymentError, PaymentIntent } from '@/lib/solana/payment';
 import type { QuickItem } from '@/lib/wallet-scan';
 
-export type FailureKind = 'unauthorized' | 'quota' | 'rate_limited' | 'in_progress' | 'not_found' | 'upstream' | 'invalid' | 'server' | 'network';
+export type FailureKind =
+  | 'unauthorized'
+  | 'quota'
+  | 'rate_limited'
+  | 'in_progress'
+  | 'not_found'
+  | 'upstream'
+  | 'invalid'
+  | 'misconfigured'
+  | 'server'
+  | 'network';
 export type Failure = { kind: FailureKind; status?: number };
 
 async function call(url: string, init?: RequestInit): Promise<{ status: number; body: Record<string, unknown> } | Failure> {
@@ -33,6 +43,9 @@ function failure(status: number, body: Record<string, unknown>): Failure {
       return { kind: body.error === 'quota_exceeded' ? 'quota' : 'rate_limited', status };
     case 502:
       return { kind: 'upstream', status };
+    case 503:
+      // the deployment is missing a required setting (the server logs which one)
+      return { kind: body.error === 'misconfigured' ? 'misconfigured' : 'server', status };
     default:
       return { kind: 'server', status };
   }

@@ -71,7 +71,9 @@ const failureText = (f: Failure) =>
       ? 'Could not reach the server. Check your connection and try again.'
       : f.kind === 'unauthorized'
         ? 'The signature could not be verified. Try signing in again.'
-        : 'Sign-in is not available right now. Try again in a few minutes.';
+        : f.kind === 'misconfigured'
+          ? 'This deployment is misconfigured, so sign-in is unavailable. The missing setting is named in the server logs.'
+          : 'Sign-in is not available right now. Try again in a few minutes.';
 
 type Ctx = {
   client: WalletClient;

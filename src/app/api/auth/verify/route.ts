@@ -13,7 +13,7 @@ const Body = z
   .strict();
 
 export async function POST(req: Request) {
-  const g = await guard(req, 'auth-verify', 10);
+  const g = await guard(req, 'auth-verify', 10, 'session');
   if ('error' in g) return g.error;
 
   let raw: unknown;

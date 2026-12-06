@@ -138,10 +138,15 @@ export function AnalysisFailure({ kind, onRetry, onSignedIn }: { kind: FailureKi
       body: 'Paste the token’s mint address, or search by name.',
       actions: <LinkButton href="/">Search</LinkButton>,
     },
+    misconfigured: {
+      tone: 'error',
+      title: 'This deployment is misconfigured',
+      body: 'A required server setting is missing, so nothing was run and nothing was charged. The missing setting is named in the server logs.',
+    },
     server: {
       tone: 'error',
       title: 'The analysis failed on our side',
-      body: 'Nothing was charged. Try again; if it keeps failing, the service may be misconfigured.',
+      body: 'Nothing was charged. Try again; if it keeps failing, check the server logs.',
       actions: retry,
     },
     network: {

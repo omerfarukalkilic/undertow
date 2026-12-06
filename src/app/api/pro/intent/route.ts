@@ -5,7 +5,7 @@ import { getKV } from '@/lib/store/kv';
 
 /** Issue a single-use payment reference for the session wallet (30 min). No body. */
 export async function POST(req: Request) {
-  const g = await guard(req, 'pro', 10);
+  const g = await guard(req, 'pro', 10, 'session');
   if ('error' in g) return g.error;
 
   const wallet = await getSessionWallet();

@@ -9,7 +9,7 @@ const h = vi.hoisted(() => ({
   tx: { current: null as unknown },
   rpcThrows: { current: false },
 }));
-vi.mock('@/lib/env', () => ({ getEnv: () => h.env.current }));
+vi.mock('@/lib/env', () => ({ getEnv: () => h.env.current, configProblems: () => [] }));
 vi.mock('@/lib/store/kv', async (orig) => ({ ...(await orig<typeof import('@/lib/store/kv')>()), getKV: () => h.kv.current }));
 vi.mock('@/lib/auth/session', () => ({ getSessionWallet: async () => h.wallet.current }));
 vi.mock('@/lib/solana/payment', async (orig) => ({

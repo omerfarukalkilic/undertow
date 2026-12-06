@@ -8,7 +8,8 @@ export async function GET(req: Request) {
   if (q.length < 2 || q.length > 40) return json({ error: 'invalid query' }, 400);
   try {
     return json({ results: await searchTokens(q) });
-  } catch {
+  } catch (err) {
+    console.error('[api/search]', err instanceof Error ? err.message : '');
     return json({ error: 'upstream error' }, 502);
   }
 }

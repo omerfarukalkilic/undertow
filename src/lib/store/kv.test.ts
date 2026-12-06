@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryKV } from './kv';
 
 describe('MemoryKV', () => {
@@ -58,5 +58,45 @@ describe('MemoryKV', () => {
     await kv.set('n', 1);
     const rs = await Promise.all([kv.take('n'), kv.take('n'), kv.take('n')]);
     expect(rs.filter((r) => r !== null)).toHaveLength(1);
+  });
+});
+
+describe('getKV', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+  const load = async (env: Record<string, string>) => {
+    vi.resetModules();
+    for (const [k, v] of Object.entries({ COINGECKO_API_KEY: 'k', UPSTASH_REDIS_REST_URL: '', UPSTASH_REDIS_REST_TOKEN: '', ...env })) vi.stubEnv(k, v);
+    return import('./kv');
+  };
+
+  it('dev and tests without Upstash use the in-memory store', async () => {
+    const mod = await load({ NODE_ENV: 'development' });
+    expect(mod.getKV()).toBeInstanceOf(mod.MemoryKV);
+  });
+
+  it('production without both Upstash variables throws a ConfigError naming them (no fallback)', async () => {
+    const cases: Record<string, string>[] = [{}, { UPSTASH_REDIS_REST_URL: 'https://u.example' }, { UPSTASH_REDIS_REST_TOKEN: 'tok-value' }];
+    for (const env of cases) {
+      const mod = await load({ NODE_ENV: 'production', ...env });
+      const { ConfigError } = await import('@/lib/env');
+      let err: unknown;
+      try {
+        mod.getKV();
+      } catch (e) {
+        err = e;
+      }
+      expect(err).toBeInstanceOf(ConfigError);
+      expect(String(err)).toContain('UPSTASH_REDIS_REST');
+      expect(String(err)).not.toContain('tok-value');
+      expect(String(err)).not.toContain('u.example');
+    }
+  });
+
+  it('production with both Upstash variables uses Upstash', async () => {
+    const mod = await load({ NODE_ENV: 'production', UPSTASH_REDIS_REST_URL: 'https://u.example', UPSTASH_REDIS_REST_TOKEN: 't' });
+    expect(mod.getKV()).toBeInstanceOf(mod.UpstashKV);
   });
 });
