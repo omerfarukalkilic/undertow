@@ -1,6 +1,7 @@
 import type { EvidenceId, EvidenceStore } from '@/lib/evidence';
 import type { Claim, Figure, RejectReason, ReportDraft, VerifiedReport } from '@/lib/agent/report-schema';
 import type { TimelineEvent } from '@/lib/signals/events';
+import { inlineEvidenceIds, stripIdGroups } from '@/lib/evidence-refs';
 
 export type { Figure, Claim, ReportDraft, VerifiedReport } from '@/lib/agent/report-schema';
 
@@ -8,8 +9,15 @@ export type { Figure, Claim, ReportDraft, VerifiedReport } from '@/lib/agent/rep
  * Evidence verifier (brief, Task 7). Pure, no I/O. A claim survives only if
  *  1. every figure resolves in the store (unknown_evidence),
  *  2. every figure matches the resolved value within relative tol (value_mismatch),
- *  3. every non-exempt number in its text matches a figure (unbacked_number).
- * Priority when several fail: unknown_evidence > value_mismatch > unbacked_number.
+ *  3. every non-exempt number in its text matches a figure (unbacked_number),
+ *  4. it cites evidence: at least one figure or an inline id such as "(E7)" (no_evidence; spec §6.1 step 5).
+ *     Inline ids must exist in the store (unknown_evidence). Rule 4 applies to keyPoints, findings and agent events,
+ *     not to the summary, which may only restate verified numbers.
+ * Priority when several fail: unknown_evidence > value_mismatch > unbacked_number > no_evidence.
+ *
+ * Text is normalized first (NFKC, every Unicode space separator to " "), so "$5<NBSP>M" keeps its unit and full-width
+ * digits are read; digits NFKC does not fold (Arabic-Indic etc.) reject the claim as unbacked_number. The normalized
+ * text is what is stored and displayed, so the UI shows exactly what was verified.
  *
  * Text vs figure: N matches F if |N-F| <= max(tol*|F|, min(halfUnit, 0.1*|F|)); halfUnit = half of the last
  * displayed digit's place times the suffix multiplier ("$1.2M" -> 50,000; "38%" -> 0.5), so display rounding passes
@@ -73,8 +81,16 @@ const MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?
 const YEAR_AFTER_RE = new RegExp(`^[ \\t]*(?:$|[,.;:)!?]|(?:${MONTH}|Q[1-4])(?![a-z]))`, 'i');
 const YEAR_CTX_RE = new RegExp(`(?:\\b(?:in|since|by|from|until|during|early|late|mid|Q[1-4])|\\b${MONTH})[\\s-]+$`, 'i');
 
+const NON_ASCII_DIGIT_RE = /(?![0-9])\p{Nd}/u;
+
+/** NFKC + Unicode spaces to ASCII space: what the verifier checks and what is stored. */
+export function normalizeText(text: string): string {
+  return text.normalize('NFKC').replace(/\p{Zs}/gu, ' ');
+}
+
 function parseNumbers(text: string): ParsedNumber[] {
-  const src = text.replace(STRIP_RE, ' ').replace(TIME_RE, ' ');
+  // id-only groups "(E1, E2)" go first, so a year or count before them keeps its exemption ("in 2024 (E1).")
+  const src = stripIdGroups(text).replace(STRIP_RE, ' ').replace(TIME_RE, ' ');
   const out: ParsedNumber[] = [];
   for (const m of src.matchAll(NUM_RE)) {
     const [whole, sign, dollar, int, frac, lead, words, letter, pctTok, bps, times] = m;
@@ -122,19 +138,24 @@ function textMatches(n: ParsedNumber, p: PoolEntry, tol: number): boolean {
 
 type Check = { ok: true } | { ok: false; reason: RejectReason };
 
-function checkClaim(text: string, figures: Figure[], store: EvidenceStore, tol: number, extra: PoolEntry[] = []): Check {
+/** `text` must already be normalized. `cite`: the claim must cite evidence (not for the summary). */
+function checkClaim(text: string, figures: Figure[], store: EvidenceStore, tol: number, cite: boolean, extra: PoolEntry[] = []): Check {
   let mismatch = false;
   for (const fig of figures) {
     const r = store.resolveNumber(fig.evidence, fig.path);
     if (r === undefined) return { ok: false, reason: 'unknown_evidence' };
     if (!figureMatchesEvidence(fig, r, tol)) mismatch = true;
   }
+  const inline = cite ? inlineEvidenceIds(text) : [];
+  if (inline.some((id) => !store.get(id))) return { ok: false, reason: 'unknown_evidence' };
   if (mismatch) return { ok: false, reason: 'value_mismatch' };
+  if (NON_ASCII_DIGIT_RE.test(text)) return { ok: false, reason: 'unbacked_number' };
   const pool: PoolEntry[] = [...figures.map((f) => ({ value: f.value, pct: f.unit === 'pct' })), ...extra];
   for (const n of parseNumbers(text)) {
     if (n.exempt) continue;
     if (!pool.some((p) => textMatches(n, p, tol))) return { ok: false, reason: 'unbacked_number' };
   }
+  if (cite && figures.length === 0 && inline.length === 0) return { ok: false, reason: 'no_evidence' };
   return { ok: true };
 }
 
@@ -153,14 +174,15 @@ export function verifyReport(draft: ReportDraft, store: EvidenceStore, tol = 0.0
   const verifiedValues: PoolEntry[] = [];
 
   const filterClaims = (claims: Claim[]): Claim[] =>
-    claims.filter((c) => {
-      const r = checkClaim(c.text, c.figures, store, tol);
+    claims.flatMap((c) => {
+      const text = normalizeText(c.text);
+      const r = checkClaim(text, c.figures, store, tol, true);
       if (!r.ok) {
-        rejected.push({ claim: c.text, reason: r.reason });
-        return false;
+        rejected.push({ claim: text, reason: r.reason });
+        return [];
       }
       verifiedValues.push(...c.figures.map((f) => ({ value: f.value, pct: f.unit === 'pct' })));
-      return true;
+      return [{ ...c, text }];
     });
 
   const keyPoints = filterClaims(draft.keyPoints);
@@ -168,22 +190,23 @@ export function verifyReport(draft: ReportDraft, store: EvidenceStore, tol = 0.0
 
   const agentEvents: TimelineEvent[] = [];
   for (const e of draft.agentEvents) {
-    const r = checkClaim(e.summary, e.figures, store, tol);
+    const summary = normalizeText(e.summary);
+    const r = checkClaim(summary, e.figures, store, tol, true);
     if (!r.ok) {
-      rejected.push({ claim: e.summary, reason: r.reason });
+      rejected.push({ claim: summary, reason: r.reason });
       continue;
     }
     if (!eventValid(e, tol, now)) {
-      rejected.push({ claim: e.summary, reason: 'invalid_event' });
+      rejected.push({ claim: summary, reason: 'invalid_event' });
       continue;
     }
     verifiedValues.push(...e.figures.map((f) => ({ value: f.value, pct: f.unit === 'pct' })));
     const evidence = [...new Set(e.figures.map((f) => f.evidence))] as EvidenceId[];
-    agentEvents.push({ at: e.at, kind: e.kind, magnitude: e.magnitude, summary: e.summary, evidence, origin: 'agent' });
+    agentEvents.push({ at: e.at, kind: e.kind, magnitude: e.magnitude, summary, evidence, origin: 'agent' });
   }
 
-  let summary = draft.summary;
-  const s = checkClaim(summary, [], store, tol, verifiedValues);
+  let summary = normalizeText(draft.summary);
+  const s = checkClaim(summary, [], store, tol, false, verifiedValues);
   if (!s.ok) {
     rejected.push({ claim: summary, reason: s.reason });
     summary = SUMMARY_WITHHELD;

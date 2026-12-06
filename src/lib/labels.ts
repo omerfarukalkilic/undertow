@@ -58,6 +58,7 @@ export const REJECT_LABEL: Record<RejectReason, string> = {
   value_mismatch: 'A figure does not match its evidence',
   unbacked_number: 'Contains a number with no cited source',
   invalid_event: 'Event date or size could not be verified',
+  no_evidence: 'Cites no evidence',
 };
 
 export const SOURCE_LABEL: Record<AvailabilityKey, string> = {

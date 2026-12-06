@@ -64,9 +64,9 @@ describe('verifyReport', () => {
     expect(r.rejected).toEqual([]);
   });
 
-  it('small counter "3 wallets" allowed without figure', () => {
+  it('small counter "3 wallets" allowed without figure (claim cites an inline id)', () => {
     const { store } = setup();
-    const claim = { text: '3 wallets sold in 2026.', figures: [] };
+    const claim = { text: '3 wallets sold in 2026 (E1).', figures: [] };
     expect(verifyReport(draft({ findings: [claim] }), store).findings).toEqual([claim]);
   });
 
@@ -92,9 +92,9 @@ describe('verifyReport', () => {
     expect(verifyReport(draft({ findings: [claim] }), store).findings).toHaveLength(1);
   });
 
-  it('ISO date and time in text are exempt; E12 is not a number', () => {
+  it('ISO date and time in text are exempt; E2 is not a number', () => {
     const { store } = setup();
-    const claim = { text: 'On 2026-12-01 at 14:00 UTC, see E12.', figures: [] };
+    const claim = { text: 'On 2026-12-01 at 14:00 UTC, see E2.', figures: [] };
     expect(verifyReport(draft({ findings: [claim] }), store).findings).toHaveLength(1);
   });
 
@@ -140,7 +140,8 @@ describe('verifier regressions', () => {
     const id = store.add('t', 'x', { v });
     return verifyReport(draft({ findings: [{ text, figures: [{ value, evidence: id, path: 'v', ...(unit ? { unit } : {}) }] }] }), store);
   };
-  const bare = (text: string) => verifyReport(draft({ findings: [{ text, figures: [] }] }), new EvidenceStore());
+  // number parsing only: the summary path applies the same number rules but not the citation rule
+  const bare = (text: string) => verifyReport(draft({ summary: text }), new EvidenceStore());
 
   it('$1.2 vs evidence 0.012 is rejected (no x100 without unit)', () => {
     expect(one('Price is $1.2.', 1.2, 0.012).rejected[0]?.reason).toBe('value_mismatch');
@@ -229,6 +230,92 @@ describe('verifier regressions', () => {
   });
 });
 
+describe('citations (spec §6.1 step 5)', () => {
+  it('a claim with no figures and no inline evidence id is rejected as no_evidence', () => {
+    const { store } = setup();
+    const claim = { text: 'The contract is audited and the team is doxxed.', figures: [] };
+    const r = verifyReport(draft({ keyPoints: [claim], findings: [claim] }), store);
+    expect(r.keyPoints).toEqual([]);
+    expect(r.findings).toEqual([]);
+    expect(r.rejected).toEqual([
+      { claim: claim.text, reason: 'no_evidence' },
+      { claim: claim.text, reason: 'no_evidence' },
+    ]);
+  });
+
+  it('a qualitative claim citing a known inline id is kept', () => {
+    const { store, e1 } = setup();
+    const claim = { text: `Mint authority is revoked (${e1}).`, figures: [] };
+    expect(verifyReport(draft({ findings: [claim] }), store).findings).toEqual([claim]);
+  });
+
+  it('an inline id that is not in the store rejects the claim as unknown_evidence', () => {
+    const { store, e1 } = setup();
+    const claim = { text: 'Liquidity is $1.2M (E1, E77).', figures: [{ value: 1_200_000, evidence: e1, path: 'usd' }] };
+    expect(verifyReport(draft({ findings: [claim] }), store).rejected).toEqual([{ claim: claim.text, reason: 'unknown_evidence' }]);
+  });
+
+  it('an id-only parenthetical does not break year/count exemptions', () => {
+    const { store } = setup();
+    for (const text of ['Launched in 2024 (E1).', 'Saw 3 wallets (E1, E2) sell.']) {
+      expect(verifyReport(draft({ findings: [{ text, figures: [] }] }), store).rejected, text).toEqual([]);
+    }
+  });
+
+  it('the summary does not need its own citation', () => {
+    const { store } = setup();
+    const r = verifyReport(draft({ summary: 'Concentration drives the risk.' }), store);
+    expect(r.summary).toBe('Concentration drives the risk.');
+    expect(r.rejected).toEqual([]);
+  });
+
+  it('agent events with an unknown inline id are rejected', () => {
+    const { store, e1 } = setup();
+    const ev = {
+      at: '2026-12-01T00:00:00Z',
+      kind: 'liquidity_drop' as const,
+      magnitude: 1_200_000,
+      evidence: [],
+      summary: 'Liquidity is $1.2M (E55).',
+      figures: [{ value: 1_200_000, evidence: e1, path: 'usd' }],
+    };
+    expect(verifyReport(draft({ agentEvents: [ev] }), store, 0.02, NOW).rejected).toEqual([{ claim: ev.summary, reason: 'unknown_evidence' }]);
+  });
+});
+
+describe('non-ASCII digits and spaces (T7-6/7)', () => {
+  const withFig = (text: string, value: number) => {
+    const store = new EvidenceStore();
+    const id = store.add('t', 'x', { v: value });
+    return verifyReport(draft({ findings: [{ text, figures: [{ value, evidence: id, path: 'v' }] }] }), store);
+  };
+
+  it('NBSP / narrow NBSP before a suffix keeps the unit: "$5 M" is not backed by figure 5', () => {
+    for (const sp of ['\u00a0', '\u202f', '\u2009']) {
+      expect(withFig(`Liquidity is $5${sp}M.`, 5).rejected[0]?.reason, JSON.stringify(sp)).toBe('unbacked_number');
+    }
+    // and it does back the real magnitude
+    expect(withFig('Liquidity is $5\u00a0M.', 5_000_000).rejected).toEqual([]);
+  });
+
+  it('full-width digits are normalized, verified, and stored in normalized form', () => {
+    const r = withFig('Liquidity is $\uff11.\uff12M.', 1_200_000);
+    expect(r.rejected).toEqual([]);
+    expect(r.findings[0].text).toBe('Liquidity is $1.2M.');
+    expect(withFig('Dev sold $\uff11\uff18\uff10K.', 5).rejected[0]?.reason).toBe('unbacked_number');
+  });
+
+  it('Arabic-Indic digits (not folded by NFKC) are rejected as unbacked_number', () => {
+    expect(withFig('Dev sold \u0663 times $5.', 5).rejected[0]?.reason).toBe('unbacked_number');
+  });
+
+  it('the summary is stored normalized', () => {
+    const store = new EvidenceStore();
+    const r = verifyReport(draft({ summary: 'Risk\u00a0is high.' }), store);
+    expect(r.summary).toBe('Risk is high.');
+  });
+});
+
 describe('extractNumbers', () => {
   it('extractNumbers("$1.2M, 38%, 4,200 and -26%") deep-equals [1200000, 38, 4200, -26]', () => {
     expect(extractNumbers('$1.2M, 38%, 4,200 and -26%')).toEqual([1200000, 38, 4200, -26]);
@@ -292,8 +379,11 @@ describe('agent event time and magnitude', () => {
     expect(rejectedAs(ev({ magnitude: 99 }))).toEqual(['invalid_event']);
   });
   it('rejects an event without figures, magnitude 0 included', () => {
-    expect(rejectedAs(ev({ figures: [], magnitude: 0 }))).toEqual(['invalid_event']);
-    expect(rejectedAs(ev({ figures: [], magnitude: 5 }))).toEqual(['invalid_event']);
+    // no figures and no inline id: the citation rule fires first
+    expect(rejectedAs(ev({ figures: [], magnitude: 0 }))).toEqual(['no_evidence']);
+    // citing an inline id still needs a figure for the magnitude
+    expect(rejectedAs(ev({ figures: [], magnitude: 0, summary: 'Big sell (E1).' }))).toEqual(['invalid_event']);
+    expect(rejectedAs(ev({ figures: [], magnitude: 5, summary: 'Big sell (E1).' }))).toEqual(['invalid_event']);
   });
   it('claim checks take priority over event checks', () => {
     expect(rejectedAs(ev({ at: 'bad', figures: [{ value: 5, evidence: 'E1', path: 'usd' }], magnitude: 5 }))).toEqual(['value_mismatch']);

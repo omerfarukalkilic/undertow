@@ -51,7 +51,7 @@ export type Claim = z.infer<typeof claimSchema>;
 export type ReportDraft = z.infer<typeof reportDraftSchema>;
 export type AgentEventDraft = Omit<TimelineEvent, 'origin'> & { figures: Figure[] };
 
-export type RejectReason = 'unknown_evidence' | 'value_mismatch' | 'unbacked_number' | 'invalid_event';
+export type RejectReason = 'unknown_evidence' | 'value_mismatch' | 'unbacked_number' | 'invalid_event' | 'no_evidence';
 
 export interface VerifiedReport {
   summary: string;
