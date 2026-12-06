@@ -44,6 +44,7 @@ const MAX_PAUSES = 2;
 const INPUT_USD_PER_TOK = 4 / 1e6;
 const OUTPUT_USD_PER_TOK = 20 / 1e6;
 const CHARS_PER_TOKEN = 3;
+const MIN_TYPICAL_OUTPUT = 1500;
 
 const SUBMIT_REPORT = 'submit_report';
 const TOOL_LIMIT_RESULT = 'TOOL_LIMIT_REACHED: call submit_report now';
@@ -126,6 +127,8 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
   let pauses = 0;
   // estimate inputs: the last response's token counts plus chars appended since
   let lastTokens: number | null = null;
+  let outputSum = 0;
+  let responses = 0;
   let sinceChars = JSON.stringify({ system, tools, messages }).length;
 
   const done = (draft: ReportDraft | null, error?: AgentError): AgentResult => (error ? { draft, error, costUsd, trace } : { draft, costUsd, trace });
@@ -133,20 +136,25 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
     messages.push(m);
     sinceChars += JSON.stringify(m).length;
   };
-  const estimate = () => ((lastTokens ?? 0) + sinceChars / CHARS_PER_TOKEN) * INPUT_USD_PER_TOK + MAX_TOKENS * OUTPUT_USD_PER_TOK;
+  const inputEstimate = () => (lastTokens ?? 0) + sinceChars / CHARS_PER_TOKEN;
+  // hard stop: worst case of the next call (full max_tokens)
+  const worst = () => inputEstimate() * INPUT_USD_PER_TOK + MAX_TOKENS * OUTPUT_USD_PER_TOK;
+  // lookahead: a typical call after this one (observed average output, floor 1500)
+  const typical = () => {
+    const out = Math.max(responses ? outputSum / responses : 0, MIN_TYPICAL_OUTPUT);
+    return (inputEstimate() + out) * INPUT_USD_PER_TOK + out * OUTPUT_USD_PER_TOK;
+  };
 
   for (;;) {
-    let est = estimate();
-    if (costUsd + est > budgetUsd) return done(null, 'budget_limit');
-    // no room for a call after this one: make this the last one and ask for the report now
+    if (costUsd + worst() > budgetUsd) return done(null, 'budget_limit');
+    // no room for a typical call after this one: make this the last one and ask for the report now
     const last = messages.at(-1)!;
-    if (!forced && costUsd + 2 * est > budgetUsd && last.role === 'user') {
+    if (!forced && costUsd + worst() + typical() > budgetUsd && last.role === 'user') {
       const prev = typeof last.content === 'string' ? [{ type: 'text' as const, text: last.content }] : last.content;
       last.content = [...prev, { type: 'text', text: SUBMIT_NOW_BUDGET }];
       sinceChars += SUBMIT_NOW_BUDGET.length + 32;
       forced = 'budget_limit';
-      est = estimate();
-      if (costUsd + est > budgetUsd) return done(null, 'budget_limit');
+      if (costUsd + worst() > budgetUsd) return done(null, 'budget_limit');
     }
 
     let res: Anthropic.Message;
@@ -169,6 +177,8 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
     costUsd += usageCostUsd(usage);
     lastTokens = usage.input_tokens + usage.cache_read_input_tokens + usage.cache_creation_input_tokens + usage.output_tokens;
     sinceChars = 0;
+    outputSum += usage.output_tokens;
+    responses += 1;
     // full content, thinking/redacted_thinking included and in order (required for tool use with thinking)
     messages.push({ role: 'assistant', content: res.content });
 

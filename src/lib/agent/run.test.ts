@@ -180,6 +180,19 @@ describe('runAgent', () => {
     expect(r.costUsd).toBeLessThanOrEqual(0.3);
   });
 
+  it('$0.5 with realistic usage reaches 6 tool calls without forcing submit early', async () => {
+    const real = { input_tokens: 8000, output_tokens: 800, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
+    const steps = [...Array.from({ length: 6 }, () => msg([toolUse('get_top_holders', {})], 'tool_use', real)), msg([toolUse('submit_report', validDraft)], 'tool_use', real)];
+    const { client, requests } = fakeClient(steps);
+    const r = await runAgent({ ...base(), client, budgetUsd: 0.5 });
+    expect(r.draft).toEqual(validDraft);
+    expect(r.trace).toHaveLength(6);
+    expect(requests).toHaveLength(7);
+    const budgetNudge = (req: Anthropic.MessageCreateParamsNonStreaming) =>
+      req.messages.some((m) => Array.isArray(m.content) && m.content.some((b) => b.type === 'text' && /budget nearly used/i.test(b.text)));
+    expect(requests.slice(0, 6).some(budgetNudge)).toBe(false);
+  });
+
   it('two tool_use blocks in one turn both get tool_results in one user message', async () => {
     const a = toolUse('get_top_holders', {});
     const b = toolUse('get_pool_details', { pool: 'NOPE' });
