@@ -58,6 +58,6 @@ export interface VerifiedReport {
   keyPoints: Claim[];
   findings: Claim[];
   agentEvents: TimelineEvent[];
-  /** `detail`: the offending number token or evidence reference; internal (agent feedback), not shown in the UI. */
+  /** `detail`: the offending number token or evidence reference; used for the agent feedback round; it is also kept in the cached report and sent to the client. */
   rejected: Array<{ claim: string; reason: RejectReason; detail?: string }>;
 }

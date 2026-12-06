@@ -479,6 +479,7 @@ describe('runAgent verifier feedback', () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     const r = await runAgent({ ...base(), client });
     err.mockRestore();
+    expect(r.feedback).toBe(true);
     expect(r.draft).toEqual(badDraft);
     expect(r.error).toBeUndefined();
   });
@@ -515,8 +516,9 @@ describe('runAgent verifier feedback', () => {
   it('deadline passing after feedback → first draft', async () => {
     let t = 0;
     const { client, requests } = fakeClient([msg([toolUse('submit_report', badDraft)]), msg([toolUse('submit_report', goodFixed)])]);
-    // startedAt 0, first check at 1 passes, the room check after the first response sees 1 + ... then the loop check is past 120 s
-    const r = await runAgent({ ...base(), client, now: () => (t += (t < 3 ? 1 : 200_000)) });
+    // now() calls: startedAt, loop top, verify, room check (all within the deadline), then the loop top after the feedback is past 120 s
+    const r = await runAgent({ ...base(), client, now: () => (t += (t < 4 ? 1 : 200_000)) });
+    expect(r.feedback).toBe(true);
     expect(r.draft).toEqual(badDraft);
     expect(r.error).toBeUndefined();
     expect(requests).toHaveLength(1);
@@ -550,6 +552,7 @@ describe('runAgent verifier feedback', () => {
     const { client, requests } = fakeClient([msg([toolUse('submit_report', badDraft)], 'tool_use', big), msg([toolUse('submit_report', goodFixed)])]);
     const r = await runAgent({ ...base(), client, budgetUsd });
     expect(requests).toHaveLength(1);
+    expect(r.feedback).toBe(true);
     expect(r.draft).toEqual(badDraft);
     expect(r.error).toBeUndefined();
   });

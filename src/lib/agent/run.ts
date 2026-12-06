@@ -36,7 +36,7 @@ export interface AgentResult {
   trace: TraceEntry[];
   /** Always set by runAgent; optional so injected test agents may omit it. */
   usage?: AgentUsage;
-  /** True when the report went back once with VERIFICATION_FAILED; rejectedFirst is then the first draft's rejected count. */
+  /** True when the report went back once with VERIFICATION_FAILED (the follow-up call may still not have run); rejectedFirst is then the first draft's rejected count. */
   feedback?: boolean;
   rejectedFirst?: number;
 }
@@ -138,7 +138,7 @@ function fixHint(r: VerifiedReport['rejected'][number]): string {
   if (r.reason !== 'unbacked_number' || !r.detail) return hints[r.reason];
   if (/%|percent|pct/i.test(r.detail)) return 'a "%" number needs a figure with unit "pct" and the same value (24.8 for 24.8%); a figure with unit pct must be a percentage';
   if (r.detail.includes('$')) return 'a USD amount needs a figure with the full value and no unit "pct"; do not mark a USD figure as pct';
-  return 'give this number a figure with the same value, or remove it; durations, clock times and dates must not be written in text (only 24h / 7d windows), remove them';
+  return 'give this number a figure with the same value, or remove it; clock times and dates must not be written in text, and a duration other than the standard windows (24h, 7d, "24 hours", "7 days") needs a figure or must be removed';
 }
 
 function feedbackText(rejected: VerifiedReport['rejected']): string {
