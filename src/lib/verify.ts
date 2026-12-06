@@ -39,7 +39,9 @@ export type { Figure, Claim, ReportDraft, VerifiedReport } from '@/lib/agent/rep
  *    exchange(s). End of text or punctuation after the number means it needs backing. "Q1".."Q4" tokens are exempt.
  *  - years 2009-2100, bare 4-digit, with a context word before (in/since/by/from/until/during/early/late/mid/Q1-4/
  *    month name) AND end/punctuation (not "-")/month/quarter after ("in 2024, the pool" ok, "in 2050 wallets" not).
- *  - window tokens 1h 6h 24h 7d 14d 30d (case-insensitive) and evidence ids (E12), stripped before parsing.
+ *  - window tokens 1h 6h 24h 7d 14d 30d (case-insensitive) and evidence ids (E12), stripped before parsing. The same
+ *    windows in words (1 hour, 6 hours, 24 hours, 7 days, 14 days, 30 days; "24-hour", "7-day"; case-insensitive) are
+ *    stripped too. Any other duration ("58 minutes", "3 days", "6.8 days") needs a figure.
  *  - ISO dates (2026-12-01, with optional time) stripped; month-day forms ("Dec 31") are NOT exempt, dates must be ISO.
  *  - times HH:MM (HH 0-23, MM 0-59) stripped only when followed by UTC/GMT/am/pm or preceded by "at " (any case);
  *    otherwise both parts are extracted ("Split at 60:40" is rejected).
@@ -65,6 +67,8 @@ interface PoolEntry {
 
 const STRIP_RE =
   /\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?\b|\bE\d+\b|\b(?:1[hH]|6[hH]|24[hH]|7[dD]|14[dD]|30[dD])\b/g;
+// standard windows written in words; the lookbehind keeps "1.6 hours" / "16 hours" from leaving a window inside another number
+const WINDOW_WORDS_RE = /(?<![\d.,])(?:(?:1|6|24)(?:[ \t]+|-)hours?|(?:7|14|30)(?:[ \t]+|-)days?)(?![a-z\d])/gi;
 const TIME = '(?:[01]?\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?';
 const TIME_RE = new RegExp(`\\b${TIME}\\b(?=[ \\t]*(?:UTC|GMT|am|pm)\\b)|(?<=\\bat )${TIME}\\b`, 'gi');
 const WORD = 'thousands?|millions?|billions?|trillions?|hundreds?|mln|mn|mm|bn|bln|mil|bil|mio|tn';
@@ -93,7 +97,7 @@ export function normalizeText(text: string): string {
 
 function parseNumbers(text: string): ParsedNumber[] {
   // id-only groups "(E1, E2)" go first, so a year or count before them keeps its exemption ("in 2024 (E1).")
-  const src = stripIdGroups(text).replace(STRIP_RE, ' ').replace(TIME_RE, ' ');
+  const src = stripIdGroups(text).replace(STRIP_RE, ' ').replace(WINDOW_WORDS_RE, ' ').replace(TIME_RE, ' ');
   const out: ParsedNumber[] = [];
   for (const m of src.matchAll(NUM_RE)) {
     const [whole, sign, dollar, int, frac, lead, words, letter, pctTok, bps, times] = m;

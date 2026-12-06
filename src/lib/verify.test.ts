@@ -228,6 +228,16 @@ describe('verifier regressions', () => {
   it('window whitelist is case-insensitive', () => {
     expect(bare('24H volume rose.').rejected).toEqual([]);
   });
+  it('standard windows in words are exempt like 24h / 7d (case-insensitive, hyphen form)', () => {
+    for (const t of ['Holders fell over 7 days.', 'Volume in 24 hours was high.', 'The 24-hour move and the 7-day trend.', 'Within 1 hour and 6 HOURS and 14 days and 30 Days.', 'A 1-hour candle.']) {
+      expect(bare(t).rejected, t).toEqual([]);
+    }
+  });
+  it('other durations and look-alikes still need a figure', () => {
+    for (const t of ['Holders fell over 6 days.', 'Within 58 minutes.', 'Over about 6.8 days.', 'Over 3 days.', 'In 2 hours.', 'Over 16 hours.', 'Over 1.6 hours.', 'Over 27 days.', 'Over 24 hoursx.', 'Over 7 daysago.', 'It fell over 17 days.']) {
+      expect(bare(t).rejected[0]?.reason, t).toBe('unbacked_number');
+    }
+  });
   it('word magnitudes are unbacked', () => {
     expect(bare('Dev holds 5 million tokens.').rejected[0]?.reason).toBe('unbacked_number');
     expect(bare('Raised 3bn.').rejected[0]?.reason).toBe('unbacked_number');
