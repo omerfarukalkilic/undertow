@@ -13,19 +13,21 @@ export async function consumeQuota(
   wallet: string,
   plan: 'free' | 'pro',
   now: Clock = sysNow,
-): Promise<{ ok: boolean; used: number; limit: number }> {
+): Promise<{ ok: boolean; used: number; limit: number; key: string }> {
   const limit = QUOTA_LIMITS[plan];
   const key = `quota:${wallet}:${dayKey(now)}`;
   const used = await kv.incrBy(key, 1, 48 * 3600);
   if (used > limit) {
     await kv.incrBy(key, -1);
-    return { ok: false, used: limit, limit };
+    return { ok: false, used: limit, limit, key };
   }
-  return { ok: true, used, limit };
+  return { ok: true, used, limit, key };
 }
 
-export async function refundQuota(kv: KV, wallet: string, now: Clock = sysNow): Promise<void> {
-  await kv.incrBy(`quota:${wallet}:${dayKey(now)}`, -1);
+/** Refund one use on the exact key consumeQuota incremented (day-pinned); never goes below 0. */
+export async function refundQuota(kv: KV, key: string): Promise<void> {
+  const n = await kv.incrBy(key, -1);
+  if (n < 0) await kv.incrBy(key, -n);
 }
 
 // Prices in USD per million tokens. Cache read/write are billed at the input rate here
@@ -43,14 +45,41 @@ export function usageCostUsd(u: {
   return (input * INPUT_PER_MTOK + u.output_tokens * OUTPUT_PER_MTOK) / 1e6;
 }
 
-const budgetKey = (now: Clock) => `budget:${dayKey(now)}`;
+const budgetKey = (day: string) => `budget:${day}`;
 
-export async function recordSpend(kv: KV, usd: number, now: Clock = sysNow): Promise<void> {
-  await kv.incrBy(budgetKey(now), Math.ceil(usd * 1e6), 48 * 3600);
+/** Per-analysis cost estimate callers reserve up front (a ceiling, settled to actual afterwards). */
+export const MAX_ANALYSIS_COST_USD = 0.5;
+
+export type BudgetReservation = { ok: boolean; reservationMicro: number; dayKey: string };
+
+/** Atomically reserve estUsd against the daily cap: incrBy first, roll back if over. */
+export async function reserveBudget(
+  kv: KV,
+  estUsd: number,
+  capUsd: number,
+  now: Clock = sysNow,
+): Promise<BudgetReservation> {
+  if (!Number.isFinite(estUsd) || estUsd < 0) throw new Error('reserveBudget: estUsd must be a finite non-negative number');
+  const key = budgetKey(dayKey(now));
+  const reservationMicro = Math.ceil(estUsd * 1e6);
+  const total = await kv.incrBy(key, reservationMicro, 48 * 3600);
+  if (total > Math.round(capUsd * 1e6)) {
+    await kv.incrBy(key, -reservationMicro);
+    return { ok: false, reservationMicro, dayKey: key };
+  }
+  return { ok: true, reservationMicro, dayKey: key };
 }
 
+/** Adjust the reservation to actual spend on the same day key it was made on. */
+export async function settleBudget(kv: KV, reservation: BudgetReservation, actualUsd: number): Promise<void> {
+  if (!Number.isFinite(actualUsd) || actualUsd < 0) return; // keep the full reservation
+  const delta = Math.ceil(actualUsd * 1e6) - reservation.reservationMicro;
+  if (delta !== 0) await kv.incrBy(reservation.dayKey, delta);
+}
+
+/** Read-only, for UI ("capacity left"); not a gate (use reserveBudget). */
 export async function budgetAvailable(kv: KV, capUsd: number, now: Clock = sysNow): Promise<boolean> {
-  const micro = (await kv.get<number>(budgetKey(now))) ?? 0;
+  const micro = (await kv.get<number>(budgetKey(dayKey(now)))) ?? 0;
   return micro < Math.round(capUsd * 1e6);
 }
 
@@ -87,6 +116,8 @@ export async function getPlan(
   return { plan: 'free' };
 }
 
+// NOTE: read-modify-write, not atomic. The caller must make payment confirmation idempotent
+// per tx signature (e.g. kv.set(`tx:${sig}`, 1, { nx: true }) before calling), or a replay extends Pro twice.
 export async function grantPro(kv: KV, wallet: string, days = 30, now: Clock = sysNow): Promise<string> {
   const cur = await kv.get<string>(`pro:${wallet}`);
   const base = Math.max(now(), cur ? Date.parse(cur) || 0 : 0);

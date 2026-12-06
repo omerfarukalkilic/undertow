@@ -7,7 +7,9 @@ import {
   getPlan,
   grantPro,
   rateLimitIp,
-  recordSpend,
+  reserveBudget,
+  settleBudget,
+  MAX_ANALYSIS_COST_USD,
   refundQuota,
   setCachedReport,
   usageCostUsd,
@@ -20,10 +22,10 @@ describe('quota', () => {
     const kv = new MemoryKV();
     for (let i = 1; i <= 3; i++) {
       const r = await consumeQuota(kv, W, 'free');
-      expect(r).toEqual({ ok: true, used: i, limit: 3 });
+      expect(r).toMatchObject({ ok: true, used: i, limit: 3 });
     }
-    expect(await consumeQuota(kv, W, 'free')).toEqual({ ok: false, used: 3, limit: 3 });
-    expect(await consumeQuota(kv, W, 'free')).toEqual({ ok: false, used: 3, limit: 3 });
+    expect(await consumeQuota(kv, W, 'free')).toMatchObject({ ok: false, used: 3, limit: 3 });
+    expect(await consumeQuota(kv, W, 'free')).toMatchObject({ ok: false, used: 3, limit: 3 });
   });
 
   it('concurrent 5 consumeQuota via Promise.all → exactly 3 ok', async () => {
@@ -35,14 +37,26 @@ describe('quota', () => {
   it('refundQuota restores one use', async () => {
     const kv = new MemoryKV();
     for (let i = 0; i < 3; i++) await consumeQuota(kv, W, 'free');
-    await refundQuota(kv, W);
+    await refundQuota(kv, (await consumeQuota(kv, W, 'free')).key);
+    await refundQuota(kv, (await consumeQuota(kv, W, 'free')).key);
     expect((await consumeQuota(kv, W, 'free')).ok).toBe(true);
   });
 
   it('pro limit is 10', async () => {
     const kv = new MemoryKV();
     for (let i = 0; i < 10; i++) expect((await consumeQuota(kv, W, 'pro')).ok).toBe(true);
-    expect(await consumeQuota(kv, W, 'pro')).toEqual({ ok: false, used: 10, limit: 10 });
+    expect(await consumeQuota(kv, W, 'pro')).toMatchObject({ ok: false, used: 10, limit: 10 });
+  });
+
+  it('refund after midnight hits the original day; double refund never goes below 0', async () => {
+    let t = Date.UTC(2026, 0, 1, 23, 59);
+    const kv = new MemoryKV(() => t);
+    const r = await consumeQuota(kv, W, 'free', () => t);
+    t += 2 * 60_000;
+    await refundQuota(kv, r.key);
+    await refundQuota(kv, r.key);
+    expect(await kv.get(r.key)).toBe(0);
+    expect(await kv.get(`quota:${W}:2026-01-02`)).toBeNull();
   });
 
   it('resets on the next UTC day', async () => {
@@ -56,12 +70,39 @@ describe('quota', () => {
 });
 
 describe('budget', () => {
-  it('budget: spend 4.99 available, +0.02 not available', async () => {
+  it('concurrent 20 reserveBudget(0.5) with cap 5 → exactly 10 ok', async () => {
     const kv = new MemoryKV();
-    await recordSpend(kv, 4.99);
-    expect(await budgetAvailable(kv, 5)).toBe(true);
-    await recordSpend(kv, 0.02);
+    const rs = await Promise.all(Array.from({ length: 20 }, () => reserveBudget(kv, MAX_ANALYSIS_COST_USD, 5)));
+    expect(rs.filter((r) => r.ok)).toHaveLength(10);
     expect(await budgetAvailable(kv, 5)).toBe(false);
+  });
+
+  it('settle lowers to actual', async () => {
+    const kv = new MemoryKV();
+    const r = await reserveBudget(kv, 0.5, 5);
+    await settleBudget(kv, r, 0.1);
+    expect(await kv.get(r.dayKey)).toBe(100_000);
+  });
+
+  it('settle with NaN leaves reservation', async () => {
+    const kv = new MemoryKV();
+    const r = await reserveBudget(kv, 0.5, 5);
+    await settleBudget(kv, r, NaN);
+    expect(await kv.get(r.dayKey)).toBe(500_000);
+  });
+
+  it('reserve with NaN throws', async () => {
+    await expect(reserveBudget(new MemoryKV(), NaN, 5)).rejects.toThrow();
+  });
+
+  it('settle after UTC midnight adjusts the original day key', async () => {
+    let t = Date.UTC(2026, 0, 1, 23, 59);
+    const kv = new MemoryKV(() => t);
+    const r = await reserveBudget(kv, 0.5, 5, () => t);
+    t += 2 * 60_000;
+    await settleBudget(kv, r, 0.2);
+    expect(await kv.get(r.dayKey)).toBe(200_000);
+    expect(await kv.get('budget:2026-01-02')).toBeNull();
   });
 
   it('usageCostUsd(1e6 in, 1e6 out) === 24', () => {
