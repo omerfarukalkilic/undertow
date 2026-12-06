@@ -1,0 +1,276 @@
+import type Anthropic from '@anthropic-ai/sdk';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { cg } from '@/lib/coingecko/client';
+import type { TokenSnapshot } from '@/lib/collect';
+import { EvidenceStore } from '@/lib/evidence';
+import { runAgent, type AnthropicLike } from './run';
+
+vi.mock('@/lib/env', () => ({ getEnv: () => ({ ANTHROPIC_MODEL: 'claude-opus-5-5' }) }));
+vi.mock('@/lib/coingecko/client', () => ({
+  cg: { poolTrades: vi.fn(), poolOhlcv: vi.fn(), topHolders: vi.fn(), holdersChart: vi.fn(), poolDetails: vi.fn(), walletTrades: vi.fn() },
+}));
+
+const HOLDER = '5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1';
+const POOL = 'POOLaddr1111111111111111111111111111111111';
+
+const snapshot = {
+  mint: 'MINT',
+  name: 'Tok',
+  symbol: 'TOK',
+  pools: [{ address: POOL, name: 'TOK / SOL', reserveUsd: 1234, volumeUsd: { h24: 99 }, poolCreatedAt: '2026-12-01T00:00:00Z', evidenceId: 'E1' }],
+  availability: { pools: 'ok' },
+} as unknown as TokenSnapshot;
+
+const usage = { input_tokens: 1000, output_tokens: 200, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
+
+type Block = Anthropic.ContentBlock;
+let seq = 0;
+const toolUse = (name: string, input: unknown): Block => ({ type: 'tool_use', id: `tu_${++seq}`, name, input }) as Block;
+const text = (t: string): Block => ({ type: 'text', text: t, citations: null }) as Block;
+const msg = (content: Block[], stop_reason: Anthropic.StopReason = 'tool_use', u = usage): Anthropic.Message =>
+  ({ id: `msg_${++seq}`, type: 'message', role: 'assistant', model: 'claude-opus-5-5', content, stop_reason, stop_sequence: null, usage: u }) as unknown as Anthropic.Message;
+
+type Step = Anthropic.Message | Error;
+function fakeClient(steps: Step[]) {
+  const requests: Anthropic.MessageCreateParamsNonStreaming[] = [];
+  const client: AnthropicLike = {
+    messages: {
+      create: async (params) => {
+        // snapshot the request: the loop keeps mutating its messages array
+        requests.push(structuredClone(params));
+        const s = steps.shift();
+        if (!s) throw new Error('fake client: no more responses');
+        if (s instanceof Error) throw s;
+        return s;
+      },
+    },
+  };
+  return { client, requests };
+}
+
+const validDraft = {
+  summary: 'Risk is driven by concentration.',
+  keyPoints: [
+    { text: 'One wallet holds a lot.', figures: [] },
+    { text: 'Liquidity is thin.', figures: [] },
+    { text: 'Trading is quiet.', figures: [] },
+  ],
+  findings: [],
+  agentEvents: [],
+};
+const invalidDraft = { summary: 'x', keyPoints: [], findings: [], agentEvents: [] };
+
+let store: EvidenceStore;
+const base = () => ({ snapshot, signals: [], level: 'High' as const, events: [], store });
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(cg.topHolders).mockResolvedValue([{ rank: 1, address: HOLDER, percentage: 20 }] as never);
+  store = new EvidenceStore();
+  store.add('coingecko:token_pools', 'Pool TOK / SOL', { reserveUsd: 1234 });
+});
+
+const toolResults = (req: Anthropic.MessageCreateParamsNonStreaming) => {
+  const last = req.messages.at(-1)!;
+  expect(last.role).toBe('user');
+  return (last.content as Anthropic.ContentBlockParam[]).filter((b): b is Anthropic.ToolResultBlockParam => b.type === 'tool_result');
+};
+
+describe('runAgent', () => {
+  it('tool call then submit_report → draft returned, trace length 1, cost > 0', async () => {
+    const { client, requests } = fakeClient([msg([toolUse('get_top_holders', {})]), msg([toolUse('submit_report', validDraft)])]);
+    const r = await runAgent({ ...base(), client });
+    expect(r.error).toBeUndefined();
+    expect(r.draft).toEqual(validDraft);
+    expect(r.trace).toEqual([{ tool: 'get_top_holders', input: {}, evidenceAdded: ['E2'] }]);
+    expect(r.costUsd).toBeGreaterThan(0);
+    expect(requests).toHaveLength(2);
+    expect(requests[0].model).toBe('claude-opus-5-5');
+    expect(requests[0].max_tokens).toBe(6000);
+  });
+
+  it('7 non-submit tool calls → error tool_limit', async () => {
+    const steps = Array.from({ length: 7 }, () => msg([toolUse('get_top_holders', {})]));
+    const { client, requests } = fakeClient(steps);
+    const r = await runAgent({ ...base(), client });
+    expect(r.error).toBe('tool_limit');
+    expect(r.draft).toBeNull();
+    expect(r.trace).toHaveLength(6);
+    expect(cg.topHolders).toHaveBeenCalledTimes(6);
+    expect(requests).toHaveLength(7);
+    // the 7th request carries the "submit now" turn
+    const lastUser = requests[6].messages.at(-1)!.content as Anthropic.ContentBlockParam[];
+    expect(lastUser.some((b) => b.type === 'text' && /submit_report now/.test(b.text))).toBe(true);
+  });
+
+  it('invalid report twice → invalid_report', async () => {
+    const { client, requests } = fakeClient([msg([toolUse('submit_report', invalidDraft)]), msg([toolUse('submit_report', invalidDraft)])]);
+    const r = await runAgent({ ...base(), client });
+    expect(r.error).toBe('invalid_report');
+    expect(r.draft).toBeNull();
+    expect(requests).toHaveLength(2);
+    const [res] = toolResults(requests[1]);
+    expect(res.is_error).toBe(true);
+    expect(String(res.content)).toMatch(/INVALID_INPUT/);
+  });
+
+  it('invalid report then valid → draft returned', async () => {
+    const { client } = fakeClient([msg([toolUse('submit_report', invalidDraft)]), msg([toolUse('submit_report', validDraft)])]);
+    const r = await runAgent({ ...base(), client });
+    expect(r.draft).toEqual(validDraft);
+  });
+
+  it('end_turn without submit twice → no_report', async () => {
+    const { client, requests } = fakeClient([msg([text('hi')], 'end_turn'), msg([text('still no')], 'end_turn')]);
+    const r = await runAgent({ ...base(), client });
+    expect(r.error).toBe('no_report');
+    expect(requests).toHaveLength(2);
+  });
+
+  it('max_tokens / refusal count as end_turn without submit', async () => {
+    const { client } = fakeClient([msg([text('cut')], 'max_tokens'), msg([], 'refusal')]);
+    const r = await runAgent({ ...base(), client });
+    expect(r.error).toBe('no_report');
+  });
+
+  it('api throws → api_error with partial cost', async () => {
+    const err = Object.assign(new Error('overloaded'), { status: 529 });
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { client } = fakeClient([msg([toolUse('get_top_holders', {})]), err]);
+    const r = await runAgent({ ...base(), client });
+    expect(r.error).toBe('api_error');
+    expect(r.costUsd).toBeCloseTo((1000 * 4 + 200 * 20) / 1e6);
+    expect(r.trace).toHaveLength(1);
+    expect(spy).toHaveBeenCalledWith('[runAgent]', 529, 'overloaded');
+    spy.mockRestore();
+  });
+
+  it('request never sets tool_choice other than auto', async () => {
+    const { client, requests } = fakeClient([
+      msg([toolUse('get_top_holders', {})]),
+      msg([text('done?')], 'end_turn'),
+      msg([toolUse('submit_report', invalidDraft)]),
+      msg([toolUse('submit_report', validDraft)]),
+    ]);
+    await runAgent({ ...base(), client });
+    expect(requests).toHaveLength(4);
+    for (const req of requests) {
+      expect(req.tool_choice).toEqual({ type: 'auto' });
+      expect(req.thinking).toEqual({ type: 'adaptive' });
+    }
+  });
+
+  it('tiny budget → budget_limit, no call made beyond budget', async () => {
+    const { client, requests } = fakeClient([msg([toolUse('submit_report', validDraft)])]);
+    const r = await runAgent({ ...base(), client, budgetUsd: 0.01 });
+    expect(r.error).toBe('budget_limit');
+    expect(r.draft).toBeNull();
+    expect(requests).toHaveLength(0);
+  });
+
+  it('budget allowing one more call sends the submit-now turn, then stops with budget_limit', async () => {
+    const big = { input_tokens: 2000, output_tokens: 6000, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
+    const { client, requests } = fakeClient([msg([toolUse('get_top_holders', {})], 'tool_use', big), msg([toolUse('get_top_holders', {})], 'tool_use', big)]);
+    // first call ≈ $0.128, worst case per call ≈ $0.13: room for 2 calls but not 3
+    const r = await runAgent({ ...base(), client, budgetUsd: 0.3 });
+    expect(r.error).toBe('budget_limit');
+    expect(requests).toHaveLength(2);
+    const lastUser = requests[1].messages.at(-1)!.content as Anthropic.ContentBlockParam[];
+    expect(lastUser.some((b) => b.type === 'text' && /submit_report now/.test(b.text))).toBe(true);
+    expect(r.costUsd).toBeLessThanOrEqual(0.3);
+  });
+
+  it('two tool_use blocks in one turn both get tool_results in one user message', async () => {
+    const a = toolUse('get_top_holders', {});
+    const b = toolUse('get_pool_details', { pool: 'NOPE' });
+    const { client, requests } = fakeClient([msg([a, b]), msg([toolUse('submit_report', validDraft)])]);
+    const r = await runAgent({ ...base(), client });
+    expect(r.draft).toEqual(validDraft);
+    const res = toolResults(requests[1]);
+    expect(res.map((x) => x.tool_use_id)).toEqual([(a as Anthropic.ToolUseBlock).id, (b as Anthropic.ToolUseBlock).id]);
+    expect(res[1].content).toBe('UNKNOWN_POOL');
+    expect(r.trace.map((t) => t.tool)).toEqual(['get_top_holders', 'get_pool_details']);
+    expect(r.trace[1].evidenceAdded).toEqual([]);
+  });
+
+  it('blocks beyond the tool limit get TOOL_LIMIT_REACHED and are not executed', async () => {
+    const { client, requests } = fakeClient([
+      msg([toolUse('get_top_holders', {}), toolUse('get_top_holders', {}), toolUse('get_top_holders', {})]),
+      msg([toolUse('submit_report', validDraft)]),
+    ]);
+    const r = await runAgent({ ...base(), client, maxToolCalls: 2 });
+    expect(r.draft).toEqual(validDraft);
+    expect(cg.topHolders).toHaveBeenCalledTimes(2);
+    const res = toolResults(requests[1]);
+    expect(res).toHaveLength(3);
+    expect(res[2]).toMatchObject({ is_error: true, content: 'TOOL_LIMIT_REACHED: call submit_report now' });
+  });
+
+  it('thinking blocks are preserved verbatim in the next request', async () => {
+    const thinking = { type: 'thinking', thinking: '', signature: 'sig-abc' } as Block;
+    const redacted = { type: 'redacted_thinking', data: 'opaque' } as Block;
+    const first = msg([thinking, text('looking'), redacted, toolUse('get_top_holders', {})]);
+    const { client, requests } = fakeClient([first, msg([toolUse('submit_report', validDraft)])]);
+    await runAgent({ ...base(), client });
+    const assistant = requests[1].messages.at(-2)!;
+    expect(assistant.role).toBe('assistant');
+    expect(assistant.content).toEqual(first.content);
+  });
+
+  it('submit_report plus another tool in the same turn, valid → finish immediately', async () => {
+    const { client, requests } = fakeClient([msg([toolUse('get_top_holders', {}), toolUse('submit_report', validDraft)])]);
+    const r = await runAgent({ ...base(), client });
+    expect(r.draft).toEqual(validDraft);
+    expect(requests).toHaveLength(1);
+    expect(r.trace.every((t) => t.tool !== 'submit_report')).toBe(true);
+  });
+
+  it('submit_report invalid plus another tool → both answered, other executed', async () => {
+    const { client, requests } = fakeClient([
+      msg([toolUse('get_top_holders', {}), toolUse('submit_report', invalidDraft)]),
+      msg([toolUse('submit_report', invalidDraft)]),
+    ]);
+    const r = await runAgent({ ...base(), client });
+    expect(r.error).toBe('invalid_report');
+    const res = toolResults(requests[1]);
+    expect(res).toHaveLength(2);
+    expect(res[0].is_error).toBeUndefined();
+    expect(res[1].is_error).toBe(true);
+    expect(r.trace).toHaveLength(1);
+  });
+
+  it('pause_turn is re-sent as-is, at most 2 times', async () => {
+    const paused = msg([text('working')], 'pause_turn');
+    const { client, requests } = fakeClient([paused, msg([toolUse('submit_report', validDraft)])]);
+    const r = await runAgent({ ...base(), client });
+    expect(r.draft).toEqual(validDraft);
+    expect(requests).toHaveLength(2);
+    expect(requests[1].messages.at(-1)).toEqual({ role: 'assistant', content: paused.content });
+
+    const many = fakeClient([msg([], 'pause_turn'), msg([], 'pause_turn'), msg([], 'pause_turn')]);
+    const r2 = await runAgent({ ...base(), client: many.client });
+    expect(r2.error).toBe('no_report');
+    expect(many.requests).toHaveLength(3);
+  });
+
+  it('cache_control on the last tool and on the system block', async () => {
+    const { client, requests } = fakeClient([msg([toolUse('submit_report', validDraft)])]);
+    await runAgent({ ...base(), client });
+    const req = requests[0];
+    const tools = req.tools as Anthropic.Tool[];
+    expect(tools.at(-1)!.cache_control).toEqual({ type: 'ephemeral' });
+    expect(tools.slice(0, -1).every((t) => t.cache_control === undefined)).toBe(true);
+    expect(Array.isArray(req.system)).toBe(true);
+    expect((req.system as Anthropic.TextBlockParam[])[0].cache_control).toEqual({ type: 'ephemeral' });
+  });
+
+  it('user message digest carries evidence values with their ids', async () => {
+    const { client, requests } = fakeClient([msg([toolUse('submit_report', validDraft)])]);
+    await runAgent({ ...base(), client });
+    const first = requests[0].messages[0].content as string;
+    expect(first).toContain('Risk level (fixed by code, do not change): High');
+    expect(first).toContain('"E1"');
+    expect(first).toContain('1234');
+    expect(first).toContain(POOL);
+  });
+});
