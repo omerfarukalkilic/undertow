@@ -102,8 +102,11 @@ describe('collectTokenData', () => {
 
   it("token with zero pools returns pools=[] and availability.pools='ok'", async () => {
     vi.stubGlobal('fetch', router({ pools: () => json({ data: [] }) }));
-    const s = await collectTokenData('MINT_JUP', new EvidenceStore(), { rpc: rpcWith().rpc });
+    const store = new EvidenceStore();
+    const s = await collectTokenData('MINT_JUP', store, { rpc: rpcWith().rpc });
     expect(s.pools).toEqual([]);
+    expect(s.poolsEvidenceId).toBeDefined();
+    expect(store.get(s.poolsEvidenceId!)?.value).toEqual({ items: [] });
     expect(s.availability.pools).toBe('ok');
     expect(s.availability.trades).toBe('not_found');
   });

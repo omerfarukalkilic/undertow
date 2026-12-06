@@ -10,6 +10,7 @@ import { getMintInfo, type MintInfo, type RpcLike } from '@/lib/solana/rpc';
  * is exactly the parsed object (or `{ items }` for lists) so `store.resolveNumber(id, path)` works
  * with the same field names the snapshot uses. `evidenceId` is stored next to the data, not inside the value.
  *
+ *   poolList              value = { items }       the pool list response, recorded even when empty (cites 'no pools found')
  *   pool (one per pool)   value = Pool            e.g. `reserveUsd`, `fdvUsd`, `volumeUsd.h24`, `tx24h.sells`, `priceChange.h24`
  *   info                  value = TokenInfo       e.g. `holders.count`, `holders.distribution.top10`, `gtScore`, `developerHoldingPercent`
  *   topHolders            value = { items }       e.g. `items.0.percentage`, `items.0.amount`
@@ -52,6 +53,7 @@ export interface TokenSnapshot {
   name: string | null;
   symbol: string | null;
   pools: PoolSnap[];
+  poolsEvidenceId?: EvidenceId; // pool list response (also recorded when empty)
   info?: InfoSnap;
   topHolders?: HoldersSnap;
   holdersHistory?: HistorySnap;
@@ -112,6 +114,7 @@ export async function collectTokenData(mint: string, store: EvidenceStore, opts:
   const snap: TokenSnapshot = { mint, name: null, symbol: null, pools: [], availability };
 
   if (poolsR.status === 'fulfilled') {
+    snap.poolsEvidenceId = store.add('coingecko:token_pools', `Pool list ${mint}`, { items: poolsR.value });
     snap.pools = poolsR.value.map((p) => ({ ...p, evidenceId: store.add('coingecko:token_pools', `Pool ${p.name} (${p.address})`, p) }));
   }
   if (infoR.status === 'fulfilled') {

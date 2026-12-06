@@ -38,6 +38,7 @@ function healthy(): TokenSnapshot {
     name: 'Tkn',
     symbol: 'TKN',
     pools: [pool()],
+    poolsEvidenceId: 'E8',
     info: { gtScore: 80, evidenceId: 'E2' } as unknown as TokenSnapshot['info'],
     topHolders: { items: [{ rank: 1, address: 'a', label: null, amount: 1, percentage: 10, value: null }], evidenceId: 'E3' },
     holdersHistory: {
@@ -104,14 +105,14 @@ describe('snapshotSignals', () => {
       s.topHolders!.items[0].percentage = p;
       return sig(s, 'top10_share').severity;
     };
-    expect([at(30), at(30.1), at(50.1), at(80.1)]).toEqual(['none', 'medium', 'high', 'critical']);
+    expect([at(50), at(50.1), at(80.1), at(95.1)]).toEqual(['none', 'medium', 'high', 'critical']);
   });
 
   it('top10_share sums only the first 10 holders', () => {
     const s = healthy();
-    s.topHolders!.items = Array.from({ length: 12 }, (_, i) => ({ rank: i + 1, address: `a${i}`, label: null, amount: 1, percentage: 5, value: null }));
-    expect(sig(s, 'top10_share')).toMatchObject({ value: 50, severity: 'medium' });
-    expect(sig(s, 'top10_share').summary).toBe('Top 10 holders own 50% of supply');
+    s.topHolders!.items = Array.from({ length: 12 }, (_, i) => ({ rank: i + 1, address: `a${i}`, label: null, amount: 1, percentage: 6, value: null }));
+    expect(sig(s, 'top10_share')).toMatchObject({ value: 60, severity: 'medium' });
+    expect(sig(s, 'top10_share').summary).toBe('Top 10 holders own 60% of supply');
   });
 
   it('thresholds: liquidity', () => {
@@ -140,7 +141,7 @@ describe('snapshotSignals', () => {
       return sig(s, 'buy_sell_imbalance');
     };
     expect([at(200, 100).severity, at(201, 100).severity, at(501, 100).severity]).toEqual(['none', 'medium', 'high']);
-    expect(at(10, 0)).toMatchObject({ severity: 'high', status: 'ok' });
+    expect(at(10, 0)).toMatchObject({ severity: 'high', status: 'ok', value: 10, summary: 'Only sells in last 24h ($10)' });
   });
 
   it('buy_sell_imbalance falls back to trades with the real time span', () => {
@@ -187,7 +188,7 @@ describe('snapshotSignals', () => {
       s.pools = [pool({ reserveUsd: 100, fdvUsd: fdv })];
       return sig(s, 'fdv_liq_ratio').severity;
     };
-    expect([at(5000), at(5001), at(20001)]).toEqual(['none', 'medium', 'high']);
+    expect([at(5000), at(5001), at(20000), at(20001), at(1_000_000)]).toEqual(['none', 'low', 'low', 'medium', 'medium']);
   });
 
   it('thresholds: gt_score; null score is unavailable', () => {
@@ -230,7 +231,7 @@ describe('snapshotSignals', () => {
 
   it('status mapping: skipped → not_checked, plan/error/not_found → unavailable', () => {
     const s = healthy();
-    s.availability = { ...s.availability, topHolders: 'skipped', holdersHistory: 'skipped', poolDetails: 'plan', mintInfo: 'error', devTrades: 'not_found' };
+    s.availability = { ...s.availability, topHolders: 'skipped', holdersHistory: 'skipped', poolDetails: 'plan', mintInfo: 'error', info: 'error' };
     expect(sig(s, 'top10_share').status).toBe('not_checked');
     expect(sig(s, 'holder_trend').status).toBe('not_checked');
     expect(sig(s, 'lp_locked').status).toBe('unavailable');
@@ -238,9 +239,29 @@ describe('snapshotSignals', () => {
     expect(sig(s, 'dev_holding').status).toBe('unavailable');
   });
 
-  it('quick-mode devTrades skipped → dev_holding not_checked', () => {
+  it('dev_holding does not depend on devTrades: plan + info ok + holdingPct 12 → ok/medium', () => {
     const s = healthy();
-    s.availability.devTrades = 'skipped';
+    s.availability.devTrades = 'plan';
+    s.developer = { address: 'D', holdingPct: 12 };
+    expect(sig(s, 'dev_holding')).toMatchObject({ status: 'ok', severity: 'medium', value: 12 });
+  });
+
+  it('dev_holding unavailable without a developer address', () => {
+    const s = healthy();
+    s.developer = undefined;
+    expect(sig(s, 'dev_holding').status).toBe('unavailable');
+  });
+
+  it('two high snapshot signals → Critical (synthetic)', () => {
+    const s = healthy();
+    s.mintInfo!.mintAuthority = 'X';
+    s.mintInfo!.freezeAuthority = 'Y';
+    expect(computeLevel(snapshotSignals(s, NOW))).toBe('Critical');
+  });
+
+  it('info skipped → dev_holding not_checked', () => {
+    const s = healthy();
+    s.availability.info = 'skipped';
     expect(sig(s, 'dev_holding').status).toBe('not_checked');
   });
 
@@ -249,9 +270,12 @@ describe('snapshotSignals', () => {
     const bad = healthy();
     bad.availability = { ...bad.availability, topHolders: 'plan', info: 'error', poolDetails: 'skipped' };
     variants.push(bad);
+    const none = healthy();
+    none.pools = [];
+    variants.push(none);
     for (const v of variants) {
       for (const x of snapshotSignals(v, NOW)) {
-        if (x.status === 'ok' && !(x.id === 'liquidity' && v.pools.length === 0)) expect(x.evidence.length).toBeGreaterThanOrEqual(1);
+        if (x.status === 'ok') expect(x.evidence.length).toBeGreaterThanOrEqual(1);
         if (x.status !== 'ok') expect(x).toMatchObject({ severity: 'none', value: null });
         expect(x.summary.length).toBeLessThanOrEqual(120);
       }
@@ -300,7 +324,7 @@ describe('JUP fixture', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('JUP fixture → every ok signal evidenced; brief thresholds give Critical (top10 64.7% and FDV/liq 446x are both high)', async () => {
+  it('JUP fixture → level Low or Medium; top10_share and fdv_liq_ratio are medium', async () => {
     const info = fx('jup.info.json');
     info.data.attributes.developer_address = 'WALLET_DEV';
     info.data.attributes.developer_holding_percentage = '3.5';
@@ -321,11 +345,10 @@ describe('JUP fixture', () => {
 
     const sigs = snapshotSignals(snap, Date.parse('2026-06-01T00:00:00Z'));
     const level = computeLevel(sigs);
-    // NOTE: the brief expected Low/Medium here, but the verbatim thresholds flag JUP twice as high
-    // (top10_share > 50, fdv_liq_ratio > 200), so the level is Critical. Thresholds left untouched; see report.
-    expect(sigs.filter((x) => x.severity === 'high').map((x) => x.id)).toEqual(['top10_share', 'fdv_liq_ratio']);
-    expect(sigs.filter((x) => x.status === 'ok' && x.severity !== 'high' && x.severity !== 'none')).toEqual([]);
-    expect(level).toBe('Critical');
+    const sev = (id: string) => sigs.find((x) => x.id === id)!.severity;
+    expect(sev('top10_share')).toBe('medium');
+    expect(sev('fdv_liq_ratio')).toBe('medium');
+    expect(['Low', 'Medium']).toContain(level);
     for (const x of sigs) if (x.status === 'ok') expect(x.evidence.length).toBeGreaterThanOrEqual(1);
   });
 });

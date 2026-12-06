@@ -14,7 +14,7 @@ import type { Severity, Signal, SnapshotSignalId } from './types';
  *   fdv_liq_ratio       top pool fdvUsd / total liquidity
  *   gt_score            info.gtScore
  *   holder_trend        holdersHistory first vs last point (decline %)
- *   dev_holding         developer.holdingPct (needs info + devTrades available)
+ *   dev_holding         developer.holdingPct (needs info available; devTrades not required)
  *   lp_locked           poolDetails.lockedLiquidityPct
  */
 
@@ -89,7 +89,7 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
       const first = items.slice(0, 10);
       const share = first.reduce((sum, h) => sum + h.percentage, 0);
       const who = first.length === 10 ? 'Top 10 holders' : `Top ${first.length} holders`;
-      out.push(ok('top10_share', above(share, 30, 50, 80), share, `${who} own ${num(share)}% of supply`, [s.topHolders.evidenceId]));
+      out.push(ok('top10_share', above(share, 50, 80, 95), share, `${who} own ${num(share)}% of supply`, [s.topHolders.evidenceId]));
     }
   }
 
@@ -97,7 +97,7 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
   {
     const g = status('pools');
     if (g !== 'go') out.push(miss('liquidity', g, 'Liquidity'));
-    else if (s.pools.length === 0) out.push(ok('liquidity', 'high', 0, 'No trading pools found', []));
+    else if (s.pools.length === 0) out.push(ok('liquidity', 'high', 0, 'No trading pools found', s.poolsEvidenceId ? [s.poolsEvidenceId] : []));
     else {
       const sev = below(totalLiq, 100_000, 10_000);
       out.push(ok('liquidity', sev, totalLiq, `Total liquidity is ${usd(totalLiq)} across ${s.pools.length} pools`, poolEv));
@@ -146,7 +146,7 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
       const st = av.poolDetails === 'skipped' && av.trades === 'skipped' ? 'not_checked' : 'unavailable';
       out.push(miss('buy_sell_imbalance', st, 'Buy/sell balance'));
     } else if (buyUsd === 0) {
-      out.push(ok('buy_sell_imbalance', 'high', null, `Only sells (${usd(sellUsd)}) and no buys (${tail})`, ev));
+      out.push(ok('buy_sell_imbalance', 'high', sellUsd, `Only sells in ${tail === '24h' ? 'last 24h' : tail} (${usd(sellUsd)})`, ev));
     } else {
       const r = sellUsd / buyUsd;
       const label = tail === '24h' ? '24h' : `(${tail})`;
@@ -184,7 +184,7 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
     if (g !== 'go' || !top || fdv === null || totalLiq <= 0) out.push(miss('fdv_liq_ratio', g === 'go' ? 'unavailable' : g, 'FDV to liquidity'));
     else {
       const r = fdv / totalLiq;
-      out.push(ok('fdv_liq_ratio', above(r, 50, 200), r, `FDV is ${num(r)}x liquidity (${usd(fdv)} vs ${usd(totalLiq)})`, [top.evidenceId, ...poolEv.filter((e) => e !== top.evidenceId)]));
+      out.push(ok('fdv_liq_ratio', (r > 200 ? 'medium' : r > 50 ? 'low' : 'none') satisfies Severity, r, `FDV is ${num(r)}x liquidity (${usd(fdv)} vs ${usd(totalLiq)})`, [top.evidenceId, ...poolEv.filter((e) => e !== top.evidenceId)]));
     }
   }
 
@@ -214,7 +214,7 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
 
   // --- dev_holding
   {
-    const g = status('info', 'devTrades');
+    const g = status('info');
     const pct = s.developer?.holdingPct ?? null;
     if (g !== 'go' || !s.info || pct === null) out.push(miss('dev_holding', g === 'go' ? 'unavailable' : g, 'Developer holding'));
     else out.push(ok('dev_holding', above(pct, 5, 20), pct, `Developer wallet holds ${num(pct)}% of supply`, [s.info.evidenceId]));
