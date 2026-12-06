@@ -17,13 +17,21 @@ export type { Figure, Claim, ReportDraft, VerifiedReport } from '@/lib/agent/rep
  * figure must be matched by a % token.
  * Figure vs evidence: relative tol only; both 0 matches. No ratio conversion: evidence percentages are already in
  * percent units (3.5 means 3.5%), so figure 50 never matches evidence 0.5.
- * Magnitude suffixes (optional spaces before, case-insensitive): k/m/b, thousand/million/billion/trillion/hundred (+plural),
- * bn/mn/mln/mm/mil/mio, bps, x/×, %/percent/pct; any suffix, sign, $, decimals, comma, or being part of a ratio (60:40) or
- * fraction (1/2) removes the small-integer exemption. Times are stripped only with UTC/GMT/am/pm or after "at ".
- * Exempt text numbers: plain integers 1..10 (not glued to letters), years 2009-2100 only with a context word before
- * (in/since/by/from/until/during/early/late/mid/Q1-4/month name) AND end/punctuation/month/quarter after, a day 1-31
- * right after a month name, window tokens 1h 6h 24h 7d 14d 30d. ISO dates, HH:MM times and
- * evidence ids (E12) are stripped before parsing.
+ * Magnitude suffixes (optional spaces before, case-insensitive): k/m/b, word magnitudes (thousand, million, billion,
+ * trillion, hundred + plurals; bn/bln/mn/mln/mm/mil/bil/mio/tn) which chain multiplicatively ("5 hundred thousand" =
+ * 500000), bps, x/×, %/percent/pct. Anything else after a number ("percentage points", "per cent", "basis points",
+ * "times", "Ks") is just not a recognised suffix, so the number needs backing.
+ * Exemptions are an ALLOWLIST, the default is "needs backing":
+ *  - integers 1..10 written bare (no sign/decimals/$/suffix/comma, not part of a ratio or fraction, not glued to a
+ *    preceding letter) AND followed by optional whitespace + one of: wallet(s) holder(s) pool(s) trade(s) sell(s)
+ *    sale(s) buy(s) buyer(s) seller(s) transaction(s) tx(s) event(s) signal(s) address(es) account(s) whale(s)
+ *    exchange(s). End of text or punctuation after the number means it needs backing. "Q1".."Q4" tokens are exempt.
+ *  - years 2009-2100, bare 4-digit, with a context word before (in/since/by/from/until/during/early/late/mid/Q1-4/
+ *    month name) AND end/punctuation (not "-")/month/quarter after ("in 2024, the pool" ok, "in 2050 wallets" not).
+ *  - window tokens 1h 6h 24h 7d 14d 30d (case-insensitive) and evidence ids (E12), stripped before parsing.
+ *  - ISO dates (2026-12-01, with optional time) stripped; month-day forms ("Dec 31") are NOT exempt, dates must be ISO.
+ *  - times HH:MM (HH 0-23, MM 0-59) stripped only when followed by UTC/GMT/am/pm or preceded by "at " (any case);
+ *    otherwise both parts are extracted ("Split at 60:40" is rejected).
  * Summary has no figures of its own: its numbers may match figures of claims/events that were themselves verified.
  *
  * Known limits: spelled-out numbers ("half", "twelve") are NOT caught; the Task 9 prompt must require digits.
@@ -43,47 +51,51 @@ interface PoolEntry {
 }
 
 const STRIP_RE =
-  /\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?\b|\b\d{1,2}:\d{2}(?::\d{2})?\b(?=[ \t]*(?:UTC|GMT|am|pm)\b)|(?<=\bat )\d{1,2}:\d{2}(?::\d{2})?\b|\bE\d+\b|\b(?:1[hH]|6[hH]|24[hH]|7[dD]|14[dD]|30[dD])\b/g;
-const NUM_RE =
-  /(?<![\d.])(?:(?<!\w)([-−]))?(\$)?(?:(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?|\.(\d+))(?:[ \t]*(thousands?|millions?|billions?|trillions?|hundreds?|mln|mn|mm|bn|mil|mio)(?![a-z])|[ \t]*([kmb])(?![a-z])|[ \t]*(%|percent(?![a-z])|pct(?![a-z]))|[ \t]*(bps(?![a-z]))|[ \t]*([x×])(?![a-z]))?/gi;
+  /\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?\b|\bE\d+\b|\b(?:1[hH]|6[hH]|24[hH]|7[dD]|14[dD]|30[dD])\b/g;
+const TIME = '(?:[01]?\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?';
+const TIME_RE = new RegExp(`\\b${TIME}\\b(?=[ \\t]*(?:UTC|GMT|am|pm)\\b)|(?<=\\bat )${TIME}\\b`, 'gi');
+const WORD = 'thousands?|millions?|billions?|trillions?|hundreds?|mln|mn|mm|bn|bln|mil|bil|mio|tn';
+const NUM_RE = new RegExp(
+  String.raw`(?<![\d.])(?:(?<!\w)([-−]))?(\$)?(?:(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?|\.(\d+))` +
+    String.raw`(?:((?:[ \t]*(?:${WORD})(?![a-z]))+)|[ \t]*([kmb])(?![a-z])|[ \t]*(%|percent(?![a-z])|pct(?![a-z]))|[ \t]*(bps(?![a-z]))|[ \t]*([x×])(?![a-z]))?`,
+  'gi',
+);
 const MULT: Record<string, number> = {
-  k: 1e3, thousand: 1e3, thousands: 1e3,
-  m: 1e6, mm: 1e6, mn: 1e6, mln: 1e6, mil: 1e6, mio: 1e6, million: 1e6, millions: 1e6,
-  b: 1e9, bn: 1e9, billion: 1e9, billions: 1e9,
-  trillion: 1e12, trillions: 1e12,
-  hundred: 100, hundreds: 100,
+  k: 1e3, thousand: 1e3, m: 1e6, mm: 1e6, mn: 1e6, mln: 1e6, mil: 1e6, mio: 1e6, million: 1e6,
+  b: 1e9, bn: 1e9, bln: 1e9, bil: 1e9, billion: 1e9, trillion: 1e12, tn: 1e12, hundred: 100,
 };
+const wordMult = (w: string) => MULT[w.toLowerCase().replace(/s$/, '')] ?? 1;
+const WORD_RE = new RegExp(WORD, 'gi');
+const COUNT_NOUN_RE = /^[ \t]*(?:wallets?|holders?|pools?|trades?|sells?|sales?|buys?|buyers?|sellers?|transactions?|txs?|events?|signals?|address(?:es)?|accounts?|whales?|exchanges?)(?![a-z])/i;
 const MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
-const DAY_CTX_RE = new RegExp(`\\b${MONTH}[ \\t]+$`, 'i');
-const YEAR_AFTER_RE = new RegExp(`^[ \\t]*(?:$|[,.;:)!?\\-–—]|(?:${MONTH}|Q[1-4])(?![a-z]))`, 'i');
-const YEAR_CTX_RE =
-  /(?:\b(?:in|since|by|from|until|during|early|late|mid|Q[1-4])|\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:\s+\d{1,2},?)?)[\s-]+$/i;
+const YEAR_AFTER_RE = new RegExp(`^[ \\t]*(?:$|[,.;:)!?]|(?:${MONTH}|Q[1-4])(?![a-z]))`, 'i');
+const YEAR_CTX_RE = new RegExp(`(?:\\b(?:in|since|by|from|until|during|early|late|mid|Q[1-4])|\\b${MONTH})[\\s-]+$`, 'i');
 
 function parseNumbers(text: string): ParsedNumber[] {
-  const src = text.replace(STRIP_RE, ' ');
+  const src = text.replace(STRIP_RE, ' ').replace(TIME_RE, ' ');
   const out: ParsedNumber[] = [];
   for (const m of src.matchAll(NUM_RE)) {
-    const [whole, sign, dollar, int, frac, lead, word, letter, pctTok, bps, times] = m;
-    const suffix = (word ?? letter)?.toLowerCase();
-    const mult = suffix ? MULT[suffix] : 1;
+    const [whole, sign, dollar, int, frac, lead, words, letter, pctTok, bps, times] = m;
+    const suffix = words ?? letter;
+    const mult = words ? [...words.matchAll(WORD_RE)].reduce((a, w) => a * wordMult(w[0]), 1) : letter ? wordMult(letter) : 1;
     const fracDigits = frac ?? lead;
     const abs = Number(`${int ? int.replace(/,/g, '') : '0'}${fracDigits ? `.${fracDigits}` : ''}`) * mult;
     const value = sign ? -abs : abs;
     const halfUnit = 0.5 * 10 ** -(fracDigits?.length ?? 0) * mult;
     const idx = m.index ?? 0;
     const prev = idx > 0 ? src[idx - 1] : '';
-    const next = src[idx + whole.length] ?? '';
+    const after = src.slice(idx + whole.length);
     const plain = !sign && !dollar && !fracDigits && !suffix && !pctTok && !bps && !times && !int?.includes(',');
     const quarter = /^Q$/i.test(prev) && abs >= 1 && abs <= 4 && !/\w/.test(src[idx - 2] ?? '');
-    const unglued = (quarter || !/[A-Za-z]/.test(prev)) && !/[A-Za-z]/.test(next);
-    const ratio =
-      ((prev === '/' || prev === ':') && /\d/.test(src[idx - 2] ?? '')) || ((next === '/' || next === ':') && /\d/.test(src[idx + whole.length + 1] ?? ''));
+    const ratio = ((prev === '/' || prev === ':') && /\d/.test(src[idx - 2] ?? '')) || ((after[0] === '/' || after[0] === ':') && /\d/.test(after[1] ?? ''));
     let exempt = false;
-    if (plain && unglued && int && !ratio) {
-      if (abs >= 1 && abs <= 10) exempt = true;
-      else if (abs <= 31 && DAY_CTX_RE.test(src.slice(Math.max(0, idx - 12), idx))) exempt = true;
-      else if (int.length === 4 && abs >= 2009 && abs <= 2100) {
-        exempt = YEAR_CTX_RE.test(src.slice(Math.max(0, idx - 24), idx)) && YEAR_AFTER_RE.test(src.slice(idx + whole.length));
+    if (plain && int && !ratio) {
+      if (quarter) exempt = true;
+      else if (!/[A-Za-z]/.test(prev)) {
+        if (abs >= 1 && abs <= 10) exempt = COUNT_NOUN_RE.test(after);
+        else if (int.length === 4 && abs >= 2009 && abs <= 2100) {
+          exempt = YEAR_CTX_RE.test(src.slice(Math.max(0, idx - 24), idx)) && YEAR_AFTER_RE.test(after);
+        }
       }
     }
     out.push({ value, halfUnit, exempt, pct: Boolean(pctTok) });

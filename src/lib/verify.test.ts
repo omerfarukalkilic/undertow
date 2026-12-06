@@ -57,7 +57,7 @@ describe('verifyReport', () => {
 
   it('"38%" matches pct figure 38 (percent-unit evidence) via path', () => {
     const { store, e2 } = setup();
-    const claim = { text: 'Top 10 hold 38%.', figures: [{ value: 38, evidence: e2, path: 'share', unit: 'pct' as const }] };
+    const claim = { text: 'Top holders own 38%.', figures: [{ value: 38, evidence: e2, path: 'share', unit: 'pct' as const }] };
     const r = verifyReport(draft({ keyPoints: [claim] }), store);
     expect(r.keyPoints).toEqual([claim]);
     expect(r.rejected).toEqual([]);
@@ -168,7 +168,27 @@ describe('verifier regressions', () => {
     expect(bare('Held by 2050 wallets.').rejected[0]?.reason).toBe('unbacked_number');
     expect(bare('Seen in 2050 wallets.').rejected[0]?.reason).toBe('unbacked_number');
     expect(bare('In 2024, the pool grew.').rejected).toEqual([]);
-    expect(bare('Dec 31, 2025.').rejected).toEqual([]);
+    expect(bare('Dec 31, 2025.').rejected[0]?.reason).toBe('unbacked_number');
+    expect(bare('On 2025-12-31 it ended.').rejected).toEqual([]);
+    expect(bare('Held by 2050-odd wallets.').rejected[0]?.reason).toBe('unbacked_number');
+  });
+  it('month-day and month-named words do not exempt numbers', () => {
+    for (const t of ['In May 25 wallets dumped.', 'Dev may 20 sell.']) expect(bare(t).rejected[0]?.reason, t).toBe('unbacked_number');
+  });
+  it('unit variants and non-allowlisted nouns need backing', () => {
+    for (const t of ['5 percentage points', '5 per cent', '5 bln', '5 bil', '5 tn', '5 basis points', 'Up 5 times', '5 Ks', '5', '5.', '5 days']) {
+      expect(bare(`Moved ${t}`).rejected[0]?.reason, t).toBe('unbacked_number');
+    }
+    for (const t of ['5 wallets', '10 Holders', '2 txs', '1 address', '3 exchanges']) expect(bare(`Saw ${t} today.`).rejected, t).toEqual([]);
+  });
+  it('time strip validates ranges and is case-insensitive', () => {
+    for (const t of ['Split at 60:40.', 'Sold at 99:99.']) expect(bare(t).rejected[0]?.reason, t).toBe('unbacked_number');
+    expect(bare('Sold AT 14:00, then 9:30 PM and 18:00 utc.').rejected).toEqual([]);
+  });
+  it('compound magnitudes multiply', () => {
+    expect(extractNumbers('5 hundred thousand')).toEqual([500000]);
+    expect(extractNumbers('5 thousand million')).toEqual([5e9]);
+    expect(extractNumbers('2 bln, 3 bil, 4 tn')).toEqual([2e9, 3e9, 4e12]);
   });
   it('window whitelist is case-insensitive', () => {
     expect(bare('24H volume rose.').rejected).toEqual([]);
