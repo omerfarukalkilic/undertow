@@ -117,3 +117,19 @@ Observations:
 - The verifier rejected more claims than it kept (7 vs 5 for JUP, 10 vs 2 for the small token). The rejection reasons were not captured in this run.
 - The serialized result was 0.85 to 0.93 MB.
 - The first attempt at this run spent about the same again, but its log output was hidden by vitest, so it is not in the table.
+
+## Smoke test after the verifier fixes (2026-12-06)
+
+The first run's rejections came from our code, not from the agent. Derived evidence `{value, inputs}` could not be cited without a path. Tool-result paths had a `data.` prefix that the stored value does not have. Numbers that code summaries print were not stored as evidence. Durations written as "7 days" were not treated like "7d". Wallet addresses were parsed as numbers. Cost was logged at Opus rates for every model. All of these are fixed in commits 6bfcf74..2261ab4.
+
+Claims kept and rejected by model and run (key points / findings / events). Costs are real per-model rates, so Opus figures are estimates from token counts.
+
+| Model | Run | JUP kept | JUP rejected | Small token kept | Small token rejected | Cost per analysis |
+|---|---|---|---|---|---|---|
+| Opus 5.5 | before fixes | 2 / 2 / 1 | 7 | 1 / 1 / 0 | 10 | ~$0.20-0.37 |
+| Sonnet 5.5 | before fixes | 0 / 0 / 0 | 11 | 0 / 0 / 0 | 10 | ~$0.11-0.16 |
+| Haiku 5.5 | before fixes | 2 / 2 / 0 | 10 | 0 / 1 / 0 | 12 | ~$0.01 |
+| Haiku 5.5 | after derived and path fixes | 3 / 3 / 1 | 8 | 3 / 2 / 0 | 8 | $0.010 |
+| Haiku 5.5 | after round 2 (address strip, partial) | 3 / 8 / 1 | 1 | 2 / 2 / 1 | 7 | $0.007 |
+
+Most of the remaining rejections are agent citation mistakes: a % figure without `unit: "pct"`, a USD figure marked as pct, clock times in the text, and a duration with no figure.
