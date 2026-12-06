@@ -233,6 +233,18 @@ describe('verifier regressions', () => {
       expect(bare(t).rejected, t).toEqual([]);
     }
   });
+  it('wallet addresses (full and shortened) are identifiers, not numbers', () => {
+    const full = 'DEVWalletPlaceholderAddressXyzAbcDefGhJkLmNpQrStUvWx'.slice(0, 44);
+    expect(full).toHaveLength(44);
+    for (const t of ['9tH2..amAp sold dust.', 'FkaL…3MZp sold dust.', 'FkaL...3MZp sold dust.', `Wallet ${full} sold dust.`, 'Wallet 4Nd1..9xKq (E1) sold dust.']) {
+      expect(bare(t).rejected, t).toEqual([]);
+    }
+  });
+  it('numbers next to an address are still checked; digit ranges are not addresses', () => {
+    for (const t of ['9tH2..amAp sold 1.2M.', 'FkaL…3MZp sold $5.19K.', 'The range 12..34 holds.', 'Between 12...34 wallets.', 'ab..cd1234567890.', `${'1'.repeat(40)} units.`]) {
+      expect(bare(t).rejected[0]?.reason, t).toBe('unbacked_number');
+    }
+  });
   it('other durations and look-alikes still need a figure', () => {
     for (const t of ['Holders fell over 6 days.', 'Within 58 minutes.', 'Over about 6.8 days.', 'Over 3 days.', 'In 2 hours.', 'Over 16 hours.', 'Over 1.6 hours.', 'Over 27 days.', 'Over 24 hoursx.', 'Over 7 daysago.', 'It fell over 17 days.']) {
       expect(bare(t).rejected[0]?.reason, t).toBe('unbacked_number');
