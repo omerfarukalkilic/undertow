@@ -23,6 +23,7 @@ import {
   setCachedSignals,
   settleBudget,
 } from '@/lib/store/limits';
+import { shrinkEvidence } from '@/lib/slim-evidence';
 import { verifyReport } from '@/lib/verify';
 
 /*
@@ -129,12 +130,14 @@ function buildResult(mint: string, p: Prepared, store: EvidenceStore, extra: Pic
     timeline,
     report: extra.report,
     trace: extra.trace,
-    evidence: store.toJSON(),
+    evidence: [],
     availability: p.snapshot.availability,
     generatedAt: new Date(now).toISOString(),
     cached: false,
   };
   if (extra.reportError) result.reportError = extra.reportError;
+  // the store stays complete for the agent and the verifier; only the copy in the result (browser, cache) is slimmed
+  result.evidence = shrinkEvidence(store.toJSON(), extra.report, (evidence) => JSON.stringify({ ...result, evidence }).length);
   return result;
 }
 
