@@ -5,6 +5,7 @@ import { collectTokenData, type Availability, type AvailabilityKey, type TokenSn
 import { getEnv } from '@/lib/env';
 import { EvidenceStore, type Evidence } from '@/lib/evidence';
 import { shortAddress } from '@/lib/format';
+import { AI_RETRY_COOLDOWN_MS } from '@/lib/report-state';
 import { UpstreamError } from '@/lib/http';
 import { detectEvents, type TimelineEvent } from '@/lib/signals/events';
 import { computeLevel } from '@/lib/signals/level';
@@ -140,7 +141,7 @@ async function safely(what: string, fn: () => Promise<void>): Promise<void> {
 
 // equal to the route's maxDuration: a slow run must not lose its lock to a second, paid run
 const LOCK_TTL_SEC = 300;
-export const AI_ERROR_TTL_SEC = 60;
+export const AI_ERROR_TTL_SEC = AI_RETRY_COOLDOWN_MS / 1000; // the UI disables "Run full analysis" for the same 60 s
 
 type Stored = Omit<AnalysisResult, 'cached'>;
 

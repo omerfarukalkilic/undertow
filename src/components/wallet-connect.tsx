@@ -1,14 +1,19 @@
 'use client';
 
 import { useConnect, useConnectedWallet, useIsWalletReady, useWallets } from '@solana/kit-plugin-wallet/react';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { Address } from '@/components/address';
 import { Button } from '@/components/button';
 import { useWalletContext } from '@/components/wallet-provider';
 import { shortAddress, utcLong } from '@/lib/format';
 
+const noSubscribe = () => () => {};
+/** false during SSR and hydration, true after: wallet discovery only exists in the browser. */
+const useMounted = () => useSyncExternalStore(noSubscribe, () => true, () => false);
+
 /** Lists wallet-standard wallets found in this browser, or the connected account. */
 export function WalletPicker({ intro }: { intro?: string }) {
+  const mounted = useMounted();
   const { client } = useWalletContext();
   const ready = useIsWalletReady(client);
   const wallets = useWallets(client);
@@ -16,7 +21,8 @@ export function WalletPicker({ intro }: { intro?: string }) {
   const { dispatchAsync: connect, isRunning } = useConnect(client);
   const [error, setError] = useState<string | null>(null);
 
-  if (!ready) return <p className="text-sm text-muted">Looking for wallets in this browser…</p>;
+  // the server cannot see wallets: render the same "looking" state until mounted so hydration matches
+  if (!mounted || !ready) return <p className="text-sm text-muted">Looking for wallets in this browser…</p>;
   if (connected) {
     return (
       <p className="text-sm">

@@ -9,6 +9,7 @@ import { ReportView } from '@/components/report/report-view';
 import { setSessionHint, useWalletContext } from '@/components/wallet-provider';
 import { analyze, readCached, type FailureKind, type SessionInfo } from '@/lib/api-client';
 import type { AnalysisResult } from '@/lib/analyze';
+import { retryAvailableAt } from '@/lib/report-state';
 import { QUOTA_LIMITS } from '@/lib/store/limits';
 
 /*
@@ -22,7 +23,7 @@ type Phase =
   | { kind: 'read_failed'; failure: FailureKind }
   | { kind: 'idle'; signedIn?: boolean }
   | { kind: 'running' }
-  | { kind: 'done'; result: AnalysisResult }
+  | { kind: 'done'; result: AnalysisResult; note?: string }
   | { kind: 'failed'; failure: FailureKind };
 
 type Outcome = Awaited<ReturnType<typeof analyze>>;
@@ -35,6 +36,30 @@ function post(mint: string) {
     inflight.set(mint, p);
   }
   return p;
+}
+
+/**
+ * "Run full analysis" after a cached agent failure. The server serves that failure for 60 s, so the button stays
+ * disabled until generatedAt + 60 s (a one-shot timer re-enables it) instead of re-rendering the same notice.
+ */
+function RetryFullButton({ retryAt, onRun, runNote, note }: { retryAt: number; onRun: () => void; runNote: string; note?: string }) {
+  const [ready, setReady] = useState(() => Date.now() >= retryAt);
+  useEffect(() => {
+    const wait = retryAt - Date.now();
+    if (wait <= 0) return;
+    const id = window.setTimeout(() => setReady(true), wait);
+    return () => window.clearTimeout(id);
+  }, [retryAt]);
+  return (
+    <>
+      <Button variant="primary" onClick={onRun} disabled={!ready}>
+        Run full analysis
+      </Button>
+      <span className="text-sm text-muted" role="status">
+        {ready ? runNote : (note ?? 'Try again in about a minute.')}
+      </span>
+    </>
+  );
 }
 
 const runNote = (info: SessionInfo | null) =>
@@ -72,7 +97,11 @@ export function AnalysisRunner({ mint }: { mint: string }) {
     setState({ mint, phase: { kind: 'running' } });
     const r = await post(mint);
     running.current = false;
-    if (r.kind === 'ok') setState({ mint, phase: { kind: 'done', result: r.result } });
+    if (r.kind === 'ok') {
+      // the server answered with the still-cached agent failure: say so instead of silently showing the same notice
+      const stillFailed = r.result.cached && !r.result.report && r.result.reportError === 'ai_unavailable';
+      setState({ mint, phase: { kind: 'done', result: r.result, note: stillFailed ? 'The AI agent failed less than a minute ago, so nothing was run or charged. Try again in about a minute.' : undefined } });
+    }
     else {
       if (r.kind === 'unauthorized') setSessionHint(null);
       setState({ mint, phase: { kind: 'failed', failure: r.kind } });
@@ -84,19 +113,12 @@ export function AnalysisRunner({ mint }: { mint: string }) {
   if (phase.kind === 'done') {
     const r = phase.result;
     // a cached agent failure can be retried; budget exhaustion keeps its own message (nothing to run until reset)
-    const canRetryFull = !r.report && r.reportError === 'ai_unavailable' && r.cached;
+    const retryAt = r.cached ? retryAvailableAt(r) : null;
     return (
       <ReportView
         result={r}
         noReportAction={
-          canRetryFull ? (
-            <>
-              <Button variant="primary" onClick={() => void start()}>
-                Run full analysis
-              </Button>
-              <span className="text-sm text-muted">{RUN_NOTE}</span>
-            </>
-          ) : undefined
+          retryAt !== null ? <RetryFullButton key={retryAt} retryAt={retryAt} onRun={() => void start()} runNote={RUN_NOTE} note={phase.note} /> : undefined
         }
       />
     );

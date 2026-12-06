@@ -11,6 +11,7 @@ import { EvidenceSection, RejectedSection, SignalsSection, TraceSection } from '
 import { Timeline } from '@/components/report/timeline';
 import { utcLong } from '@/lib/format';
 import { signalLabel } from '@/lib/labels';
+import { checkCoverage } from '@/lib/report-state';
 
 import { COINGECKO_API_URL } from '@/lib/site';
 
@@ -55,6 +56,8 @@ function NoReportNotice({ reason, action }: { reason: AnalysisResult['reportErro
 export function ReportView({ result, noReportAction }: { result: AnalysisResult; noReportAction?: ReactNode }) {
   const r = result.report;
   const evidenceIds = new Set(result.evidence.map((e) => e.id));
+  // the level uses only signals that could be checked: say how many, and warn when the authority checks are missing
+  const coverage = checkCoverage(result.signals);
   return (
     <article className="space-y-8">
       <header className="space-y-3 border-b border-rule pb-5">
@@ -66,8 +69,18 @@ export function ReportView({ result, noReportAction }: { result: AnalysisResult;
               <Address value={result.mint} label="mint address" />
             </p>
           </div>
-          <LevelBadge level={result.level} />
+          <div className="flex flex-col items-start gap-1 sm:items-end">
+            <LevelBadge level={result.level} />
+            <p className="text-xs text-muted">
+              Based on {coverage.checked} of {coverage.total} checks
+            </p>
+          </div>
         </div>
+        {coverage.authorityMissing && (
+          <Notice tone="warning" title="Mint/freeze authority could not be checked; the level may be understated">
+            An open mint or freeze authority would raise the risk level, but the Solana RPC check did not complete. See Signals below.
+          </Notice>
+        )}
         <p className="text-xs text-muted">
           Risk level computed by Token Risk Agent, not a CoinGecko rating. {result.cached ? 'Cached · generated' : 'Generated'}{' '}
           <time dateTime={result.generatedAt} className="font-mono">
