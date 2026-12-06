@@ -32,6 +32,8 @@ export type { Figure, Claim, ReportDraft, VerifiedReport } from '@/lib/agent/rep
  *  - ISO dates (2026-12-01, with optional time) stripped; month-day forms ("Dec 31") are NOT exempt, dates must be ISO.
  *  - times HH:MM (HH 0-23, MM 0-59) stripped only when followed by UTC/GMT/am/pm or preceded by "at " (any case);
  *    otherwise both parts are extracted ("Split at 60:40" is rejected).
+ * Agent events additionally (after the claim checks): `at` must be an ISO date in [now - 30d, now + 1h] and `magnitude`
+ * must equal one of the event's figure values within tol; an event without figures is rejected ('invalid_event').
  * Summary has no figures of its own: its numbers may match figures of claims/events that were themselves verified.
  *
  * Known limits: spelled-out numbers ("half", "twelve") are NOT caught; the Task 9 prompt must require digits.
@@ -136,7 +138,17 @@ function checkClaim(text: string, figures: Figure[], store: EvidenceStore, tol: 
   return { ok: true };
 }
 
-export function verifyReport(draft: ReportDraft, store: EvidenceStore, tol = 0.02): VerifiedReport {
+const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
+const EVENT_PAST_MS = 30 * 86_400_000;
+const EVENT_FUTURE_MS = 3_600_000;
+
+function eventValid(e: ReportDraft['agentEvents'][number], tol: number, now: number): boolean {
+  const t = ISO_RE.test(e.at) ? Date.parse(e.at) : NaN;
+  if (Number.isNaN(t) || t < now - EVENT_PAST_MS || t > now + EVENT_FUTURE_MS) return false;
+  return e.figures.some((f) => (f.value === 0 ? e.magnitude === 0 : Math.abs(e.magnitude - f.value) <= tol * Math.abs(f.value)));
+}
+
+export function verifyReport(draft: ReportDraft, store: EvidenceStore, tol = 0.02, now: number = Date.now()): VerifiedReport {
   const rejected: VerifiedReport['rejected'] = [];
   const verifiedValues: PoolEntry[] = [];
 
@@ -159,6 +171,10 @@ export function verifyReport(draft: ReportDraft, store: EvidenceStore, tol = 0.0
     const r = checkClaim(e.summary, e.figures, store, tol);
     if (!r.ok) {
       rejected.push({ claim: e.summary, reason: r.reason });
+      continue;
+    }
+    if (!eventValid(e, tol, now)) {
+      rejected.push({ claim: e.summary, reason: 'invalid_event' });
       continue;
     }
     verifiedValues.push(...e.figures.map((f) => ({ value: f.value, pct: f.unit === 'pct' })));

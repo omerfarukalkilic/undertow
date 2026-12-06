@@ -10,6 +10,7 @@ const setup = () => {
   const e2 = store.add('t', 'top10', { share: 38 });
   return { store, e1, e2 };
 };
+const NOW = Date.parse('2026-12-06T12:00:00Z');
 const draft = (over: Partial<ReportDraft> = {}): ReportDraft => ({
   summary: 'Looks risky.',
   keyPoints: [],
@@ -99,7 +100,7 @@ describe('verifyReport', () => {
 
   it('agent event with mismatching figure is dropped and listed in rejected', () => {
     const { store, e1 } = setup();
-    const base = { at: '2026-12-01T00:00:00Z', kind: 'liquidity_drop' as const, magnitude: 1, evidence: [] };
+    const base = { at: '2026-12-01T00:00:00Z', kind: 'liquidity_drop' as const, magnitude: 1_200_000, evidence: [] };
     const r = verifyReport(
       draft({
         agentEvents: [
@@ -108,6 +109,8 @@ describe('verifyReport', () => {
         ],
       }),
       store,
+      undefined,
+      NOW,
     );
     expect(r.rejected).toEqual([{ claim: 'Liquidity fell to $5M.', reason: 'value_mismatch' }]);
     expect(r.agentEvents).toHaveLength(1);
@@ -248,5 +251,51 @@ describe('reportDraftSchema', () => {
   });
   it('does not split sentences on decimals', () => {
     expect(reportDraftSchema.safeParse({ ...base, summary: 'Up 1.2x. Down 3.5x. Flat 0.5x.' }).success).toBe(true);
+  });
+});
+
+describe('agent event time and magnitude', () => {
+  const ev = (over: Record<string, unknown> = {}) => {
+    const { store, e1 } = setup();
+    const e = {
+      at: '2026-12-05T10:00:00Z',
+      kind: 'large_sell' as const,
+      magnitude: 1_200_000,
+      summary: 'Big sell.',
+      evidence: [e1],
+      figures: [{ value: 1_200_000, evidence: e1, path: 'usd' }],
+      ...over,
+    };
+    return verifyReport(draft({ agentEvents: [e] }), store, undefined, NOW);
+  };
+  const rejectedAs = (r: ReturnType<typeof ev>) => {
+    expect(r.agentEvents).toEqual([]);
+    return r.rejected.map((x) => x.reason);
+  };
+
+  it('accepts a valid event (magnitude within tol of a figure, at inside the window)', () => {
+    expect(ev({ magnitude: 1_210_000 }).agentEvents).toHaveLength(1);
+    expect(ev({ at: '2026-12-06T12:59:00Z' }).agentEvents).toHaveLength(1);
+    expect(ev({ at: '2026-11-07T12:00:01Z' }).agentEvents).toHaveLength(1);
+    expect(ev({ at: '2026-12-05T10:00:00.000+02:00' }).agentEvents).toHaveLength(1);
+  });
+  it('rejects a non-ISO or unparseable at', () => {
+    for (const at of ['yesterday', 'Dec 5 2026', '2026-13-45T00:00:00Z', '2026-12-05', '1764928800000']) {
+      expect(rejectedAs(ev({ at }))).toEqual(['invalid_event']);
+    }
+  });
+  it('rejects at older than 30 days or more than 1 hour ahead', () => {
+    expect(rejectedAs(ev({ at: '2026-11-06T11:59:00Z' }))).toEqual(['invalid_event']);
+    expect(rejectedAs(ev({ at: '2026-12-06T13:01:00Z' }))).toEqual(['invalid_event']);
+  });
+  it('rejects a magnitude that matches no figure', () => {
+    expect(rejectedAs(ev({ magnitude: 99 }))).toEqual(['invalid_event']);
+  });
+  it('rejects an event without figures, magnitude 0 included', () => {
+    expect(rejectedAs(ev({ figures: [], magnitude: 0 }))).toEqual(['invalid_event']);
+    expect(rejectedAs(ev({ figures: [], magnitude: 5 }))).toEqual(['invalid_event']);
+  });
+  it('claim checks take priority over event checks', () => {
+    expect(rejectedAs(ev({ at: 'bad', figures: [{ value: 5, evidence: 'E1', path: 'usd' }], magnitude: 5 }))).toEqual(['value_mismatch']);
   });
 });

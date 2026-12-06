@@ -13,19 +13,22 @@ import type { KV } from '@/lib/store/kv';
 import {
   consumeQuota,
   getCachedReport,
+  getCachedSignals,
   MAX_ANALYSIS_COST_USD,
   refundQuota,
   reserveBudget,
   setCachedReport,
+  setCachedSignals,
   settleBudget,
 } from '@/lib/store/limits';
 import { verifyReport } from '@/lib/verify';
 
 /*
  * Analysis orchestration (brief, Task 12).
- * Order: cache -> reserve budget -> consume quota -> collect -> signals/events/level -> agent -> settle -> verify -> merge -> cache.
+ * Order: cache -> per-mint lock -> reserve budget -> consume quota -> collect -> signals/events/level -> agent -> settle -> verify -> merge -> cache.
  * Once a reservation is held, settleBudget runs exactly once (finally); refundQuota runs exactly once when quota was
- * consumed and no report was produced. The level is always computeLevel(signals): the agent cannot change it.
+ * consumed and no report was produced; each cleanup is isolated (logged, never thrown). Budget-exhausted (no-AI)
+ * results are cached under `signals:{mint}` (300 s), never under `report:`. The level is always computeLevel(signals): the agent cannot change it.
  */
 
 export interface AnalysisResult {
@@ -44,9 +47,9 @@ export interface AnalysisResult {
   cached: boolean;
 }
 
-export type AnalyzeError = 'quota_exceeded' | 'budget_exhausted' | 'not_found' | 'upstream';
+export type AnalyzeError = 'quota_exceeded' | 'budget_exhausted' | 'not_found' | 'upstream' | 'in_progress';
 export interface AnalyzeOutcome {
-  status: 200 | 402 | 404 | 429 | 502 | 503;
+  status: 200 | 402 | 404 | 409 | 429 | 502 | 503;
   result?: AnalysisResult;
   error?: AnalyzeError;
 }
@@ -109,15 +112,47 @@ function buildResult(mint: string, p: Prepared, store: EvidenceStore, extra: Pic
   return result;
 }
 
-export async function analyzeToken(mint: string, deps: AnalyzeDeps): Promise<AnalyzeOutcome> {
-  const { kv, wallet, plan, agent = runAgent, collect = defaultCollect, now = Date.now } = deps;
+/** Result without the read-side `cached` flag, for storage. */
+function forCache(result: AnalysisResult): Omit<AnalysisResult, 'cached'> {
+  const v: Partial<AnalysisResult> = { ...result };
+  delete v.cached;
+  return v as Omit<AnalysisResult, 'cached'>;
+}
 
+/** Run `fn`, log and swallow its error: cleanup steps must not skip each other or replace a result. */
+async function safely(what: string, fn: () => Promise<void>): Promise<void> {
+  try {
+    await fn();
+  } catch (err) {
+    console.error(`[analyzeToken] ${what} failed`, err instanceof Error ? err.message : '');
+  }
+}
+
+const LOCK_TTL_SEC = 120;
+
+export async function analyzeToken(mint: string, deps: AnalyzeDeps): Promise<AnalyzeOutcome> {
+  const { kv } = deps;
   const hit = await getCachedReport<Omit<AnalysisResult, 'cached'>>(kv, mint);
   if (hit) return { status: 200, result: { ...hit, cached: true } };
 
+  // one analysis per mint at a time: concurrent requests would each collect (and maybe run the agent)
+  const lockKey = `lock:analyze:${mint}`;
+  if (!(await kv.set(lockKey, 1, { nx: true, ttlSec: LOCK_TTL_SEC }))) return { status: 409, error: 'in_progress' };
+  try {
+    return await analyzeUnlocked(mint, deps);
+  } finally {
+    await safely('lock release', () => kv.del(lockKey));
+  }
+}
+
+async function analyzeUnlocked(mint: string, deps: AnalyzeDeps): Promise<AnalyzeOutcome> {
+  const { kv, wallet, plan, agent = runAgent, collect = defaultCollect, now = Date.now } = deps;
+
   const reservation = await reserveBudget(kv, MAX_ANALYSIS_COST_USD, getEnv().LLM_DAILY_BUDGET_USD);
   if (!reservation.ok) {
-    // no AI: deterministic signals only, no quota consumed
+    // no AI: deterministic signals only, no quota consumed; cached briefly so it cannot drain upstream credits
+    const prev = await getCachedSignals<Omit<AnalysisResult, 'cached'>>(kv, mint);
+    if (prev) return { status: 200, result: { ...prev, cached: true } };
     const store = new EvidenceStore();
     let p: Prepared;
     try {
@@ -125,7 +160,9 @@ export async function analyzeToken(mint: string, deps: AnalyzeDeps): Promise<Ana
     } catch (err) {
       return collectFailure(err);
     }
-    return { status: 200, result: buildResult(mint, p, store, { report: null, reportError: 'budget_exhausted', trace: [] }, now()) };
+    const result = buildResult(mint, p, store, { report: null, reportError: 'budget_exhausted', trace: [] }, now());
+    await safely('signals cache write', () => setCachedSignals(kv, mint, forCache(result)));
+    return { status: 200, result };
   }
 
   let spentUsd = 0;
@@ -158,20 +195,14 @@ export async function analyzeToken(mint: string, deps: AnalyzeDeps): Promise<Ana
       return { status: 200, result: buildResult(mint, p, store, { report: null, reportError: 'ai_unavailable', trace: agentRes?.trace ?? [] }, now()) };
     }
 
-    const report = verifyReport(agentRes.draft, store);
+    const report = verifyReport(agentRes.draft, store, undefined, now());
     const result = buildResult(mint, p, store, { report, trace: agentRes.trace }, now());
     keepQuota = true;
-    // `cached` is set on read, never stored
-    const toCache: Partial<AnalysisResult> = { ...result };
-    delete toCache.cached;
-    try {
-      await setCachedReport(kv, mint, toCache);
-    } catch (err) {
-      console.error('[analyzeToken] cache write failed', err instanceof Error ? err.message : '');
-    }
+    await safely('report cache write', () => setCachedReport(kv, mint, forCache(result)));
     return { status: 200, result };
   } finally {
-    await settleBudget(kv, reservation, spentUsd);
-    if (quotaKey && !keepQuota) await refundQuota(kv, quotaKey);
+    const q = quotaKey;
+    await safely('settleBudget', () => settleBudget(kv, reservation, spentUsd));
+    if (q && !keepQuota) await safely('refundQuota', () => refundQuota(kv, q));
   }
 }

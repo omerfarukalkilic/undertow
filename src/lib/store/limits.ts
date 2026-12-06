@@ -93,6 +93,17 @@ export async function setCachedReport(kv: KV, mint: string, value: unknown): Pro
   await kv.set(`report:${mint}`, value, { ttlSec: REPORT_TTL_SEC });
 }
 
+const SIGNALS_TTL_SEC = 300;
+
+/** No-AI (budget exhausted) results, kept apart from `report:` so a report hit always means an AI report. */
+export async function getCachedSignals<T>(kv: KV, mint: string): Promise<T | null> {
+  return kv.get<T>(`signals:${mint}`);
+}
+
+export async function setCachedSignals(kv: KV, mint: string, value: unknown): Promise<void> {
+  await kv.set(`signals:${mint}`, value, { ttlSec: SIGNALS_TTL_SEC });
+}
+
 /** Fixed-window counter; true when the request is allowed. */
 export async function rateLimitIp(
   kv: KV,

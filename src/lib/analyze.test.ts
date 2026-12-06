@@ -10,14 +10,21 @@ import { computeLevel } from '@/lib/signals/level';
 import { TOKEN_PROGRAM, type RpcLike } from '@/lib/solana/rpc';
 import { MemoryKV } from '@/lib/store/kv';
 import * as limits from '@/lib/store/limits';
+import * as verifyMod from '@/lib/verify';
 import { analyzeToken, type AnalysisResult } from './analyze';
 
 vi.mock('@/lib/store/limits', async (orig) => {
   const m = await orig<typeof import('@/lib/store/limits')>();
-  return { ...m, settleBudget: vi.fn(m.settleBudget), refundQuota: vi.fn(m.refundQuota) };
+  return { ...m, settleBudget: vi.fn(m.settleBudget), refundQuota: vi.fn(m.refundQuota), setCachedReport: vi.fn(m.setCachedReport) };
+});
+vi.mock('@/lib/verify', async (orig) => {
+  const m = await orig<typeof import('@/lib/verify')>();
+  return { ...m, verifyReport: vi.fn(m.verifyReport) };
 });
 const settle = vi.mocked(limits.settleBudget);
 const refund = vi.mocked(limits.refundQuota);
+const setReport = vi.mocked(limits.setCachedReport);
+const verify = vi.mocked(verifyMod.verifyReport);
 
 // Agent and upstreams are mocked: collect runs the real collectTokenData against a stubbed fetch + rpc.
 process.env.COINGECKO_API_KEY = 'test-key';
@@ -62,6 +69,7 @@ function goodDraft(input: RunAgentInput): ReportDraft {
 const agentOk = (draftOf: (i: RunAgentInput) => ReportDraft = goodDraft, costUsd = 0.12) =>
   vi.fn(async (input: RunAgentInput): Promise<AgentResult> => ({ draft: draftOf(input), costUsd, trace: [{ tool: 'get_trades', input: {}, evidenceAdded: [] }] }));
 
+const OLD_AT = new Date(Date.now() - 29 * 86_400_000).toISOString(); // inside the verifier's 30-day window, before all code events
 const budgetKey = () => `budget:${new Date().toISOString().slice(0, 10)}`;
 const quotaKey = () => `quota:${WALLET}:${new Date().toISOString().slice(0, 10)}`;
 
@@ -71,6 +79,8 @@ beforeEach(() => {
   stubFetch();
   settle.mockClear();
   refund.mockClear();
+  setReport.mockClear();
+  verify.mockClear();
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -193,12 +203,12 @@ describe('analyzeToken', () => {
       const value = d.keyPoints[0].figures[0].value;
       return {
         ...d,
-        agentEvents: [{ at: '2000-01-01T00:00:00.000Z', kind: 'large_sell', magnitude: 1, summary: 'Old sell.', evidence: [ev], figures: [{ value, evidence: ev, path: 'value' }] }],
+        agentEvents: [{ at: OLD_AT, kind: 'large_sell', magnitude: value, summary: 'Old sell.', evidence: [ev], figures: [{ value, evidence: ev, path: 'value' }] }],
       };
     });
     const r = await run({ agent });
     const tl = r.result!.timeline;
-    expect(tl[0]).toMatchObject({ at: '2000-01-01T00:00:00.000Z', origin: 'agent' });
+    expect(tl[0]).toMatchObject({ at: OLD_AT, origin: 'agent' });
     const times = tl.map((e) => Date.parse(e.at));
     expect([...times].sort((a, b) => a - b)).toEqual(times);
   });
@@ -234,6 +244,51 @@ describe('analyzeToken', () => {
     expect(r).toEqual({ status: 404, error: 'not_found' });
   });
 
+  it('budget exhausted: a second request for the same mint makes 0 collect calls', async () => {
+    await kv.set(budgetKey(), 5_000_000);
+    const spy = vi.fn(collect);
+    const first = await run({ collect: spy });
+    expect(first.result!.cached).toBe(false);
+    expect(spy).toHaveBeenCalledTimes(1);
+    const second = await run({ collect: spy });
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(second.result!.cached).toBe(true);
+    expect(second.result!.reportError).toBe('budget_exhausted');
+    expect(await kv.get(`report:${MINT}`)).toBeNull();
+    expect(await kv.get(`signals:${MINT}`)).not.toHaveProperty('cached');
+  });
+
+  it('a no-AI signals cache does not stand in for a report once budget is back', async () => {
+    await kv.set(budgetKey(), 5_000_000);
+    await run({});
+    await kv.set(budgetKey(), 0);
+    const agent = agentOk();
+    const r = await run({ agent });
+    expect(agent).toHaveBeenCalledTimes(1);
+    expect(r.result!.report).not.toBeNull();
+    expect(r.result!.cached).toBe(false);
+  });
+
+  it('in-flight lock: 409 in_progress without reserving or consuming; released afterwards', async () => {
+    await kv.set(`lock:analyze:${MINT}`, 1, { ttlSec: 120 });
+    const agent = agentOk();
+    expect(await run({ agent })).toEqual({ status: 409, error: 'in_progress' });
+    expect(agent).not.toHaveBeenCalled();
+    expect(await kv.get(budgetKey())).toBeNull();
+    expect(await kv.get(quotaKey())).toBeNull();
+    await kv.del(`lock:analyze:${MINT}`);
+    expect((await run({ agent })).status).toBe(200);
+    expect(await kv.get(`lock:analyze:${MINT}`)).toBeNull();
+  });
+
+  it('lock is released when the analysis throws', async () => {
+    verify.mockImplementationOnce(() => {
+      throw new Error('x');
+    });
+    await expect(run({ agent: agentOk() })).rejects.toThrow();
+    expect(await kv.get(`lock:analyze:${MINT}`)).toBeNull();
+  });
+
   describe('settle/refund exactly once', () => {
     const paths: Array<[string, Partial<Parameters<typeof analyzeToken>[1]>, number]> = [
       ['success', { agent: agentOk() }, 0],
@@ -255,6 +310,41 @@ describe('analyzeToken', () => {
       await run({ agent: agentOk() });
       expect(settle).toHaveBeenCalledTimes(1);
       expect(settle.mock.calls[0][2]).toBe(0);
+      expect(refund).not.toHaveBeenCalled();
+    });
+
+    it('verify throws: settle once, refund once', async () => {
+      verify.mockImplementationOnce(() => {
+        throw new Error('verify bug');
+      });
+      await expect(run({ agent: agentOk() })).rejects.toThrow('verify bug');
+      expect(settle).toHaveBeenCalledTimes(1);
+      expect(refund).toHaveBeenCalledTimes(1);
+      expect(await kv.get(quotaKey())).toBe(0);
+    });
+
+    it('report cache write fails: settle once, no refund, result returned', async () => {
+      setReport.mockRejectedValueOnce(new Error('kv down'));
+      const r = await run({ agent: agentOk() });
+      expect(r.status).toBe(200);
+      expect(r.result!.report).not.toBeNull();
+      expect(settle).toHaveBeenCalledTimes(1);
+      expect(refund).not.toHaveBeenCalled();
+    });
+
+    it('settleBudget throws: refund still happens and the result is returned', async () => {
+      settle.mockRejectedValueOnce(new Error('kv down'));
+      const r = await run({ agent: vi.fn(async (): Promise<AgentResult> => ({ draft: null, error: 'no_report', costUsd: 0.01, trace: [] })) });
+      expect(r.status).toBe(200);
+      expect(r.result!.reportError).toBe('ai_unavailable');
+      expect(refund).toHaveBeenCalledTimes(1);
+      expect(await kv.get(quotaKey())).toBe(0);
+    });
+
+    it('no-AI path: settle and refund never called', async () => {
+      await kv.set(budgetKey(), 5_000_000);
+      await run({ agent: agentOk() });
+      expect(settle).not.toHaveBeenCalled();
       expect(refund).not.toHaveBeenCalled();
     });
 

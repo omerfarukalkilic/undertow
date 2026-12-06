@@ -68,6 +68,12 @@ describe('POST /api/analyze', () => {
     expect(res.status).toBe(429);
     expect(await res.json()).toEqual({ error: 'quota_exceeded' });
   });
+  it('409 in_progress passes through', async () => {
+    h.analyzeToken.mockResolvedValue({ status: 409, error: 'in_progress' });
+    const res = await POST(post({ mint: MINT }));
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: 'in_progress' });
+  });
   it('unexpected throw → 500 without details', async () => {
     h.analyzeToken.mockRejectedValue(new Error('secret detail'));
     const res = await POST(post({ mint: MINT }));
