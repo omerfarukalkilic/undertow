@@ -1,0 +1,107 @@
+import 'server-only';
+import { Redis } from '@upstash/redis';
+import { getEnv } from '@/lib/env';
+
+export interface KV {
+  get<T>(k: string): Promise<T | null>;
+  /** With `nx`, returns false (and writes nothing) when the key already exists. */
+  set(k: string, v: unknown, opts?: { ttlSec?: number; nx?: boolean }): Promise<boolean>;
+  /** Atomic add; `ttlSec` is applied only when the key is created by this call. */
+  incrBy(k: string, n: number, ttlSec?: number): Promise<number>;
+  del(k: string): Promise<void>;
+}
+
+type Entry = { v: unknown; exp?: number };
+
+/** In-process store for tests and local dev. TTL is checked on read against `now`. */
+export class MemoryKV implements KV {
+  private m = new Map<string, Entry>();
+  constructor(private now: () => number = () => Date.now()) {}
+
+  private live(k: string): Entry | undefined {
+    const e = this.m.get(k);
+    if (e && e.exp !== undefined && e.exp <= this.now()) {
+      this.m.delete(k);
+      return undefined;
+    }
+    return e;
+  }
+
+  async get<T>(k: string): Promise<T | null> {
+    const e = this.live(k);
+    return e ? (e.v as T) : null;
+  }
+
+  async set(k: string, v: unknown, opts?: { ttlSec?: number; nx?: boolean }): Promise<boolean> {
+    if (opts?.nx && this.live(k)) return false;
+    this.m.set(k, { v, exp: opts?.ttlSec ? this.now() + opts.ttlSec * 1000 : undefined });
+    return true;
+  }
+
+  // No await between read and write, so this is atomic within one JS process.
+  async incrBy(k: string, n: number, ttlSec?: number): Promise<number> {
+    const e = this.live(k);
+    if (!e) {
+      this.m.set(k, { v: n, exp: ttlSec ? this.now() + ttlSec * 1000 : undefined });
+      return n;
+    }
+    e.v = Number(e.v) + n;
+    return e.v as number;
+  }
+
+  async del(k: string): Promise<void> {
+    this.m.delete(k);
+  }
+}
+
+/** Upstash REST client; values are JSON-(de)serialized by @upstash/redis. */
+export class UpstashKV implements KV {
+  private r: Redis;
+  constructor(url: string, token: string) {
+    this.r = new Redis({ url, token });
+  }
+
+  async get<T>(k: string): Promise<T | null> {
+    return (await this.r.get<T>(k)) ?? null;
+  }
+
+  async set(k: string, v: unknown, opts?: { ttlSec?: number; nx?: boolean }): Promise<boolean> {
+    const o = {
+      ...(opts?.ttlSec ? { ex: opts.ttlSec } : {}),
+      ...(opts?.nx ? { nx: true as const } : {}),
+    };
+    const res = await this.r.set(k, v, o as { ex: number; nx: true });
+    return res === 'OK';
+  }
+
+  // INCRBY then EXPIRE only when the result equals the increment (key was just created),
+  // so the TTL is not extended on every call. Not a single atomic step: a crash between
+  // the two calls could leave a key without TTL; acceptable for day-scoped counters.
+  async incrBy(k: string, n: number, ttlSec?: number): Promise<number> {
+    const res = await this.r.incrby(k, n);
+    if (ttlSec && res === n) await this.r.expire(k, ttlSec);
+    return res;
+  }
+
+  async del(k: string): Promise<void> {
+    await this.r.del(k);
+  }
+}
+
+let singleton: KV | undefined;
+let warned = false;
+
+export function getKV(): KV {
+  if (singleton) return singleton;
+  const env = getEnv();
+  if (env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN) {
+    singleton = new UpstashKV(env.UPSTASH_REDIS_REST_URL, env.UPSTASH_REDIS_REST_TOKEN);
+  } else {
+    if (process.env.NODE_ENV === 'production' && !warned) {
+      warned = true;
+      console.warn('Upstash Redis env vars not set: using in-memory KV (quota/budget not shared across instances)');
+    }
+    singleton = new MemoryKV();
+  }
+  return singleton;
+}
