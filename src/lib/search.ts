@@ -15,6 +15,12 @@ const MAX_RESULTS = 10;
 const MAX_TEXT = 64;
 const CACHE_TTL_SEC = 300;
 const ID_PREFIX = 'solana_';
+// wSOL, USDC, USDT: appear as base tokens of unrelated queries; only listed when the query names them
+const QUOTE_MINTS = new Set([
+  'So11111111111111111111111111111111111111112',
+  'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+  'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
+]);
 
 // Names come from third parties (anyone can create a pool): data only, length-capped.
 const cap = (s: string) => s.slice(0, MAX_TEXT);
@@ -32,27 +38,42 @@ export async function searchTokens(query: string, kv: KV = getKV()): Promise<Sea
   if (cached) return cached;
 
   const pools = await cg.searchPools(query);
-  const byMint = new Map<string, SearchResult>();
+  const byMint = new Map<string, SearchResult & { best: number }>();
   for (const p of pools) {
     if (!p.baseTokenId?.startsWith(ID_PREFIX)) continue;
     const mint = p.baseTokenId.slice(ID_PREFIX.length);
     if (!mint) continue;
-    const base = p.name.split(' / ')[0].trim();
+    const parsed = p.name.split(' / ')[0].trim() || null;
+    const name = p.baseToken?.name ?? parsed;
+    const symbol = p.baseToken?.symbol ?? parsed;
     const cur = byMint.get(mint);
-    if (cur) {
-      cur.liquidityUsd += p.reserveUsd;
-      cur.poolCount += 1;
-    } else {
+    if (!cur) {
       byMint.set(mint, {
         mint,
-        name: base ? cap(base) : null,
-        symbol: base ? cap(base) : null,
+        name: name ? cap(name) : null,
+        symbol: symbol ? cap(symbol) : null,
         liquidityUsd: p.reserveUsd,
         poolCount: 1,
+        best: p.reserveUsd,
       });
+      continue;
+    }
+    cur.liquidityUsd += p.reserveUsd;
+    cur.poolCount += 1;
+    if (p.reserveUsd > cur.best) {
+      // name/symbol come from the highest-liquidity pool
+      cur.best = p.reserveUsd;
+      cur.name = name ? cap(name) : cur.name;
+      cur.symbol = symbol ? cap(symbol) : cur.symbol;
     }
   }
-  const out = [...byMint.values()].sort((a, b) => b.liquidityUsd - a.liquidityUsd).slice(0, MAX_RESULTS);
+  const q = query.toLowerCase();
+  const matches = (r: SearchResult) => [r.name, r.symbol].some((t) => t?.toLowerCase().includes(q));
+  const out = [...byMint.values()]
+    .filter((r) => !QUOTE_MINTS.has(r.mint) || matches(r))
+    .map((r) => ({ mint: r.mint, name: r.name, symbol: r.symbol, liquidityUsd: r.liquidityUsd, poolCount: r.poolCount }))
+    .sort((a, b) => b.liquidityUsd - a.liquidityUsd)
+    .slice(0, MAX_RESULTS);
   await kv.set(key, out, { ttlSec: CACHE_TTL_SEC });
   return out;
 }

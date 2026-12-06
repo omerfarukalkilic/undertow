@@ -62,4 +62,25 @@ describe('searchTokens', () => {
     await searchTokens('foo', kv);
     expect(h.searchPools).toHaveBeenCalledTimes(1);
   });
+
+  it('uses included base token attrs, named by the highest-liquidity pool', async () => {
+    h.searchPools.mockResolvedValue([
+      { ...pool('lo / SOL', 'M1', 'WSOL', 1), baseToken: { name: 'Low Name', symbol: 'LOW' } },
+      { ...pool('hi / SOL', 'M1', 'WSOL', 9), baseToken: { name: 'High Name', symbol: 'HIGH' } },
+    ]);
+    const r = await searchTokens('name', new MemoryKV());
+    expect(r[0]).toMatchObject({ name: 'High Name', symbol: 'HIGH' });
+  });
+
+  it('excludes well-known quote mints unless the query names them', async () => {
+    const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+    const rows = () => [
+      pool('USDC / SOL', USDC, 'WSOL', 500),
+      pool('Bonk / USDC', 'MINT_BONK', USDC, 5),
+    ];
+    h.searchPools.mockResolvedValue(rows());
+    expect((await searchTokens('bonk', new MemoryKV())).map((x) => x.mint)).toEqual(['MINT_BONK']);
+    h.searchPools.mockResolvedValue(rows());
+    expect((await searchTokens('usdc', new MemoryKV())).map((x) => x.mint)).toContain(USDC);
+  });
 });

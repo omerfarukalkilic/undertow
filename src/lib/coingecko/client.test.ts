@@ -165,6 +165,8 @@ describe('cg', () => {
     expect(u.pathname).toBe('/api/v3/onchain/search/pools');
     expect(u.searchParams.get('query')).toBe('bonk');
     expect(u.searchParams.get('network')).toBe('solana');
+    expect(u.searchParams.get('include')).toBe('base_token');
+    expect(p[0].baseToken).toEqual({ name: 'Bonk', symbol: 'BONK' });
     expect(p[0].address).toBe('POOL_030');
     expect(p[0].baseTokenId).toBe('solana_MINT_012');
   });

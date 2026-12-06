@@ -1960,5 +1960,16 @@
         }
       }
     }
+  ],
+  "included": [
+    {
+      "id": "solana_MINT_012",
+      "type": "token",
+      "attributes": {
+        "address": "MINT_012",
+        "name": "Bonk",
+        "symbol": "BONK"
+      }
+    }
   ]
 }

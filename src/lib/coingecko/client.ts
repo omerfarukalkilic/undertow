@@ -68,6 +68,6 @@ export const cg = {
   walletTrades: (address: string, opts?: WalletTradeOpts) => pagedTrades(`${N}/wallets/${e(address)}/trades`, opts),
   poolOhlcv: (pool: string, timeframe: 'minute' | 'hour' | 'day', limit: number) =>
     get(`${N}/pools/${e(pool)}/ohlcv/${timeframe}`, ohlcvResponse, { limit }),
-  searchPools: (query: string) => get('/onchain/search/pools', poolsResponse, { query, network: 'solana' }),
+  searchPools: (query: string) => get('/onchain/search/pools', poolsResponse, { query, network: 'solana', include: 'base_token' }),
   tokensMulti: (mints: string[]) => get(`${N}/tokens/multi/${e(mints.join(','))}`, tokensMultiResponse),
 };
