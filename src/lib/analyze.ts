@@ -71,7 +71,7 @@ type Prepared = { snapshot: TokenSnapshot; signals: Signal[]; events: TimelineEv
 
 const defaultCollect = (mint: string, store: EvidenceStore) => collectTokenData(mint, store);
 
-/** Record each ok numeric snapshot signal as derived evidence so the agent can cite computed values. */
+/** Record each ok numeric signal (snapshot and event) as derived evidence so the agent can cite computed values. */
 function addDerivedEvidence(signals: Signal[], store: EvidenceStore): Signal[] {
   return signals.map((s) => {
     if (s.status !== 'ok' || typeof s.value !== 'number') return s;
@@ -91,7 +91,7 @@ async function prepare(mint: string, store: EvidenceStore, collect: NonNullable<
   }
   const snap = addDerivedEvidence(snapshotSignals(snapshot, now), store);
   const { events, signals: eventSignals } = detectEvents(snapshot, now);
-  const signals = [...snap, ...eventSignals];
+  const signals = [...snap, ...addDerivedEvidence(eventSignals, store)];
   return { snapshot, signals, events, level: computeLevel(signals) };
 }
 

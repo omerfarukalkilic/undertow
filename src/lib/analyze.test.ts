@@ -231,6 +231,23 @@ describe('analyzeToken', () => {
     for (const c of res.report!.keyPoints) for (const f of c.figures) expect(ids.has(f.evidence)).toBe(true);
   });
 
+  it('event signals with a numeric value get derived evidence too, cited without a path', async () => {
+    const r = await run({ agent: agentOk() });
+    const res = r.result!;
+    const evSignals = res.signals.filter((s) => s.id.startsWith('event_') && s.status === 'ok' && typeof s.value === 'number');
+    expect(evSignals.length).toBeGreaterThan(0);
+    for (const s of evSignals) {
+      const d = res.evidence.find((e) => e.source === `derived:${s.id}`)!;
+      expect(d, s.id).toBeDefined();
+      expect(s.evidence).toContain(d.id);
+      expect(d.value).toEqual({ value: s.value, inputs: s.evidence.filter((id) => id !== d.id) });
+    }
+    // non-ok event signals get none
+    for (const s of res.signals.filter((x) => x.id.startsWith('event_') && x.status !== 'ok')) {
+      expect(res.evidence.some((e) => e.source === `derived:${s.id}`)).toBe(false);
+    }
+  });
+
   it('merges code and verified agent events sorted by at', async () => {
     const agent = agentOk((input) => {
       const d = goodDraft(input);
