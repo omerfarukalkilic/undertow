@@ -149,4 +149,28 @@ describe('collectTokenData', () => {
     expect(s.availability.ohlcv).toBe('error');
     expect(s.availability.trades).toBe('ok');
   });
+
+  it('logs each rejected source once with its kind and message (no key, no RPC URL)', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      vi.stubGlobal('fetch', router({ ohlcv: () => json({}, 400), info: () => json({}, 401) }));
+      const failingRpc = {
+        getAccountInfo: () => ({ send: async () => Promise.reject(new Error('connect to https://rpc.example/?api-key=SECRETKEY failed')) }),
+      } as unknown as RpcLike;
+      const s = await collectTokenData('MINT_JUP', new EvidenceStore(), { rpc: failingRpc });
+      expect(s.availability.info).toBe('error');
+      const lines = err.mock.calls.map((c) => c.map(String).join(' '));
+      expect(lines.filter((l) => l.includes('[collect] info'))).toHaveLength(1);
+      expect(lines.some((l) => l.includes('[collect] ohlcv') && l.includes('upstream'))).toBe(true);
+      expect(lines.some((l) => l.includes('[collect] mintInfo'))).toBe(true);
+      // devTrades inherits the info failure without its own call: not logged as a separate rejection
+      expect(lines.some((l) => l.includes('[collect] devTrades'))).toBe(false);
+      const all = lines.join('\n');
+      expect(all).not.toContain('test-key');
+      expect(all).not.toContain('SECRETKEY');
+      expect(all).not.toContain('rpc.example');
+    } finally {
+      err.mockRestore();
+    }
+  });
 });

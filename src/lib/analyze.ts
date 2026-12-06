@@ -78,8 +78,15 @@ function addDerivedEvidence(signals: Signal[], store: EvidenceStore): Signal[] {
   });
 }
 
+const FAILED: ReadonlySet<Availability> = new Set(['error', 'plan']);
+
 async function prepare(mint: string, store: EvidenceStore, collect: NonNullable<AnalyzeDeps['collect']>, now: number): Promise<Prepared> {
   const snapshot = await collect(mint, store);
+  // CoinGecko itself failed (bad key, outage, rate limit): the level would be computed from nothing and read as Low.
+  // Abort before the agent; callers refund the quota and settle the reservation at 0. collect has logged the reasons.
+  if (FAILED.has(snapshot.availability.pools) && FAILED.has(snapshot.availability.info)) {
+    throw new UpstreamError('upstream', 'Market data sources failed');
+  }
   const snap = addDerivedEvidence(snapshotSignals(snapshot, now), store);
   const { events, signals: eventSignals } = detectEvents(snapshot, now);
   const signals = [...snap, ...eventSignals];

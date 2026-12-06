@@ -35,7 +35,7 @@ const WALLET = 'WALLET_A';
 const fx = (n: string) => JSON.parse(readFileSync(join(process.cwd(), 'tests/fixtures', n), 'utf8'));
 const res = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 
-type FetchOpts = { noPools?: boolean; name?: string };
+type FetchOpts = { noPools?: boolean; name?: string; failAll?: number };
 function stubFetch(o: FetchOpts = {}) {
   const info = fx('jup.info.json');
   if (o.name) info.data.attributes.name = o.name;
@@ -43,6 +43,7 @@ function stubFetch(o: FetchOpts = {}) {
     'fetch',
     vi.fn(async (url: unknown) => {
       const p = new URL(String(url)).pathname;
+      if (o.failAll) return new Response('{}', { status: o.failAll });
       if (/\/tokens\/[^/]+\/pools$/.test(p)) return res(o.noPools ? { data: [] } : fx('jup.pools.json'));
       if (p.endsWith('/info')) return res(info);
       if (p.endsWith('/top_holders')) return res(fx('jup.top_holders.json'));
@@ -270,6 +271,39 @@ describe('analyzeToken', () => {
     expect(r).toEqual({ status: 502, error: 'upstream' });
     expect(await kv.get(quotaKey())).toBe(0);
     expect(await kv.get(budgetKey())).toBe(0);
+  });
+
+  it('CoinGecko auth error (pools and info both fail) → 502 before the agent, quota refunded, reservation settled at 0, nothing cached', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      for (const status of [401, 403]) {
+        stubFetch({ failAll: status });
+        const agent = agentOk();
+        const r = await run({ agent });
+        expect(r).toEqual({ status: 502, error: 'upstream' });
+        expect(agent).not.toHaveBeenCalled();
+        expect(await kv.get(quotaKey())).toBe(0);
+        expect(await kv.get(budgetKey())).toBe(0);
+        expect(await kv.get(`signals:${MINT}`)).toBeNull();
+        expect(await kv.get(`report:${MINT}`)).toBeNull();
+      }
+      // the reason is visible to the operator
+      expect(err.mock.calls.some((c) => c.map(String).join(' ').includes('[collect] info upstream'))).toBe(true);
+    } finally {
+      err.mockRestore();
+    }
+  });
+
+  it('CoinGecko down on the no-AI path → 502, not a cached confident level', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await kv.set(budgetKey(), 5_000_000);
+      stubFetch({ failAll: 403 });
+      expect(await run({})).toEqual({ status: 502, error: 'upstream' });
+      expect(await kv.get(`signals:${MINT}`)).toBeNull();
+    } finally {
+      err.mockRestore();
+    }
   });
 
   it('collect not_found on the no-AI path → 404', async () => {

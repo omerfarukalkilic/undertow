@@ -76,9 +76,16 @@ const OHLCV_LIMIT = 1000;
 
 type Settled<T> = PromiseSettledResult<T>;
 
-function statusOf(r: Settled<unknown>): Availability {
+// Strip URLs from upstream messages before logging: an RPC URL can carry an API key in its query string.
+const loggable = (msg: string) => msg.replace(/[a-z][a-z0-9+.-]*:\/\/\S+/gi, '<url>').slice(0, 300);
+
+/** Availability of one source; a rejection is logged once here (kind + message, never keys or URLs). */
+function statusOf(key: AvailabilityKey, r: Settled<unknown>): Availability {
   if (r.status === 'fulfilled') return 'ok';
   const reason = r.reason;
+  const kind = reason instanceof UpstreamError ? reason.kind : 'error';
+  // not_found is normal for small tokens (no info, no pools); anything else is an outage, a bad key or a plan limit
+  (kind === 'not_found' ? console.warn : console.error)('[collect]', key, kind, loggable(reason instanceof Error ? reason.message : String(reason)));
   if (reason instanceof UpstreamError) {
     if (reason.kind === 'plan') return 'plan';
     if (reason.kind === 'not_found') return 'not_found';
@@ -103,11 +110,11 @@ export async function collectTokenData(mint: string, store: EvidenceStore, opts:
     quick ? never : cg.holdersChart(mint, '7'),
   ]);
 
-  availability.pools = statusOf(poolsR);
-  availability.info = statusOf(infoR);
-  availability.mintInfo = statusOf(mintR);
+  availability.pools = statusOf('pools', poolsR);
+  availability.info = statusOf('info', infoR);
+  availability.mintInfo = statusOf('mintInfo', mintR);
 
-  if ([poolsR, infoR, mintR].every((r) => statusOf(r) === 'not_found')) {
+  if ([availability.pools, availability.info, availability.mintInfo].every((a) => a === 'not_found')) {
     throw new UpstreamError('not_found', 'Token not found');
   }
 
@@ -133,8 +140,8 @@ export async function collectTokenData(mint: string, store: EvidenceStore, opts:
 
   if (quick) return snap;
 
-  availability.topHolders = statusOf(holdersR);
-  availability.holdersHistory = statusOf(historyR);
+  availability.topHolders = statusOf('topHolders', holdersR);
+  availability.holdersHistory = statusOf('holdersHistory', historyR);
   if (holdersR.status === 'fulfilled' && holdersR.value) {
     const v = { items: holdersR.value };
     snap.topHolders = { ...v, evidenceId: store.add('coingecko:top_holders', `Top holders ${mint}`, v) };
@@ -156,10 +163,10 @@ export async function collectTokenData(mint: string, store: EvidenceStore, opts:
     dev ? cg.walletTrades(dev, { token: mint, maxPages: TRADE_OPTS.maxPages }) : never,
   ]);
 
-  availability.trades = top ? statusOf(tradesR) : noPool;
-  availability.ohlcv = top ? statusOf(ohlcvR) : noPool;
-  availability.poolDetails = top ? statusOf(detailsR) : noPool;
-  availability.devTrades = dev ? statusOf(devR) : availability.info === 'ok' ? 'not_found' : availability.info;
+  availability.trades = top ? statusOf('trades', tradesR) : noPool;
+  availability.ohlcv = top ? statusOf('ohlcv', ohlcvR) : noPool;
+  availability.poolDetails = top ? statusOf('poolDetails', detailsR) : noPool;
+  availability.devTrades = dev ? statusOf('devTrades', devR) : availability.info === 'ok' ? 'not_found' : availability.info;
 
   if (top && tradesR.status === 'fulfilled' && tradesR.value) {
     const v = { items: tradesR.value };
