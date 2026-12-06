@@ -40,6 +40,9 @@ export function buildSystemPrompt(): string {
 - keyPoints: exactly 3 claims { text, figures }.
 - findings: expert claims { text, figures }, each about one verifiable observation.
 - agentEvents: notable events you found with tools: { at (ISO), kind, magnitude, summary, evidence (ids), figures }.
+  - at must be a full ISO datetime ending in Z (example 2026-12-05T14:00:00Z), taken from an evidence timestamp within the last 30 days.
+  - magnitude must equal one of the event's figure values.
+  - Every event needs at least one figure; events that break these rules are dropped.
 `;
 }
 

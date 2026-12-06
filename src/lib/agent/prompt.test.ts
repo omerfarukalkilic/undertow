@@ -38,6 +38,10 @@ describe('buildSystemPrompt', () => {
     ['3 keyPoints', /exactly 3 plain-language sentences/],
     ['findings expert', /findings are for experts/],
     ['tool call cap', /at most 6 tool calls/],
+    ['event at: full ISO with Z', /full ISO datetime ending in Z/],
+    ['event at: from evidence, last 30 days', /evidence timestamp.*last 30 days/],
+    ['event magnitude equals a figure', /magnitude must equal one of the event's figure values/],
+    ['event needs a figure', /at least one figure/],
   ])('mentions %s', (_n, re) => expect(p).toMatch(re));
   it('is concise', () => expect(p.split(/\s+/).length).toBeLessThan(1200));
 });
