@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest';
+import { EvidenceStore } from '@/lib/evidence';
+import type { ReportDraft } from '@/lib/agent/report-schema';
+import { reportDraftSchema } from '@/lib/agent/report-schema';
+import { extractNumbers, SUMMARY_WITHHELD, verifyReport } from './verify';
+
+const setup = () => {
+  const store = new EvidenceStore();
+  const e1 = store.add('t', 'liquidity', { usd: 1_200_000 });
+  const e2 = store.add('t', 'top10', { share: 0.38 });
+  return { store, e1, e2 };
+};
+const draft = (over: Partial<ReportDraft> = {}): ReportDraft => ({
+  summary: 'Looks risky.',
+  keyPoints: [],
+  findings: [],
+  agentEvents: [],
+  ...over,
+});
+
+describe('verifyReport', () => {
+  it('valid claim with matching figure passes', () => {
+    const { store, e1 } = setup();
+    const claim = { text: 'Liquidity is $1.2M.', figures: [{ value: 1_200_000, evidence: e1, path: 'usd' }] };
+    const r = verifyReport(draft({ findings: [claim] }), store);
+    expect(r.findings).toEqual([claim]);
+    expect(r.rejected).toEqual([]);
+  });
+
+  it('figure off by 10% -> value_mismatch', () => {
+    const { store, e1 } = setup();
+    const claim = { text: 'Liquidity is $1.32M.', figures: [{ value: 1_320_000, evidence: e1, path: 'usd' }] };
+    const r = verifyReport(draft({ findings: [claim] }), store);
+    expect(r.findings).toEqual([]);
+    expect(r.rejected).toEqual([{ claim: claim.text, reason: 'value_mismatch' }]);
+  });
+
+  it('unknown evidence E999 -> unknown_evidence', () => {
+    const { store } = setup();
+    const claim = { text: 'Liquidity is $5.', figures: [{ value: 5, evidence: 'E999' as const }] };
+    const r = verifyReport(draft({ findings: [claim] }), store);
+    expect(r.rejected).toEqual([{ claim: claim.text, reason: 'unknown_evidence' }]);
+  });
+
+  it('unresolvable path -> unknown_evidence', () => {
+    const { store, e1 } = setup();
+    const claim = { text: 'x', figures: [{ value: 1, evidence: e1, path: 'nope' }] };
+    expect(verifyReport(draft({ findings: [claim] }), store).rejected[0].reason).toBe('unknown_evidence');
+  });
+
+  it('text number "$180K" with no figure -> unbacked_number', () => {
+    const { store } = setup();
+    const claim = { text: 'Dev sold $180K.', figures: [] };
+    const r = verifyReport(draft({ findings: [claim] }), store);
+    expect(r.rejected).toEqual([{ claim: claim.text, reason: 'unbacked_number' }]);
+  });
+
+  it('"38%" matches evidence 0.38 via path', () => {
+    const { store, e2 } = setup();
+    const claim = { text: 'Top 10 hold 38%.', figures: [{ value: 38, evidence: e2, path: 'share' }] };
+    const r = verifyReport(draft({ keyPoints: [claim] }), store);
+    expect(r.keyPoints).toEqual([claim]);
+    expect(r.rejected).toEqual([]);
+  });
+
+  it('small counter "3 wallets" allowed without figure', () => {
+    const { store } = setup();
+    const claim = { text: '3 wallets sold in 2026.', figures: [] };
+    expect(verifyReport(draft({ findings: [claim] }), store).findings).toEqual([claim]);
+  });
+
+  it('priority: unknown_evidence beats value_mismatch beats unbacked_number', () => {
+    const { store, e1 } = setup();
+    const bad = { value: 9_999_999, evidence: e1, path: 'usd' };
+    const r = verifyReport(
+      draft({
+        findings: [
+          { text: 'a $77K', figures: [bad, { value: 1, evidence: 'E999' }] },
+          { text: 'b $77K', figures: [bad] },
+        ],
+      }),
+      store,
+    );
+    expect(r.rejected.map((x) => x.reason)).toEqual(['unknown_evidence', 'value_mismatch']);
+  });
+
+  it('text rounding: "$1.2M" matches figure 1,234,567 via halfUnit', () => {
+    const store = new EvidenceStore();
+    const id = store.add('t', 'l', { v: 1_234_567 });
+    const claim = { text: 'About $1.2M.', figures: [{ value: 1_234_567, evidence: id, path: 'v' }] };
+    expect(verifyReport(draft({ findings: [claim] }), store).findings).toHaveLength(1);
+  });
+
+  it('ISO date and time in text are exempt; E12 is not a number', () => {
+    const { store } = setup();
+    const claim = { text: 'On 2026-12-01 at 14:00 UTC, see E12.', figures: [] };
+    expect(verifyReport(draft({ findings: [claim] }), store).findings).toHaveLength(1);
+  });
+
+  it('agent event with mismatching figure is dropped and listed in rejected', () => {
+    const { store, e1 } = setup();
+    const base = { at: '2026-12-01T00:00:00Z', kind: 'liquidity_drop' as const, magnitude: 1, evidence: [] };
+    const r = verifyReport(
+      draft({
+        agentEvents: [
+          { ...base, summary: 'Liquidity fell to $5M.', figures: [{ value: 5_000_000, evidence: e1, path: 'usd' }] },
+          { ...base, summary: 'Liquidity is $1.2M.', figures: [{ value: 1_200_000, evidence: e1, path: 'usd' }, { value: 1_200_000, evidence: e1, path: 'usd' }] },
+        ],
+      }),
+      store,
+    );
+    expect(r.rejected).toEqual([{ claim: 'Liquidity fell to $5M.', reason: 'value_mismatch' }]);
+    expect(r.agentEvents).toHaveLength(1);
+    expect(r.agentEvents[0]).toMatchObject({ origin: 'agent', evidence: [e1] });
+    expect(r.agentEvents[0]).not.toHaveProperty('figures');
+  });
+
+  it('summary with unverified number is withheld; backed by verified figures passes', () => {
+    const { store, e1 } = setup();
+    const bad = verifyReport(draft({ summary: 'Dev sold $180K.' }), store);
+    expect(bad.summary).toBe(SUMMARY_WITHHELD);
+    expect(bad.rejected).toEqual([{ claim: 'Dev sold $180K.', reason: 'unbacked_number' }]);
+    const ok = verifyReport(
+      draft({
+        summary: 'Liquidity is $1.2M.',
+        findings: [{ text: 'Liquidity $1.2M.', figures: [{ value: 1_200_000, evidence: e1, path: 'usd' }] }],
+      }),
+      store,
+    );
+    expect(ok.summary).toBe('Liquidity is $1.2M.');
+  });
+});
+
+describe('extractNumbers', () => {
+  it('extractNumbers("$1.2M, 38%, 4,200 and -26%") deep-equals [1200000, 38, 4200, -26]', () => {
+    expect(extractNumbers('$1.2M, 38%, 4,200 and -26%')).toEqual([1200000, 38, 4200, -26]);
+  });
+  it('handles K, x and U+2212 minus', () => {
+    expect(extractNumbers('180K and 3.5x and −26%')).toEqual([180000, 3.5, -26]);
+  });
+  it('does not parse dates, times or evidence ids', () => {
+    expect(extractNumbers('2026-12-01 14:00 UTC E12 pool')).toEqual([]);
+  });
+});
+
+describe('reportDraftSchema', () => {
+  const c = { text: 't', figures: [] };
+  const base = { summary: 'One. Two. Three.', keyPoints: [c, c, c], findings: [], agentEvents: [] };
+  it('accepts 3 sentences, rejects 4 and wrong keyPoints count', () => {
+    expect(reportDraftSchema.safeParse(base).success).toBe(true);
+    expect(reportDraftSchema.safeParse({ ...base, summary: 'A. B. C. D.' }).success).toBe(false);
+    expect(reportDraftSchema.safeParse({ ...base, keyPoints: [c] }).success).toBe(false);
+  });
+  it('does not split sentences on decimals', () => {
+    expect(reportDraftSchema.safeParse({ ...base, summary: 'Up 1.2x. Down 3.5x. Flat 0.5x.' }).success).toBe(true);
+  });
+});
