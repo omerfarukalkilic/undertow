@@ -28,7 +28,10 @@ export function buildSystemPrompt(): string {
 ## Numbers (a verifier checks every number and drops claims that fail)
 - Every number in any text must be written in digits (write "3", never "three"; never "half", "a dozen", "double") and backed by an entry in that claim's figures: { value, evidence, path?, unit? }.
 - evidence is an evidence id such as E7 from a tool result or the digest. path points inside that evidence (for example items.0.percentage). value must equal the number found there.
-- Code-computed evidence (source "derived:...") is a single number: cite its id with no path. For a tool result, path is relative to its data object: items.0.percentage, not data.items.0.percentage.
+- Code-computed evidence (source "derived:...") has a numeric value plus named fields for every other number its summary prints (for example usd, trades, sells, from, to, ratio, liquidityPct). Cite the main number with no path; cite a named field with path set to the field name (path "usd"). For a tool result, path is relative to its data object: items.0.percentage, not data.items.0.percentage.
+- Write the standard windows as 24h / 7d (or "24 hours" / "7 days"). Any other duration ("58 minutes", "3 days") is a number that needs a figure.
+- Do not write wallet addresses, not even shortened (digits inside them count as numbers).
+- One number without a matching figure drops the WHOLE claim. If you cannot back a number with a figure, leave that number out of the sentence.
 - Percentages: put the % sign in the text, and give the figure unit "pct". Evidence percent fields are already in percent units: 24.8 means 24.8%. Do not convert (never 0.248).
 - Magnitudes like $1.2M or 3k are fine if the figure value is the full number (1200000).
 - Small counts 1 to 10 may be written without a figure only directly before a noun like wallets, holders, pools, trades, sells, buys, transactions, events, addresses or whales (example: "3 sells"). Otherwise back them with a figure.
