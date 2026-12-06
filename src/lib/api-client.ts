@@ -46,6 +46,15 @@ export async function analyze(mint: string): Promise<{ kind: 'ok'; result: Analy
   return r.status === 200 ? { kind: 'ok', result: r.body as unknown as AnalysisResult } : failure(r.status, r.body);
 }
 
+/** Cache-only read (GET): free, no session; never starts an analysis. */
+export async function readCached(mint: string): Promise<{ kind: 'ok'; result: AnalysisResult } | { kind: 'not_cached' } | Failure> {
+  const r = await call(`/api/analyze?mint=${encodeURIComponent(mint)}`);
+  if (isFailure(r)) return r;
+  if (r.status === 200) return { kind: 'ok', result: r.body as unknown as AnalysisResult };
+  if (r.status === 404 && r.body.error === 'not_cached') return { kind: 'not_cached' };
+  return failure(r.status, r.body);
+}
+
 export async function search(q: string): Promise<{ kind: 'ok'; results: SearchResult[] } | Failure> {
   const r = await call(`/api/search?q=${encodeURIComponent(q)}`);
   if (isFailure(r)) return r;

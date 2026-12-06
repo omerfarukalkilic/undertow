@@ -12,8 +12,8 @@ import { Notice } from '@/components/notice';
 import { WalletPicker } from '@/components/wallet-connect';
 import { useWalletContext } from '@/components/wallet-provider';
 import { scan, type FailureKind, type ScanResult } from '@/lib/api-client';
-import { formatAmount } from '@/lib/format';
-import type { AuthorityState, QuickItem } from '@/lib/wallet-scan';
+import { formatAmount, shortAddress } from '@/lib/format';
+import type { Authority, AuthorityState, QuickItem } from '@/lib/wallet-scan';
 
 type State = { kind: 'idle' } | { kind: 'loading' } | ({ kind: 'done' } & ScanResult) | { kind: 'failed'; failure: FailureKind };
 
@@ -28,7 +28,7 @@ const AUTH_TEXT: Record<AuthorityState, string> = { open: 'open', revoked: 'revo
 
 /** Quick check: free, no AI. Scans the connected wallet (or the signed-in one), or a pasted address. */
 export function WalletScan({ initial }: { initial?: ScanResult }) {
-  const { client } = useWalletContext();
+  const { client, session } = useWalletContext();
   const connected = useConnectedWallet(client);
   const inputId = useId();
   const [address, setAddress] = useState('');
@@ -49,12 +49,25 @@ export function WalletScan({ initial }: { initial?: ScanResult }) {
   return (
     <div className="space-y-8">
       <div className="space-y-4">
-        <WalletPicker intro="Connect your wallet to list the tokens it holds. This only reads public balances." />
-        {connected && (
-          <Button variant="primary" disabled={state.kind === 'loading'} onClick={() => void start(connected.account.address)}>
-            {state.kind === 'loading' ? 'Scanning…' : 'Scan this wallet'}
-          </Button>
+        {session ? (
+          // signed in: the server always scans the session wallet, whatever address is posted
+          <div className="space-y-2">
+            <Button variant="primary" disabled={state.kind === 'loading'} onClick={() => void start(session)}>
+              {state.kind === 'loading' ? 'Scanning…' : `Scan signed-in wallet ${shortAddress(session)}`}
+            </Button>
+            <p className="text-xs text-muted">While you are signed in, scans use your signed-in wallet. Sign out to scan another address.</p>
+          </div>
+        ) : (
+          <>
+            <WalletPicker intro="Connect your wallet to list the tokens it holds. This only reads public balances." />
+            {connected && (
+              <Button variant="primary" disabled={state.kind === 'loading'} onClick={() => void start(connected.account.address)}>
+                {state.kind === 'loading' ? 'Scanning…' : `Scan wallet ${shortAddress(connected.account.address)}`}
+              </Button>
+            )}
+          </>
         )}
+        {!session && (
         <form onSubmit={onPaste} className="space-y-2">
           <label htmlFor={inputId} className="block text-sm font-medium">
             Or paste any wallet address
@@ -72,8 +85,8 @@ export function WalletScan({ initial }: { initial?: ScanResult }) {
               Scan address
             </Button>
           </div>
-          <p className="text-xs text-muted">When you are signed in, the scan always uses your signed-in wallet.</p>
         </form>
+        )}
       </div>
 
       <div aria-live="polite">
@@ -115,7 +128,11 @@ function ScanList({ wallet, items, truncated }: ScanResult) {
   );
 }
 
+// legacy cache entries may lack `authority` (the server normalises too; this keeps the page from crashing)
+const UNKNOWN_AUTH: Authority = { mint: 'unknown', freeze: 'unknown' };
+
 function ScanItem({ it }: { it: QuickItem }) {
+  const auth = it.authority ?? UNKNOWN_AUTH;
   const title = it.symbol ?? it.name ?? null;
   return (
     <li className="grid gap-x-4 gap-y-2 border-b border-rule py-4 sm:grid-cols-[1fr_auto]">
@@ -129,16 +146,16 @@ function ScanItem({ it }: { it: QuickItem }) {
           <span className="font-mono text-muted tabular-nums">{formatAmount(it.uiAmount)} held</span>
         </p>
         <p className="text-sm">
-          <GlossaryTerm term="mint authority">Mint authority</GlossaryTerm>: <span className="font-medium">{AUTH_TEXT[it.authority.mint]}</span>
+          <GlossaryTerm term="mint authority">Mint authority</GlossaryTerm>: <span className="font-medium">{AUTH_TEXT[auth.mint] ?? 'unknown'}</span>
           {' · '}
-          <GlossaryTerm term="freeze authority">Freeze authority</GlossaryTerm>: <span className="font-medium">{AUTH_TEXT[it.authority.freeze]}</span>
+          <GlossaryTerm term="freeze authority">Freeze authority</GlossaryTerm>: <span className="font-medium">{AUTH_TEXT[auth.freeze] ?? 'unknown'}</span>
         </p>
         {it.notChecked.length > 0 && <p className="text-xs text-muted">{it.notChecked.length} signal{it.notChecked.length === 1 ? '' : 's'} not checked in quick mode.</p>}
         {it.unavailable.length > 0 && <p className="text-xs text-muted">{it.unavailable.length} signal{it.unavailable.length === 1 ? '' : 's'} unavailable (data source or API plan).</p>}
       </div>
       <div className="flex flex-col items-start gap-2 sm:items-end">
         <QuickLevel it={it} />
-        <Link href={`/token/${it.mint}`} className="text-sm text-accent underline-offset-4 hover:underline">
+        <Link href={`/token/${encodeURIComponent(it.mint)}`} className="text-sm text-accent underline-offset-4 hover:underline">
           Full analysis<span className="sr-only"> of {title ?? it.mint}</span>
         </Link>
       </div>

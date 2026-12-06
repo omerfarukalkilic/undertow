@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { AnalysisResult } from '@/lib/analyze';
 import type { Signal } from '@/lib/signals/types';
 import { Address } from '@/components/address';
@@ -32,17 +33,17 @@ function KeySignals({ signals }: { signals: Signal[] }) {
   );
 }
 
-function NoReportNotice({ reason }: { reason: AnalysisResult['reportError'] }) {
+function NoReportNotice({ reason, action }: { reason: AnalysisResult['reportError']; action?: ReactNode }) {
   if (reason === 'budget_exhausted') {
     return (
-      <Notice tone="warning" title="Today's AI capacity is used up; resets at 00:00 UTC">
+      <Notice tone="warning" title="Today's AI capacity is used up; resets at 00:00 UTC" actions={action}>
         The risk level, signals and timeline below come from code and are complete. The written report needs the AI agent; run the
         analysis again after the reset to get it. This result did not count against your daily analyses.
       </Notice>
     );
   }
   return (
-    <Notice tone="warning" title="The AI report could not be produced this time">
+    <Notice tone="warning" title="The AI report could not be produced this time" actions={action}>
       The agent did not return a usable report, so only code-computed results are shown: the risk level, signals and timeline below are
       complete. Your daily analysis was not used. Try again in a few minutes.
     </Notice>
@@ -50,7 +51,7 @@ function NoReportNotice({ reason }: { reason: AnalysisResult['reportError'] }) {
 }
 
 /** Incident case file: identity and level, summary, what happened, then expandable detail. */
-export function ReportView({ result }: { result: AnalysisResult }) {
+export function ReportView({ result, noReportAction }: { result: AnalysisResult; noReportAction?: ReactNode }) {
   const r = result.report;
   return (
     <article className="space-y-8">
@@ -66,11 +67,11 @@ export function ReportView({ result }: { result: AnalysisResult }) {
           <LevelBadge level={result.level} />
         </div>
         <p className="text-xs text-muted">
-          Risk level computed by Token Risk Agent, not a CoinGecko rating. Generated{' '}
+          Risk level computed by Token Risk Agent, not a CoinGecko rating. {result.cached ? 'Cached · generated' : 'Generated'}{' '}
           <time dateTime={result.generatedAt} className="font-mono">
             {utcLong(result.generatedAt)}
           </time>
-          {result.cached && ' (saved result; repeat views are free)'}. Data by{' '}
+          {result.cached && ' (opening it again is free)'}. Data by{' '}
           <a href={COINGECKO_API_URL} className="text-accent underline underline-offset-2" target="_blank" rel="noopener noreferrer">
             CoinGecko API
           </a>
@@ -78,7 +79,7 @@ export function ReportView({ result }: { result: AnalysisResult }) {
         </p>
       </header>
 
-      {!r && <NoReportNotice reason={result.reportError} />}
+      {!r && <NoReportNotice reason={result.reportError} action={noReportAction} />}
 
       <section aria-labelledby="summary-h" className="space-y-4">
         <h2 id="summary-h" className="sr-only">

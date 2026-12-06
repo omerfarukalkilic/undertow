@@ -9,7 +9,7 @@ export function Expander({ title, meta, children, id }: { title: string; meta?: 
           aria-hidden="true"
           className="inline-block size-2 shrink-0 -rotate-45 border-r-2 border-b-2 border-muted transition-transform duration-150 group-open:rotate-45"
         />
-        <span className="font-semibold">{title}</span>
+        <h2 className="text-base font-semibold">{title}</h2>
         {meta && <span className="text-sm text-muted">{meta}</span>}
       </summary>
       <div className="pb-6">{children}</div>

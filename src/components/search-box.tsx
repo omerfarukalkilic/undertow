@@ -35,7 +35,7 @@ export function SearchBox({ initial }: { initial?: { q: string; results: SearchR
     e.preventDefault();
     const query = q.trim();
     if (isAddress(query)) {
-      router.push(`/token/${query}`);
+      router.push(`/token/${encodeURIComponent(query)}`);
       return;
     }
     if (query.length < 2 || query.length > 40) {
@@ -109,7 +109,7 @@ function Results({ q, results }: { q: string; results: SearchResult[] }) {
         {results.map((r) => (
           <li key={r.mint} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 border-b border-rule py-3">
             <div className="min-w-0">
-              <Link href={`/token/${r.mint}`} className="font-semibold text-accent underline-offset-4 hover:underline">
+              <Link href={`/token/${encodeURIComponent(r.mint)}`} className="font-semibold text-accent underline-offset-4 hover:underline">
                 {r.symbol ?? 'Unknown symbol'}
                 <span className="sr-only">, open report</span>
               </Link>

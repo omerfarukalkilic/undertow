@@ -98,15 +98,27 @@ export function SignInPanel({ onSignedIn }: { onSignedIn?: () => void }) {
 /** Header status: who is signed in, with a sign-out action. */
 export function SessionStatus() {
   const { session, signOut } = useWalletContext();
+  const [error, setError] = useState<string | null>(null);
   if (!session) return null;
   return (
     <span className="flex items-center gap-2 text-sm text-muted">
       <span>
         Signed in <span className="font-mono">{shortAddress(session)}</span>
       </span>
-      <Button variant="quiet" className="px-1" onClick={() => void signOut()}>
+      <Button
+        variant="quiet"
+        className="px-1"
+        onClick={async () => {
+          setError(null);
+          const r = await signOut();
+          if (!r.ok) setError(r.message);
+        }}
+      >
         Sign out
       </Button>
+      <span role="alert" className="text-critical empty:hidden">
+        {error}
+      </span>
     </span>
   );
 }

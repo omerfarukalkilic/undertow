@@ -48,7 +48,7 @@ const failureText = (f: Failure) =>
         ? 'The signature could not be verified. Try signing in again.'
         : 'Sign-in is not available right now. Try again in a few minutes.';
 
-type Ctx = { client: WalletClient; session: string | null; signIn: () => Promise<SignInOutcome>; signOut: () => Promise<void> };
+type Ctx = { client: WalletClient; session: string | null; signIn: () => Promise<SignInOutcome>; signOut: () => Promise<SignInOutcome> };
 const WalletContext = createContext<Ctx | null>(null);
 
 export function WalletProvider({ children }: { children: ReactNode }) {
@@ -75,14 +75,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   }, [c]);
 
-  const signOut = useCallback(async () => {
-    await logout();
+  const signOut = useCallback(async (): Promise<SignInOutcome> => {
+    // keep the hint if the server did not confirm: the session cookie may still be valid
+    if (!(await logout())) return { ok: false, message: 'Sign-out did not go through. Check your connection and try again.' };
     setSessionHint(null);
     try {
       await c.wallet.disconnect();
     } catch {
       // already disconnected
     }
+    return { ok: true };
   }, [c]);
 
   const value = useMemo(() => ({ client: c, session, signIn, signOut }), [c, session, signIn, signOut]);

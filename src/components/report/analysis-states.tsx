@@ -23,7 +23,7 @@ export function AnalysisStepper() {
   }, []);
   const current = STEPS.reduce((acc, s, i) => (elapsed >= s.at ? i : acc), 0);
   return (
-    <div className="space-y-6" aria-busy="true">
+    <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Analyzing token</h1>
         <p className="mt-1 text-muted">

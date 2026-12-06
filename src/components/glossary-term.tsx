@@ -32,12 +32,11 @@ export function GlossaryTerm({ term, children }: { term: GlossaryKey; children?:
       <span id={`${id}-desc`} hidden>
         {GLOSSARY[term]}
       </span>
-      {open && (
-        <span id={id} role="note" className="mt-1 block max-w-prose rounded-md border border-rule bg-surface px-3 py-2 text-sm font-normal text-foreground">
-          <span className="font-semibold">{term[0].toUpperCase() + term.slice(1)}: </span>
-          {GLOSSARY[term]}
-        </span>
-      )}
+      {/* always rendered so aria-controls resolves; `hidden` while closed */}
+      <span id={id} role="note" hidden={!open} className="mt-1 block max-w-prose rounded-md border border-rule bg-surface px-3 py-2 text-sm font-normal text-foreground">
+        <span className="font-semibold">{term[0].toUpperCase() + term.slice(1)}: </span>
+        {GLOSSARY[term]}
+      </span>
     </>
   );
 }
