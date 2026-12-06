@@ -243,7 +243,7 @@ const tradeItem = z.object({ attributes: tradeAttrs }).transform(({ attributes: 
   t: Date.parse(a.block_timestamp), // ms
   txHash: a.tx_hash,
   wallet: a.tx_from_address,
-  // sender's view: sell = from_token is the pool's base token (e.g. JUP -> WSOL), buy = the reverse
+  // API label, from the pool's BASE token (sell = base sent, e.g. JUP -> WSOL); orient.ts re-reads it from the mint
   kind: a.kind,
   fromToken: a.from_token_address,
   toToken: a.to_token_address,

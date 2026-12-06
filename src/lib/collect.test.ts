@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { collectTokenData } from './collect';
+import { detectEvents } from './signals/events';
+import { snapshotSignals } from './signals/snapshot';
 import { EvidenceStore } from './evidence';
 import type { RpcLike } from './solana/rpc';
 import { TOKEN_PROGRAM } from './solana/rpc';
@@ -172,5 +174,74 @@ describe('collectTokenData', () => {
     } finally {
       err.mockRestore();
     }
+  });
+});
+
+// The mint is the QUOTE token of its most liquid pool (OTHER / JUP): the API labels trades and buy/sell volumes
+// from OTHER's side, so a purchase of JUP arrives as kind "sell".
+describe('collectTokenData: mint on the quote side of the top pool', () => {
+  function quoteRouter() {
+    const pools = fx('jup.pools.json');
+    const top = structuredClone(pools.data[0]);
+    top.id = 'solana_POOL_Q';
+    top.attributes.address = 'POOL_Q';
+    top.attributes.name = 'OTHER / JUP';
+    top.attributes.reserve_in_usd = '1000000';
+    top.relationships.base_token.data.id = 'solana_MINT_OTHER';
+    top.relationships.quote_token.data.id = 'solana_MINT_JUP';
+    const trade = structuredClone(fx('jup.trades.json').data[0]);
+    Object.assign(trade.attributes, {
+      block_timestamp: new Date(Date.now() - 3_600_000).toISOString(),
+      kind: 'sell', // OTHER sent, JUP received: a JUP buy
+      from_token_address: 'MINT_OTHER',
+      to_token_address: 'MINT_JUP',
+      volume_in_usd: '200000', // 20% of liquidity: a high large_sell if misread
+    });
+    return router({
+      pools: () => json({ data: [top] }),
+      pool_trades: () => json({ data: [trade], meta: { next_cursor: null } }),
+    });
+  }
+
+  it('asks for the mint side, re-labels trades from the mint and swaps buy/sell volumes', async () => {
+    const f = quoteRouter();
+    vi.stubGlobal('fetch', f);
+    const s = await collectTokenData('MINT_JUP', new EvidenceStore(), { rpc: rpcWith().rpc });
+
+    const urls = f.mock.calls.map(([u]) => new URL(String(u)));
+    const trades = urls.find((u) => u.pathname.endsWith('/pools/POOL_Q/trades'))!;
+    const ohlcv = urls.find((u) => u.pathname.includes('/pools/POOL_Q/ohlcv/'))!;
+    expect(trades.searchParams.get('token')).toBe('MINT_JUP');
+    expect(ohlcv.searchParams.get('token')).toBe('MINT_JUP');
+
+    expect(s.trades!.items.map((t) => t.kind)).toEqual(['buy']);
+    // pool.details.json: buy 21000 / sell 29000 from the base (OTHER) side
+    expect(s.poolDetails!.buyVolumeUsd!.h24).toBe(29000);
+    expect(s.poolDetails!.sellVolumeUsd!.h24).toBe(21000);
+  });
+
+  it('a JUP purchase is not reported as a large sell', async () => {
+    vi.stubGlobal('fetch', quoteRouter());
+    const s = await collectTokenData('MINT_JUP', new EvidenceStore(), { rpc: rpcWith().rpc });
+    const { events } = detectEvents(s);
+    expect(events.filter((e) => e.kind === 'large_sell' || e.kind === 'repeated_sells')).toEqual([]);
+  });
+});
+
+describe('price_move with the mint on the quote side', () => {
+  it('uses the mint-priced hourly candles, not the base token priceChange', async () => {
+    const pools = fx('jup.pools.json');
+    const top = structuredClone(pools.data[0]);
+    top.relationships.base_token.data.id = 'solana_MINT_OTHER';
+    top.relationships.quote_token.data.id = 'solana_MINT_JUP';
+    top.attributes.price_change_percentage.h24 = '900'; // OTHER's move: must not be used
+    vi.stubGlobal('fetch', router({ pools: () => json({ data: [top] }) }));
+    const s = await collectTokenData('MINT_JUP', new EvidenceStore(), { rpc: rpcWith().rpc });
+    const sig = snapshotSignals(s).find((x) => x.id === 'price_move')!;
+    const c = s.ohlcvHour!.items;
+    const prev = c.find((x) => x.t <= c[0].t - 86_400_000)!;
+    expect(sig.evidence).toEqual([s.ohlcvHour!.evidenceId]);
+    expect(sig.value).toBeCloseTo(Math.abs((c[0].close / prev.close - 1) * 100));
+    expect(sig.value).not.toBe(900);
   });
 });

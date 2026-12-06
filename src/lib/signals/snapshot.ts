@@ -1,3 +1,4 @@
+import { mintSide } from '@/lib/coingecko/orient';
 import type { AvailabilityKey, PoolSnap, TokenSnapshot } from '@/lib/collect';
 import type { EvidenceId } from '@/lib/evidence';
 import { formatNum, formatUsd, formatWindow, plural } from '@/lib/format';
@@ -11,7 +12,7 @@ import type { Severity, Signal, SnapshotSignalId } from './types';
  *   vol_liq_ratio       top pool volumeUsd.h24 / top pool reserveUsd
  *   buy_sell_imbalance  poolDetails sellVolumeUsd.h24 / buyVolumeUsd.h24; fallback trades.items (kind sell vs buy, volumeUsd)
  *   pool_age            top pool poolCreatedAt vs `now`
- *   price_move          |top pool priceChange.h24|
+ *   price_move          |top pool priceChange.h24|; mint-priced ohlcvHour close vs ~24h earlier when the mint is the quote token
  *   fdv_liq_ratio       top pool fdvUsd / total liquidity
  *   gt_score            info.gtScore
  *   holder_trend        holdersHistory first vs last point (decline %)
@@ -179,11 +180,23 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
   // --- price_move
   {
     const g = status('pools');
-    const ch = top?.priceChange?.h24 ?? null;
-    if (g !== 'go' || !top || ch === null) out.push(miss('price_move', g === 'go' ? 'unavailable' : g, 'Price move'));
-    else {
-      const m = Math.abs(ch);
-      out.push(ok('price_move', above(m, 30, 60), m, `Price moved ${num(m)}% in 24h`, [top.evidenceId]));
+    // priceChange is the base token's: when the mint is the quote token, use the mint-priced hourly candles instead
+    if (g === 'go' && top && mintSide(top, s.mint) === 'quote') {
+      const c = s.ohlcvHour?.items ?? []; // newest first
+      const last = c[0];
+      const prev = last ? c.find((x) => x.t <= last.t - 86_400_000) : undefined;
+      if (!s.ohlcvHour || !last || !prev || prev.close <= 0) out.push(miss('price_move', av.ohlcv === 'skipped' ? 'not_checked' : 'unavailable', 'Price move'));
+      else {
+        const m = Math.abs((last.close / prev.close - 1) * 100);
+        out.push(ok('price_move', above(m, 30, 60), m, `Price moved ${num(m)}% in 24h`, [s.ohlcvHour.evidenceId], { fromPrice: prev.close, toPrice: last.close }));
+      }
+    } else {
+      const ch = top?.priceChange?.h24 ?? null;
+      if (g !== 'go' || !top || ch === null) out.push(miss('price_move', g === 'go' ? 'unavailable' : g, 'Price move'));
+      else {
+        const m = Math.abs(ch);
+        out.push(ok('price_move', above(m, 30, 60), m, `Price moved ${num(m)}% in 24h`, [top.evidenceId]));
+      }
     }
   }
 

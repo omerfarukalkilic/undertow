@@ -1,5 +1,6 @@
 import 'server-only';
 import { cg } from '@/lib/coingecko/client';
+import { mintSide, orientPoolDetails, orientTrade } from '@/lib/coingecko/orient';
 import type { Candle, HolderPoint, Pool, PoolDetails, TokenInfo, TopHolder, Trade } from '@/lib/coingecko/schemas';
 import type { EvidenceId, EvidenceStore } from '@/lib/evidence';
 import { UpstreamError } from '@/lib/http';
@@ -15,9 +16,9 @@ import { getMintInfo, type MintInfo, type RpcLike } from '@/lib/solana/rpc';
  *   info                  value = TokenInfo       e.g. `holders.count`, `holders.distribution.top10`, `gtScore`, `developerHoldingPercent`
  *   topHolders            value = { items }       e.g. `items.0.percentage`, `items.0.amount`
  *   holdersHistory        value = { items }       e.g. `items.0.count`, `items.0.t` (epoch ms); days=7 window (sub-daily points; 'max' is weekly and stale)
- *   trades / devTrades    value = { items }       e.g. `items.0.volumeUsd`, `items.0.t` (epoch ms)
- *   ohlcvHour             value = { items }       e.g. `items.0.close`, `items.0.volumeUsd` (items are newest first)
- *   poolDetails           value = PoolDetails     e.g. `sellVolumeUsd.h24`, `buyVolumeUsd.h24`, `lockedLiquidityPct`
+ *   trades / devTrades    value = { items }       e.g. `items.0.volumeUsd`, `items.0.t` (epoch ms); kind is from the mint's side
+ *   ohlcvHour             value = { items }       e.g. `items.0.close`, `items.0.volumeUsd` (items are newest first; mint price)
+ *   poolDetails           value = PoolDetails     e.g. `sellVolumeUsd.h24`, `buyVolumeUsd.h24` (mint's side), `lockedLiquidityPct`
  *   mintInfo              value = MintInfo        e.g. `decimals`, `supply` (string)
  *
  * Lists use `.items.<index>.<field>`; resolveNumber accepts numeric strings (supply) as numbers.
@@ -157,8 +158,9 @@ export async function collectTokenData(mint: string, store: EvidenceStore, opts:
   const dev = snap.developer?.address;
 
   const [tradesR, ohlcvR, detailsR, devR] = await Promise.allSettled([
-    top ? cg.poolTrades(top.address, TRADE_OPTS) : never,
-    top ? cg.poolOhlcv(top.address, 'hour', OHLCV_LIMIT) : never,
+    // token=mint: candles priced in the mint and trades reported from its side, also when it is the quote token
+    top ? cg.poolTrades(top.address, { ...TRADE_OPTS, token: mint }) : never,
+    top ? cg.poolOhlcv(top.address, 'hour', OHLCV_LIMIT, mint) : never,
     top ? cg.poolDetails(top.address) : never,
     dev ? cg.walletTrades(dev, { token: mint, maxPages: TRADE_OPTS.maxPages }) : never,
   ]);
@@ -169,7 +171,7 @@ export async function collectTokenData(mint: string, store: EvidenceStore, opts:
   availability.devTrades = dev ? statusOf('devTrades', devR) : availability.info === 'ok' ? 'not_found' : availability.info;
 
   if (top && tradesR.status === 'fulfilled' && tradesR.value) {
-    const v = { items: tradesR.value };
+    const v = { items: tradesR.value.map((t) => orientTrade(t, mint)) };
     snap.trades = { ...v, evidenceId: store.add('coingecko:pool_trades', `Trades of top pool ${top.address} (1d)`, v) };
   }
   if (top && ohlcvR.status === 'fulfilled' && ohlcvR.value) {
@@ -177,10 +179,11 @@ export async function collectTokenData(mint: string, store: EvidenceStore, opts:
     snap.ohlcvHour = { ...v, evidenceId: store.add('coingecko:pool_ohlcv', `Hourly OHLCV of top pool ${top.address}`, v) };
   }
   if (top && detailsR.status === 'fulfilled' && detailsR.value) {
-    snap.poolDetails = { ...detailsR.value, evidenceId: store.add('coingecko:pool_details', `Pool details ${top.address}`, detailsR.value) };
+    const d = orientPoolDetails(detailsR.value, mintSide(top, mint));
+    snap.poolDetails = { ...d, evidenceId: store.add('coingecko:pool_details', `Pool details ${top.address}`, d) };
   }
   if (dev && devR.status === 'fulfilled' && devR.value) {
-    const v = { items: devR.value };
+    const v = { items: devR.value.map((t) => orientTrade(t, mint)) };
     snap.devTrades = { ...v, evidenceId: store.add('coingecko:wallet_trades', `Developer ${dev} trades of ${mint} (7d)`, v) };
   }
   return snap;

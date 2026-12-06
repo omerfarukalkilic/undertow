@@ -1,6 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { cg } from '@/lib/coingecko/client';
+import { mintSide, orientPoolDetails, orientTrade } from '@/lib/coingecko/orient';
 import type { Trade } from '@/lib/coingecko/schemas';
 import type { TokenSnapshot } from '@/lib/collect';
 import type { EvidenceStore } from '@/lib/evidence';
@@ -135,7 +136,7 @@ async function fetchTool(name: ToolName, input: never, ctx: ToolCtx): Promise<Fe
   switch (name) {
     case 'get_trades': {
       const { pool: p } = input as z.infer<typeof inputs.get_trades>;
-      const trades = await cg.poolTrades(p, { tradingPeriod: '1d', maxPages: 2 });
+      const trades = (await cg.poolTrades(p, { tradingPeriod: '1d', maxPages: 2, token: m })).map((t) => orientTrade(t, m));
       // newest-first API list: keep the 40 largest by volume plus the 10 newest, then order by time ascending
       const big = [...trades].sort((a, b) => (b.volumeUsd ?? 0) - (a.volumeUsd ?? 0)).slice(0, 40);
       const keep = new Set([...big, ...trades.slice(0, 10)]);
@@ -150,7 +151,7 @@ async function fetchTool(name: ToolName, input: never, ctx: ToolCtx): Promise<Fe
     }
     case 'get_ohlcv': {
       const { pool: p, timeframe, limit } = input as z.infer<typeof inputs.get_ohlcv>;
-      const c = await cg.poolOhlcv(p, timeframe, limit);
+      const c = await cg.poolOhlcv(p, timeframe, limit, m);
       const items = c.slice(0, 48).map((x) => ({ t: x.t, at: iso(x.t), open: x.open, high: x.high, low: x.low, close: x.close, volumeUsd: x.volumeUsd }));
       return { source: 'coingecko:pool_ohlcv', label: `OHLCV ${timeframe} pool ${p}`, value: { total: c.length, items } };
     }
@@ -174,7 +175,9 @@ async function fetchTool(name: ToolName, input: never, ctx: ToolCtx): Promise<Fe
     }
     case 'get_pool_details': {
       const { pool: p } = input as z.infer<typeof inputs.get_pool_details>;
-      return { source: 'coingecko:pool_details', label: `Pool details ${p}`, value: await cg.poolDetails(p) };
+      const known = ctx.snapshot.pools.find((x) => x.address === p);
+      const d = await cg.poolDetails(p);
+      return { source: 'coingecko:pool_details', label: `Pool details ${p}`, value: orientPoolDetails(d, known ? mintSide(known, m) : null) };
     }
     case 'get_wallet_activity': {
       const { wallet } = input as z.infer<typeof inputs.get_wallet_activity>;

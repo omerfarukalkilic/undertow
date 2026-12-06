@@ -18,7 +18,8 @@ const N = '/onchain/networks/solana';
 const PAGE_SIZE = 300;
 const DEFAULT_MAX_PAGES = 4; // caps one analysis at <= 1200 trades
 
-type TradeOpts = { tradingPeriod?: '1d' | '7d'; maxPages?: number };
+// `token` (base | quote | address) picks the side trades and candles are reported for; default base.
+type TradeOpts = { tradingPeriod?: '1d' | '7d'; maxPages?: number; token?: string };
 // Wallet trades have no trading_period (docs: omitting from/to = last 7 days); `token` filters to one mint.
 type WalletTradeOpts = { token?: string; maxPages?: number };
 
@@ -38,7 +39,7 @@ function get<T>(path: string, schema: ZodType<T>, params?: Record<string, string
 const e = encodeURIComponent;
 
 // Cursor paging: response `meta.next_cursor` (null when exhausted) is passed back as `cursor`.
-async function pagedTrades(path: string, opts: TradeOpts & { token?: string } = {}): Promise<Trade[]> {
+async function pagedTrades(path: string, opts: TradeOpts = {}): Promise<Trade[]> {
   const { tradingPeriod, token, maxPages = DEFAULT_MAX_PAGES } = opts;
   const out: Trade[] = [];
   let cursor: string | undefined;
@@ -66,8 +67,8 @@ export const cg = {
   poolTrades: (pool: string, opts?: TradeOpts) => pagedTrades(`${N}/pools/${e(pool)}/trades`, opts),
   tokenTrades: (mint: string, opts?: TradeOpts) => pagedTrades(`${N}/tokens/${e(mint)}/trades`, opts),
   walletTrades: (address: string, opts?: WalletTradeOpts) => pagedTrades(`${N}/wallets/${e(address)}/trades`, opts),
-  poolOhlcv: (pool: string, timeframe: 'minute' | 'hour' | 'day', limit: number) =>
-    get(`${N}/pools/${e(pool)}/ohlcv/${timeframe}`, ohlcvResponse, { limit }),
+  poolOhlcv: (pool: string, timeframe: 'minute' | 'hour' | 'day', limit: number, token?: string) =>
+    get(`${N}/pools/${e(pool)}/ohlcv/${timeframe}`, ohlcvResponse, { limit, token }),
   searchPools: (query: string) => get('/onchain/search/pools', poolsResponse, { query, network: 'solana', include: 'base_token' }),
   tokensMulti: (mints: string[]) => get(`${N}/tokens/multi/${e(mints.join(','))}`, tokensMultiResponse),
 };

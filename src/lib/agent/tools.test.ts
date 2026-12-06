@@ -70,10 +70,27 @@ describe('runTool', () => {
     expect(out).toContain('TOK1');
   });
 
+  it('get_trades labels trades from the mint side (a quote-side purchase is a buy)', async () => {
+    vi.mocked(cg.poolTrades).mockResolvedValue([trade({ kind: 'sell', fromToken: 'OTHERMINT', toToken: 'MINT' })] as never);
+    const out = await runTool('get_trades', { pool: POOL }, ctx());
+    expect(out).toContain('"kind":"buy"');
+    expect(out).not.toContain('"kind":"sell"');
+  });
+
+  it('get_pool_details swaps buy/sell volumes when the mint is the quote token of that pool', async () => {
+    const snap = mkSnap();
+    Object.assign(snap.pools[0], { baseTokenId: 'solana_OTHERMINT', quoteTokenId: 'solana_MINT' });
+    const p = (h24: number) => ({ m5: null, m15: null, m30: null, h1: null, h6: null, h24 });
+    vi.mocked(cg.poolDetails).mockResolvedValue({ buyVolumeUsd: p(1), sellVolumeUsd: p(9), netBuyVolumeUsd: null, lockedLiquidityPct: null } as never);
+    await runTool('get_pool_details', { pool: POOL }, { mint: 'MINT', store, snapshot: snap });
+    expect(store.resolveNumber(store.list()[0].id, 'buyVolumeUsd.h24')).toBe(9);
+    expect(store.resolveNumber(store.list()[0].id, 'sellVolumeUsd.h24')).toBe(1);
+  });
+
   it('adds evidence and output mentions the new E-id', async () => {
     vi.mocked(cg.poolTrades).mockResolvedValue([trade({})] as never);
     const out = await runTool('get_trades', { pool: POOL }, ctx());
-    expect(cg.poolTrades).toHaveBeenCalledWith(POOL, { tradingPeriod: '1d', maxPages: 2 });
+    expect(cg.poolTrades).toHaveBeenCalledWith(POOL, { tradingPeriod: '1d', maxPages: 2, token: 'MINT' });
     expect(store.list()).toHaveLength(1);
     expect(out.startsWith('<untrusted_data>\n{"evidence":"E1"')).toBe(true);
     expect(store.resolveNumber('E1', 'items.0.volumeUsd')).toBe(100);
@@ -135,7 +152,7 @@ describe('runTool', () => {
     await runTool('get_top_holders', {}, ctx());
     await runTool('get_ohlcv', { pool: POOL, timeframe: 'minute' }, ctx());
     expect(cg.topHolders).toHaveBeenCalledWith('MINT', { pnl: true });
-    expect(cg.poolOhlcv).toHaveBeenCalledWith(POOL, 'minute', 48);
+    expect(cg.poolOhlcv).toHaveBeenCalledWith(POOL, 'minute', 48, 'MINT');
   });
 
   it('returns UPSTREAM_ERROR and adds no evidence on upstream failure', async () => {
