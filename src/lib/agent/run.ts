@@ -5,8 +5,9 @@ import type { EvidenceId, EvidenceStore } from '@/lib/evidence';
 import type { TimelineEvent } from '@/lib/signals/events';
 import type { RiskLevel } from '@/lib/signals/types';
 import { MAX_ANALYSIS_COST_USD, priceCard, usageCostUsd } from '@/lib/store/limits';
-import { buildSystemPrompt, buildUserMessage, MAX_TOOL_CALLS, type UserMessageSignal } from './prompt';
-import { reportDraftSchema, type ReportDraft } from './report-schema';
+import { verifyReport } from '@/lib/verify';
+import { buildSystemPrompt, buildUserMessage, escapeUntrusted, MAX_TOOL_CALLS, type UserMessageSignal } from './prompt';
+import { reportDraftSchema, type RejectReason, type ReportDraft, type VerifiedReport } from './report-schema';
 import { agentTools, runTool } from './tools';
 
 /** The one SDK method the loop needs; injected in tests. */
@@ -35,6 +36,9 @@ export interface AgentResult {
   trace: TraceEntry[];
   /** Always set by runAgent; optional so injected test agents may omit it. */
   usage?: AgentUsage;
+  /** True when the report went back once with VERIFICATION_FAILED; rejectedFirst is then the first draft's rejected count. */
+  feedback?: boolean;
+  rejectedFirst?: number;
 }
 
 export interface RunAgentInput {
@@ -66,6 +70,10 @@ const EMPTY_CONTENT = '(no content)';
 const SUBMIT_NOW_TOOLS = 'Tool call limit reached. Do not call any more data tools. Call submit_report now with your report.';
 const SUBMIT_NOW_BUDGET = 'Analysis budget nearly used. Do not call any more data tools. Call submit_report now with your report.';
 const REMINDER = 'You have not called submit_report. Deliver the report now by calling submit_report; do not write it as text.';
+
+const CLAIM_CHARS = 200;
+const FEEDBACK_END =
+  'Resubmit the full report with submit_report. Keep the claims that passed unchanged; fix or remove the listed ones. Do not make any new tool calls.';
 
 const RECORD_CHARS = 600;
 const DIGEST_CHARS = 12_000;
@@ -118,6 +126,30 @@ export function buildDigest(snapshot: TokenSnapshot, store: EvidenceStore) {
   };
 }
 
+/** One-line fix for a rejected claim; for unbacked_number the hint follows the offending token. */
+function fixHint(r: VerifiedReport['rejected'][number]): string {
+  const hints: Record<RejectReason, string> = {
+    unknown_evidence: 'check that the evidence id exists and that path points to a number inside it',
+    value_mismatch: 'the figure value must equal the number at that evidence path; copy it exactly',
+    unbacked_number: 'give every number in the text a figure with the same value, or remove the number',
+    no_evidence: 'add a figure, or cite an existing evidence id in the text such as (E7)',
+    invalid_event: 'at must be an ISO timestamp ending in Z within the last 30 days, magnitude must equal one of the figure values, and the event needs a figure',
+  };
+  if (r.reason !== 'unbacked_number' || !r.detail) return hints[r.reason];
+  if (/%|percent|pct/i.test(r.detail)) return 'a "%" number needs a figure with unit "pct" and the same value (24.8 for 24.8%); a figure with unit pct must be a percentage';
+  if (r.detail.includes('$')) return 'a USD amount needs a figure with the full value and no unit "pct"; do not mark a USD figure as pct';
+  return 'give this number a figure with the same value, or remove it; durations, clock times and dates must not be written in text (only 24h / 7d windows), remove them';
+}
+
+function feedbackText(rejected: VerifiedReport['rejected']): string {
+  const lines = rejected.map((r, i) => {
+    const claim = escapeUntrusted(r.claim.length > CLAIM_CHARS ? `${r.claim.slice(0, CLAIM_CHARS - 1)}…` : r.claim);
+    const detail = r.detail ? ` (${escapeUntrusted(r.detail)})` : '';
+    return `${i + 1}. "${claim}" -> ${r.reason}${detail}: ${fixHint(r)}`;
+  });
+  return `VERIFICATION_FAILED: ${rejected.length} claim(s) were rejected by the evidence verifier:\n${lines.join('\n')}\n${FEEDBACK_END}`;
+}
+
 const usageOf = (u: Anthropic.Usage) => ({
   input_tokens: u.input_tokens,
   output_tokens: u.output_tokens,
@@ -145,6 +177,11 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
   let correctionUsed = false;
   let reminderUsed = false;
   let pauses = 0;
+  // one verifier-feedback round per analysis; the first valid draft is the fallback if anything goes wrong after it
+  let feedbackUsed = false;
+  let feedbackNudged = false;
+  let firstDraft: ReportDraft | null = null;
+  let rejectedFirst = 0;
   // estimate inputs: the last response's token counts plus chars appended since
   let lastTokens: number | null = null;
   let outputSum = 0;
@@ -152,8 +189,15 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
   let sinceChars = JSON.stringify({ system, tools, messages }).length;
   const totals: AgentUsage = { apiCalls: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
 
-  const done = (draft: ReportDraft | null, error?: AgentError): AgentResult =>
-    error ? { draft, error, costUsd, trace, usage: { ...totals } } : { draft, costUsd, trace, usage: { ...totals } };
+  const done = (draft: ReportDraft | null, error?: AgentError): AgentResult => {
+    // after a feedback round the result is never worse than the first draft: any failure returns it without an error
+    if (!draft && firstDraft) {
+      draft = firstDraft;
+      error = undefined;
+    }
+    const extra = feedbackUsed ? { feedback: true, rejectedFirst } : {};
+    return error ? { draft, error, costUsd, trace, usage: { ...totals }, ...extra } : { draft, costUsd, trace, usage: { ...totals }, ...extra };
+  };
   const fail = (err: unknown): AgentResult => {
     const e = err as { status?: number; message?: string } | null;
     console.error('[runAgent]', e?.status ?? '', e?.message);
@@ -236,14 +280,25 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
 
       const uses = blocks.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use');
       const submits = uses.filter((b) => b.name === SUBMIT_REPORT);
+      let feedbackFor: { id: string; text: string } | null = null;
       for (const s of submits) {
         const parsed = reportDraftSchema.safeParse(s.input);
-        if (parsed.success) return done(parsed.data);
+        if (!parsed.success) continue;
+        // the second submission goes back as it is; analyze verifies it again
+        if (feedbackUsed) return done(parsed.data);
+        const { rejected } = verifyReport(parsed.data, store, undefined, now());
+        // no room for another call: return now, the loop would only stop on its next check
+        const room = now() - startedAt <= DEADLINE_MS && costUsd + worst() <= budgetUsd;
+        if (!rejected.length || !room) return done(parsed.data);
+        firstDraft = parsed.data;
+        rejectedFirst = rejected.length;
+        feedbackFor = { id: s.id, text: feedbackText(rejected) };
+        break;
       }
 
       if (res.stop_reason !== 'tool_use' || uses.length === 0) {
         // end_turn, max_tokens, refusal or anything else without a valid submit
-        if (forced) return done(null, forced);
+        if (forced || feedbackUsed) return done(null, forced ?? 'no_report');
         if (reminderUsed) return done(null, 'no_report');
         reminderUsed = true;
         // a (possibly truncated) tool_use still needs its tool_result before any other content
@@ -258,10 +313,12 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
       const results: Anthropic.ToolResultBlockParam[] = [];
       let invalidSubmit = false;
       for (const b of uses) {
-        if (b.name === SUBMIT_REPORT) {
+        if (feedbackFor && b.id === feedbackFor.id) {
+          results.push({ type: 'tool_result', tool_use_id: b.id, content: feedbackFor.text });
+        } else if (b.name === SUBMIT_REPORT) {
           invalidSubmit = true;
           results.push({ type: 'tool_result', tool_use_id: b.id, is_error: true, content: await runTool(SUBMIT_REPORT, b.input, ctx) });
-        } else if (forced || toolCalls >= maxToolCalls) {
+        } else if (forced || feedbackUsed || toolCalls >= maxToolCalls) {
           results.push({ type: 'tool_result', tool_use_id: b.id, is_error: true, content: TOOL_LIMIT_RESULT });
         } else {
           toolCalls += 1;
@@ -272,8 +329,13 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
         }
       }
 
+      if (feedbackFor) {
+        feedbackUsed = true;
+        append({ role: 'user', content: results });
+        continue;
+      }
       if (invalidSubmit) {
-        if (correctionUsed) return done(null, 'invalid_report');
+        if (correctionUsed || feedbackUsed) return done(null, 'invalid_report');
         correctionUsed = true;
       } else if (forced) {
         // the "submit now" turn was already sent and still no report
@@ -281,7 +343,13 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
       }
 
       const content: Anthropic.ContentBlockParam[] = [...results];
-      if (!forced && toolCalls >= maxToolCalls) {
+      if (feedbackUsed) {
+        // data tools were refused after the feedback; one more turn to resubmit, then the first draft is returned
+        if (feedbackNudged) return done(null, 'no_report');
+        feedbackNudged = true;
+        content.push({ type: 'text', text: SUBMIT_NOW_TOOLS });
+      }
+      if (!forced && !feedbackUsed && toolCalls >= maxToolCalls) {
         forced = 'tool_limit';
         content.push({ type: 'text', text: SUBMIT_NOW_TOOLS });
       }

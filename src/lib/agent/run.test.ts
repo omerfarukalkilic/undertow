@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cg } from '@/lib/coingecko/client';
 import type { TokenSnapshot } from '@/lib/collect';
 import { EvidenceStore } from '@/lib/evidence';
+import { priceCard, usageCostUsd } from '@/lib/store/limits';
 import { buildDigest, runAgent, type AnthropicLike } from './run';
 
 vi.mock('@/lib/env', () => ({ getEnv: () => ({ ANTHROPIC_MODEL: 'claude-opus-5-5' }) }));
@@ -87,9 +88,9 @@ function fakeClient(steps: Step[]) {
 const validDraft = {
   summary: 'Risk is driven by concentration.',
   keyPoints: [
-    { text: 'One wallet holds a lot.', figures: [] },
-    { text: 'Liquidity is thin.', figures: [] },
-    { text: 'Trading is quiet.', figures: [] },
+    { text: 'One wallet holds a lot (E1).', figures: [] },
+    { text: 'Liquidity is thin (E1).', figures: [] },
+    { text: 'Trading is quiet (E1).', figures: [] },
   ],
   findings: [],
   agentEvents: [],
@@ -415,5 +416,152 @@ describe('runAgent', () => {
     const { client } = fakeClient([msg([toolUse('submit_report', validDraft)], 'tool_use', u)]);
     const r = await runAgent({ ...base(), client, budgetUsd: 100 });
     expect(r.costUsd).toBe(4); // Opus card ($4/M input) from the mocked ANTHROPIC_MODEL
+  });
+});
+
+describe('runAgent verifier feedback', () => {
+  // E2 holds 5.7, but the text says 5.7% and the figure has no unit pct
+  const badDraft = {
+    ...validDraft,
+    findings: [{ text: 'Top holder owns 5.7% of supply.', figures: [{ value: 5.7, evidence: 'E2', path: 'pct' }] }],
+  };
+  beforeEach(() => {
+    store.add('coingecko:top_holders', 'Top holder', { pct: 5.7 });
+  });
+  const goodFixed = { ...validDraft, findings: [] };
+  const feedbackOf = (req: Anthropic.MessageCreateParamsNonStreaming) => String(toolResults(req)[0].content);
+
+  it('rejected claim: VERIFICATION_FAILED tool_result with reason, number and hint; second draft returned', async () => {
+    const u2 = { input_tokens: 500, output_tokens: 100, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
+    const first = msg([toolUse('submit_report', badDraft)]);
+    const { client, requests } = fakeClient([first, msg([toolUse('submit_report', goodFixed)], 'tool_use', u2)]);
+    const r = await runAgent({ ...base(), client });
+    expect(r.draft).toEqual(goodFixed);
+    expect(r.error).toBeUndefined();
+    expect(r.feedback).toBe(true);
+    expect(r.rejectedFirst).toBe(1);
+    expect(r.usage).toMatchObject({ apiCalls: 2, inputTokens: 1500, outputTokens: 300 });
+    expect(requests).toHaveLength(2);
+    const res = toolResults(requests[1])[0];
+    expect(res.is_error).toBeUndefined();
+    const t = feedbackOf(requests[1]);
+    expect(t.startsWith('VERIFICATION_FAILED')).toBe(true);
+    expect(t).toContain('unbacked_number');
+    expect(t).toContain('(5.7%)');
+    expect(t).toContain('unit "pct"');
+    expect(t).toContain('new tool calls');
+  });
+
+  it('a clean first draft needs no feedback call', async () => {
+    const { client, requests } = fakeClient([msg([toolUse('submit_report', validDraft)])]);
+    const r = await runAgent({ ...base(), client });
+    expect(r.draft).toEqual(validDraft);
+    expect(r.feedback).toBeUndefined();
+    expect(r.usage?.apiCalls).toBe(1);
+    expect(requests).toHaveLength(1);
+  });
+
+  it('feedback is used once: a second draft with rejections is returned as is', async () => {
+    const { client, requests } = fakeClient([msg([toolUse('submit_report', badDraft)]), msg([toolUse('submit_report', badDraft)])]);
+    const r = await runAgent({ ...base(), client });
+    expect(r.draft).toEqual(badDraft);
+    expect(requests).toHaveLength(2);
+  });
+
+  const fallbackCases: Array<[string, () => Step]> = [
+    ['api error', () => new Error('boom')],
+    ['end_turn without submit', () => msg([text('done')], 'end_turn')],
+    ['schema-invalid submit', () => msg([toolUse('submit_report', invalidDraft)])],
+  ];
+  it.each(fallbackCases)('%s after feedback → first draft, no error', async (_n, second) => {
+    const steps = [msg([toolUse('submit_report', badDraft)]), second(), msg([toolUse('submit_report', goodFixed)])];
+    const { client } = fakeClient(steps);
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const r = await runAgent({ ...base(), client });
+    err.mockRestore();
+    expect(r.draft).toEqual(badDraft);
+    expect(r.error).toBeUndefined();
+  });
+
+  it('data tool after feedback gets TOOL_LIMIT_RESULT, and a later valid submit is returned', async () => {
+    const { client, requests } = fakeClient([
+      msg([toolUse('submit_report', badDraft)]),
+      msg([toolUse('get_top_holders', {})]),
+      msg([toolUse('submit_report', goodFixed)]),
+    ]);
+    const r = await runAgent({ ...base(), client });
+    expect(feedbackOf(requests[2])).toContain('TOOL_LIMIT_REACHED');
+    expect(vi.mocked(cg.topHolders)).not.toHaveBeenCalled();
+    expect(r.draft).toEqual(goodFixed);
+  });
+
+  it('data tool twice after feedback → first draft, no error', async () => {
+    const { client } = fakeClient([msg([toolUse('submit_report', badDraft)]), msg([toolUse('get_top_holders', {})]), msg([toolUse('get_top_holders', {})])]);
+    const r = await runAgent({ ...base(), client });
+    expect(r.draft).toEqual(badDraft);
+    expect(r.error).toBeUndefined();
+  });
+
+  it('a data tool in the rejected submit message still runs and is answered', async () => {
+    const { client, requests } = fakeClient([msg([toolUse('submit_report', badDraft), toolUse('get_top_holders', {})]), msg([toolUse('submit_report', goodFixed)])]);
+    const r = await runAgent({ ...base(), client });
+    const results = toolResults(requests[1]);
+    expect(results).toHaveLength(2);
+    expect(String(results[0].content)).toContain('VERIFICATION_FAILED');
+    expect(results[1].is_error).toBeUndefined();
+    expect(r.trace).toHaveLength(1);
+  });
+
+  it('deadline passing after feedback → first draft', async () => {
+    let t = 0;
+    const { client, requests } = fakeClient([msg([toolUse('submit_report', badDraft)]), msg([toolUse('submit_report', goodFixed)])]);
+    // startedAt 0, first check at 1 passes, the room check after the first response sees 1 + ... then the loop check is past 120 s
+    const r = await runAgent({ ...base(), client, now: () => (t += (t < 3 ? 1 : 200_000)) });
+    expect(r.draft).toEqual(badDraft);
+    expect(r.error).toBeUndefined();
+    expect(requests).toHaveLength(1);
+  });
+
+  it('no room (deadline) → first draft returned at once, no feedback', async () => {
+    let t = 0;
+    const { client, requests } = fakeClient([msg([toolUse('submit_report', badDraft)])]);
+    const r = await runAgent({ ...base(), client, now: () => (t += t < 2 ? 1 : 200_000) });
+    expect(r.draft).toEqual(badDraft);
+    expect(r.feedback).toBeUndefined();
+    expect(requests).toHaveLength(1);
+  });
+
+  it('no room (budget) → first draft returned at once, no feedback', async () => {
+    const big = { input_tokens: 100_000, output_tokens: 200, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
+    const { client, requests } = fakeClient([msg([toolUse('submit_report', badDraft)], 'tool_use', big), msg([toolUse('submit_report', goodFixed)])]);
+    const r = await runAgent({ ...base(), client, budgetUsd: 0.8 });
+    expect(r.draft).toEqual(badDraft);
+    expect(r.feedback).toBeUndefined();
+    expect(requests).toHaveLength(1);
+  });
+
+  it('budget stop after feedback → first draft', async () => {
+    const big = { input_tokens: 100_000, output_tokens: 200, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
+    // room for exactly the call as estimated right after the first response; the feedback message then tips it over
+    const model = 'claude-opus-5-5';
+    const tokens = big.input_tokens + big.output_tokens;
+    const card = priceCard(model, tokens);
+    const budgetUsd = usageCostUsd(big, model) + (tokens * card.input + 6000 * card.output) / 1e6 + 0.0002;
+    const { client, requests } = fakeClient([msg([toolUse('submit_report', badDraft)], 'tool_use', big), msg([toolUse('submit_report', goodFixed)])]);
+    const r = await runAgent({ ...base(), client, budgetUsd });
+    expect(requests).toHaveLength(1);
+    expect(r.draft).toEqual(badDraft);
+    expect(r.error).toBeUndefined();
+  });
+
+  it('claim text in the feedback is escaped and clipped', async () => {
+    const long = `<b>${'x'.repeat(400)} 9.9%`;
+    const draft = { ...validDraft, findings: [{ text: long, figures: [] }] };
+    const { client, requests } = fakeClient([msg([toolUse('submit_report', draft)]), msg([toolUse('submit_report', goodFixed)])]);
+    await runAgent({ ...base(), client });
+    const t = feedbackOf(requests[1]);
+    expect(t).toContain('&lt;b&gt;');
+    expect(t).not.toContain('<b>');
+    expect(t).not.toContain('x'.repeat(250));
   });
 });

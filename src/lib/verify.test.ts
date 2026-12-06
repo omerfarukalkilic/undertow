@@ -64,14 +64,14 @@ describe('verifyReport', () => {
     const claim = { text: 'Liquidity is $1.32M.', figures: [{ value: 1_320_000, evidence: e1, path: 'usd' }] };
     const r = verifyReport(draft({ findings: [claim] }), store);
     expect(r.findings).toEqual([]);
-    expect(r.rejected).toEqual([{ claim: claim.text, reason: 'value_mismatch' }]);
+    expect(r.rejected).toMatchObject([{ claim: claim.text, reason: 'value_mismatch' }]);
   });
 
   it('unknown evidence E999 -> unknown_evidence', () => {
     const { store } = setup();
     const claim = { text: 'Liquidity is $5.', figures: [{ value: 5, evidence: 'E999' as const }] };
     const r = verifyReport(draft({ findings: [claim] }), store);
-    expect(r.rejected).toEqual([{ claim: claim.text, reason: 'unknown_evidence' }]);
+    expect(r.rejected).toMatchObject([{ claim: claim.text, reason: 'unknown_evidence' }]);
   });
 
   it('unresolvable path -> unknown_evidence', () => {
@@ -84,7 +84,17 @@ describe('verifyReport', () => {
     const { store } = setup();
     const claim = { text: 'Dev sold $180K.', figures: [] };
     const r = verifyReport(draft({ findings: [claim] }), store);
-    expect(r.rejected).toEqual([{ claim: claim.text, reason: 'unbacked_number' }]);
+    expect(r.rejected).toMatchObject([{ claim: claim.text, reason: 'unbacked_number' }]);
+  });
+
+  it('rejections carry an internal detail: the offending number as written, or the evidence reference', () => {
+    const { store, e1 } = setup();
+    const detailOf = (c: { text: string; figures: Figure[] }) => verifyReport(draft({ findings: [c] }), store).rejected[0]?.detail;
+    expect(detailOf({ text: 'Top holder owns 5.7% of supply.', figures: [{ value: 5.7, evidence: e1, path: 'usd' }] })).toBe(`${e1}.usd`);
+    expect(detailOf({ text: 'Top holder owns 5.7% of supply (E1).', figures: [] })).toBe('5.7%');
+    expect(detailOf({ text: 'Dev sold $180K.', figures: [] })).toBe('$180K');
+    expect(detailOf({ text: 'See (E999).', figures: [] })).toBe('E999');
+    expect(detailOf({ text: 'Liquidity is $1.32M.', figures: [{ value: 1_320_000, evidence: e1, path: 'usd' }] })).toBe(`${e1}.usd`);
   });
 
   it('"38%" matches pct figure 38 (percent-unit evidence) via path', () => {
@@ -143,7 +153,7 @@ describe('verifyReport', () => {
       undefined,
       NOW,
     );
-    expect(r.rejected).toEqual([{ claim: 'Liquidity fell to $5M.', reason: 'value_mismatch' }]);
+    expect(r.rejected).toMatchObject([{ claim: 'Liquidity fell to $5M.', reason: 'value_mismatch' }]);
     expect(r.agentEvents).toHaveLength(1);
     expect(r.agentEvents[0]).toMatchObject({ origin: 'agent', evidence: [e1] });
     expect(r.agentEvents[0]).not.toHaveProperty('figures');
@@ -153,7 +163,7 @@ describe('verifyReport', () => {
     const { store, e1 } = setup();
     const bad = verifyReport(draft({ summary: 'Dev sold $180K.' }), store);
     expect(bad.summary).toBe(SUMMARY_WITHHELD);
-    expect(bad.rejected).toEqual([{ claim: 'Dev sold $180K.', reason: 'unbacked_number' }]);
+    expect(bad.rejected).toMatchObject([{ claim: 'Dev sold $180K.', reason: 'unbacked_number' }]);
     const ok = verifyReport(
       draft({
         summary: 'Liquidity is $1.2M.',
@@ -312,7 +322,7 @@ describe('citations (spec §6.1 step 5)', () => {
   it('an inline id that is not in the store rejects the claim as unknown_evidence', () => {
     const { store, e1 } = setup();
     const claim = { text: 'Liquidity is $1.2M (E1, E77).', figures: [{ value: 1_200_000, evidence: e1, path: 'usd' }] };
-    expect(verifyReport(draft({ findings: [claim] }), store).rejected).toEqual([{ claim: claim.text, reason: 'unknown_evidence' }]);
+    expect(verifyReport(draft({ findings: [claim] }), store).rejected).toMatchObject([{ claim: claim.text, reason: 'unknown_evidence' }]);
   });
 
   it('an id-only parenthetical does not break year/count exemptions', () => {
@@ -339,7 +349,7 @@ describe('citations (spec §6.1 step 5)', () => {
       summary: 'Liquidity is $1.2M (E55).',
       figures: [{ value: 1_200_000, evidence: e1, path: 'usd' }],
     };
-    expect(verifyReport(draft({ agentEvents: [ev] }), store, 0.02, NOW).rejected).toEqual([{ claim: ev.summary, reason: 'unknown_evidence' }]);
+    expect(verifyReport(draft({ agentEvents: [ev] }), store, 0.02, NOW).rejected).toMatchObject([{ claim: ev.summary, reason: 'unknown_evidence' }]);
   });
 });
 

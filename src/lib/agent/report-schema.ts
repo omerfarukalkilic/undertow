@@ -58,5 +58,6 @@ export interface VerifiedReport {
   keyPoints: Claim[];
   findings: Claim[];
   agentEvents: TimelineEvent[];
-  rejected: Array<{ claim: string; reason: RejectReason }>;
+  /** `detail`: the offending number token or evidence reference; internal (agent feedback), not shown in the UI. */
+  rejected: Array<{ claim: string; reason: RejectReason; detail?: string }>;
 }

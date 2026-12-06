@@ -20,6 +20,7 @@ export function buildSystemPrompt(): string {
 - Never claim a fact that is not in evidence. If a tool returns UNKNOWN_POOL, UNKNOWN_WALLET, UNKNOWN_TOOL or UPSTREAM_ERROR, say less rather than guess.
 - You may make at most ${MAX_TOOL_CALLS} tool calls before you must call submit_report. Pick the calls that best explain the fixed risk level (for example large sells, holder concentration, a wallet that dumped, liquidity). You can use get_wallet_activity only on wallets already seen in evidence, to check whether a wallet that sold a lot also dumped other tokens.
 - Deliver the report ONLY by calling submit_report. Do not write the report as plain text.
+- Your report may come back once as VERIFICATION_FAILED with the rejected claims: then call submit_report again, fix or remove those claims, keep the others unchanged and call no other tools.
 
 ## Writing style
 - Plain English, short sentences. keyPoints are exactly 3 plain-language sentences for a non-expert (no jargon, no addresses). findings are for experts and may be technical.

@@ -160,7 +160,7 @@ describe('code summaries are fully citable', () => {
   it('a dropped detail is caught: a summary with a number the evidence lacks is rejected', () => {
     const id = store.add('derived:x', 'x', { value: 1, inputs: [] });
     const out = verifyReport(claimDraft('Made 23 sells in 58 minutes worth $83K.', [{ value: 1, evidence: id }]), store);
-    expect(out.rejected).toEqual([{ claim: 'Made 23 sells in 58 minutes worth $83K.', reason: 'unbacked_number' }]);
+    expect(out.rejected).toMatchObject([{ claim: 'Made 23 sells in 58 minutes worth $83K.', reason: 'unbacked_number' }]);
   });
 });
 
@@ -180,7 +180,7 @@ describe('citing named fields of derived evidence', () => {
   it('a wrong field name is rejected as unknown_evidence', () => {
     const { store, id } = setup();
     const claim = claimDraft('The developer sold $5.19K.', [{ value: 5190, evidence: id, path: 'dollars' }]);
-    expect(verifyReport(claim, store).rejected).toEqual([{ claim: 'The developer sold $5.19K.', reason: 'unknown_evidence' }]);
+    expect(verifyReport(claim, store).rejected).toMatchObject([{ claim: 'The developer sold $5.19K.', reason: 'unknown_evidence' }]);
   });
   it('a field cited with another field\'s value is a value_mismatch', () => {
     const { store, id } = setup();

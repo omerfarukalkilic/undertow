@@ -212,7 +212,7 @@ describe('analyzeToken', () => {
       return { ...d, findings: [bad] };
     });
     const r = await run({ agent });
-    expect(r.result!.report!.rejected).toEqual([{ claim: 'Liquidity is 1 billion.', reason: 'value_mismatch' }]);
+    expect(r.result!.report!.rejected).toMatchObject([{ claim: 'Liquidity is 1 billion.', reason: 'value_mismatch' }]);
     expect(r.result!.report!.findings).toEqual([]);
   });
 
@@ -515,6 +515,15 @@ describe('analysis log line (I4)', () => {
       .map((c: unknown[]) => String(c[0]))
       .filter((l: string) => l.includes('"evt":"analysis"'))
       .map((l: string) => JSON.parse(l) as Record<string, unknown>);
+
+  it('carries feedback and rejectedFirst (null without a feedback round)', async () => {
+    const agent = vi.fn(async (input: RunAgentInput): Promise<AgentResult> => ({ draft: goodDraft(input), costUsd: 0.01, trace: [], feedback: true, rejectedFirst: 2 }));
+    await run({ agent });
+    expect(lines()[0]).toMatchObject({ feedback: true, rejectedFirst: 2 });
+    info.mockClear();
+    await run({ agent: agentOk() });
+    expect(lines()[0]).toMatchObject({ feedback: false, rejectedFirst: null });
+  });
 
   it('one JSON line per analysis with cost, usage, counts, duration and a shortened wallet', async () => {
     const agent = vi.fn(async (input: RunAgentInput): Promise<AgentResult> => ({

@@ -59,6 +59,7 @@ export type { Figure, Claim, ReportDraft, VerifiedReport } from '@/lib/agent/rep
 export const SUMMARY_WITHHELD = 'Summary withheld: it contained a figure we could not verify.';
 
 interface ParsedNumber {
+  raw: string; // as written in the text (trimmed); only used for the rejection detail
   value: number;
   halfUnit: number;
   exempt: boolean;
@@ -134,7 +135,7 @@ function parseNumbers(text: string): ParsedNumber[] {
         }
       }
     }
-    out.push({ value, halfUnit, exempt, pct: Boolean(pctTok) });
+    out.push({ raw: whole.trim(), value, halfUnit, exempt, pct: Boolean(pctTok) });
   }
   return out;
 }
@@ -154,24 +155,26 @@ function textMatches(n: ParsedNumber, p: PoolEntry, tol: number): boolean {
   return Math.abs(n.value - p.value) <= Math.max(tol * a, Math.min(n.halfUnit, 0.1 * a));
 }
 
-type Check = { ok: true } | { ok: false; reason: RejectReason };
+type Check = { ok: true } | { ok: false; reason: RejectReason; detail?: string };
+const figureRef = (f: Figure) => (f.path ? `${f.evidence}.${f.path}` : f.evidence);
 
 /** `text` must already be normalized. `cite`: the claim must cite evidence (not for the summary). */
 function checkClaim(text: string, figures: Figure[], store: EvidenceStore, tol: number, cite: boolean, extra: PoolEntry[] = []): Check {
-  let mismatch = false;
+  let mismatchRef: string | undefined;
   for (const fig of figures) {
     const r = store.resolveNumber(fig.evidence, fig.path);
-    if (r === undefined) return { ok: false, reason: 'unknown_evidence' };
-    if (!figureMatchesEvidence(fig, r, tol)) mismatch = true;
+    if (r === undefined) return { ok: false, reason: 'unknown_evidence', detail: figureRef(fig) };
+    if (!figureMatchesEvidence(fig, r, tol)) mismatchRef ??= figureRef(fig);
   }
   const inline = cite ? inlineEvidenceIds(text) : [];
-  if (inline.some((id) => !store.get(id))) return { ok: false, reason: 'unknown_evidence' };
-  if (mismatch) return { ok: false, reason: 'value_mismatch' };
-  if (NON_ASCII_DIGIT_RE.test(text)) return { ok: false, reason: 'unbacked_number' };
+  const unknownId = inline.find((id) => !store.get(id));
+  if (unknownId) return { ok: false, reason: 'unknown_evidence', detail: unknownId };
+  if (mismatchRef) return { ok: false, reason: 'value_mismatch', detail: mismatchRef };
+  if (NON_ASCII_DIGIT_RE.test(text)) return { ok: false, reason: 'unbacked_number', detail: text.match(NON_ASCII_DIGIT_RE)?.[0] };
   const pool: PoolEntry[] = [...figures.map((f) => ({ value: f.value, pct: f.unit === 'pct' })), ...extra];
   for (const n of parseNumbers(text)) {
     if (n.exempt) continue;
-    if (!pool.some((p) => textMatches(n, p, tol))) return { ok: false, reason: 'unbacked_number' };
+    if (!pool.some((p) => textMatches(n, p, tol))) return { ok: false, reason: 'unbacked_number', detail: n.raw };
   }
   if (cite && figures.length === 0 && inline.length === 0) return { ok: false, reason: 'no_evidence' };
   return { ok: true };
@@ -196,7 +199,7 @@ export function verifyReport(draft: ReportDraft, store: EvidenceStore, tol = 0.0
       const text = normalizeText(c.text);
       const r = checkClaim(text, c.figures, store, tol, true);
       if (!r.ok) {
-        rejected.push({ claim: text, reason: r.reason });
+        rejected.push({ claim: text, reason: r.reason, ...(r.detail ? { detail: r.detail } : {}) });
         return [];
       }
       verifiedValues.push(...c.figures.map((f) => ({ value: f.value, pct: f.unit === 'pct' })));
@@ -211,7 +214,7 @@ export function verifyReport(draft: ReportDraft, store: EvidenceStore, tol = 0.0
     const summary = normalizeText(e.summary);
     const r = checkClaim(summary, e.figures, store, tol, true);
     if (!r.ok) {
-      rejected.push({ claim: summary, reason: r.reason });
+      rejected.push({ claim: summary, reason: r.reason, ...(r.detail ? { detail: r.detail } : {}) });
       continue;
     }
     if (!eventValid(e, tol, now)) {
@@ -226,7 +229,7 @@ export function verifyReport(draft: ReportDraft, store: EvidenceStore, tol = 0.0
   let summary = normalizeText(draft.summary);
   const s = checkClaim(summary, [], store, tol, false, verifiedValues);
   if (!s.ok) {
-    rejected.push({ claim: summary, reason: s.reason });
+    rejected.push({ claim: summary, reason: s.reason, ...(s.detail ? { detail: s.detail } : {}) });
     summary = SUMMARY_WITHHELD;
   }
 
