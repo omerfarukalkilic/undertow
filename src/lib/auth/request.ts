@@ -5,9 +5,23 @@ import { rateLimitIp } from '@/lib/store/limits';
 
 // Shared guards for the /api/auth/* route handlers.
 
-/** APP_DOMAIN when set (required in production), else the request Host header. */
-export function expectedDomain(req: Request): string | null {
-  return getEnv().APP_DOMAIN ?? req.headers.get('host');
+let warnedMissingDomain = false;
+
+/**
+ * APP_DOMAIN when set. Outside production, falls back to the request Host header.
+ * In production a missing APP_DOMAIN fails closed ('misconfigured'): Host is client-controlled.
+ */
+export function expectedDomain(req: Request): string | null | 'misconfigured' {
+  const d = getEnv().APP_DOMAIN;
+  if (d) return d;
+  if (process.env.NODE_ENV === 'production') {
+    if (!warnedMissingDomain) {
+      warnedMissingDomain = true;
+      console.error('APP_DOMAIN is not set: auth routes are disabled in production');
+    }
+    return 'misconfigured';
+  }
+  return req.headers.get('host');
 }
 
 export function clientIp(req: Request): string {
@@ -34,6 +48,7 @@ export async function guard(
   limit: number,
 ): Promise<{ error: Response } | { domain: string }> {
   const domain = expectedDomain(req);
+  if (domain === 'misconfigured') return { error: json({ error: 'server misconfigured' }, 500) };
   if (!domain) return { error: json({ error: 'bad request' }, 400) };
   if (!originAllowed(req, domain)) return { error: json({ error: 'forbidden' }, 403) };
   if (!(await rateLimitIp(getKV(), `${bucket}:${clientIp(req)}`, limit, 60))) {

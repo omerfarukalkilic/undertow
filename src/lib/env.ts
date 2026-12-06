@@ -17,8 +17,8 @@ const schema = z.object({
   PRO_PRICE_USDC: z.coerce.number().positive().default(5),
   // HS256 key for the session cookie; checked at call time by lib/auth/session.
   SESSION_SECRET: z.string().min(32).optional(),
-  // Expected SIWS domain (host[:port]). Must be set in production; otherwise the request
-  // Host header is trusted, which only holds behind a proxy that pins Host.
+  // Expected SIWS domain (host[:port]). Required in production (auth routes return 500 without
+  // it); outside production the request Host header is used as a fallback.
   APP_DOMAIN: optionalStr,
   LLM_DAILY_BUDGET_USD: z.coerce.number().positive().default(5),
   UPSTASH_REDIS_REST_URL: optionalStr,

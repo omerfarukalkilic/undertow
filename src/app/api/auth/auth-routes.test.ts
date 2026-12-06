@@ -95,6 +95,28 @@ describe('auth routes', () => {
     expect(h.jar.has('tra_session')).toBe(false);
   });
 
+  it('production without APP_DOMAIN fails closed with 500 and logs the variable name once', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const { res } = await signIn();
+      expect(res.status).toBe(500);
+      expect(await res.text()).not.toContain(HOST);
+      expect(h.jar.has('tra_session')).toBe(false);
+      await verifyPOST(req('/api/auth/verify', {}));
+      expect(err).toHaveBeenCalledTimes(1);
+      expect(String(err.mock.calls[0])).toContain('APP_DOMAIN');
+      expect(String(err.mock.calls[0])).not.toContain(HOST);
+
+      h.env.APP_DOMAIN = HOST;
+      const ok = await signIn({ origin: `https://${HOST}` });
+      expect(ok.res.status).toBe(200);
+    } finally {
+      vi.unstubAllEnvs();
+      err.mockRestore();
+    }
+  });
+
   it('invalid body gives 400 without echoing input', async () => {
     const marker = 'ECHO_MARKER_123';
     for (const body of ['{not json', { message: marker }, { message: marker, signature: 'x', address: 'y', extra: 1 }]) {
