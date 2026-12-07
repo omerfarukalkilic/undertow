@@ -73,8 +73,8 @@ export const cg = {
     get(`${N}/pools/${e(pool)}/ohlcv/${timeframe}`, ohlcvResponse, { limit, token, aggregate }),
   tokenSummary: (mint: string) => get(`${N}/tokens/${e(mint)}`, tokenSummaryResponse),
   // Markets page: up to 20 pools each, base token attributes included
-  trendingPools: () => get(`${N}/trending_pools`, poolsResponse, { include: 'base_token', duration: '24h', page: 1 }),
-  newPools: () => get(`${N}/new_pools`, poolsResponse, { include: 'base_token', page: 1 }),
+  trendingPools: (page = 1) => get(`${N}/trending_pools`, poolsResponse, { include: 'base_token', duration: '24h', page }),
+  newPools: (page = 1) => get(`${N}/new_pools`, poolsResponse, { include: 'base_token', page }),
   searchPools: (query: string) => get('/onchain/search/pools', poolsResponse, { query, network: 'solana', include: 'base_token' }),
   tokensMulti: (mints: string[]) => get(`${N}/tokens/multi/${e(mints.join(','))}`, tokensMultiResponse),
 };
