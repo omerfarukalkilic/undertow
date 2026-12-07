@@ -372,7 +372,7 @@ main:has(.token-state) {max-width:100%;padding:0;}
 .font-display, h1, .depth-big {font-family:var(--font-display);}
 
 /* ---------- home hero: surface and depth (components/depth-hero) ---------- */
-.depth-hero {max-width:76rem;margin-inline:auto;padding:clamp(24px,4vw,48px) clamp(16px,3vw,24px) clamp(24px,3vw,40px);display:grid;gap:clamp(20px,3vw,40px);grid-template-columns:minmax(0,1fr);}
+.depth-hero {padding:clamp(24px,4vw,48px) 2% clamp(24px,3vw,40px);display:grid;gap:clamp(20px,3vw,40px) clamp(24px,4vw,64px);grid-template-columns:minmax(0,1fr);}
 @media (min-width:1024px){.depth-hero{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);align-items:start;}}
 .depth-copy h1 {font-weight:800;font-size:clamp(1.9rem,3vw,2.6rem);line-height:1;letter-spacing:-.035em;max-width:16ch;}
 .depth-copy h1 em {font-style:normal;color:var(--aqua);}
@@ -447,4 +447,11 @@ main:has(.token-state) {max-width:100%;padding:0;}
   .token-grid-main > * , .token-grid-main > .overview > * {grid-column:1;min-width:0;}
   .token-grid-main > .overview > .price-chart, .token-grid-main > .overview > .overview-foot {grid-column:1 / -1;}
   .token-grid-side {grid-column:2;grid-row:1 / span 2;align-self:start;position:static;}
+}
+/* the whole scene, down to the deepest lane, fits the first screen: its width follows the viewport height */
+@media (min-width:1024px){.depth-scene{width:min(60vw, calc((100svh - 120px) * 760 / 720));justify-self:end;}}
+@media (min-width:1024px){
+  .depth-hero{grid-template-columns:minmax(0,1fr) auto;}
+  .depth-copy h1{font-size:clamp(2.2rem,3.3vw,3.6rem);max-width:17ch;}
+  .depth-search,.depth-verdict{max-width:34rem;}
 }
