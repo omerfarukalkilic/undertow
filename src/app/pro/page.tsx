@@ -12,7 +12,6 @@ const ROWS = [
   { label: "Watchlist", free: "3 tokens, checked when you open it", pro: "12 tokens, checked by a daily job (06:00 UTC)" },
   { label: "Wallet quick checks", free: "No daily limit", pro: "No daily limit" },
   { label: "Reopening a report from the last 15 minutes", free: "Does not count", pro: "Does not count" },
-  { label: "Price", free: "Free", pro: "5 USDC for 30 days" },
 ] as const;
 
 export default function ProPage() {
@@ -55,6 +54,17 @@ export default function ProPage() {
               <td className="py-3 font-medium tabular-nums">{r.pro}</td>
             </tr>
           ))}
+          <tr className="border-b border-rule">
+            <th scope="row" className="py-3 pr-4 font-normal">
+              Price
+            </th>
+            <td className="py-3 pr-4 tabular-nums">Free</td>
+            <td className="py-3 font-medium tabular-nums">
+              <Suspense fallback="…">
+                <ProPrice />
+              </Suspense>
+            </td>
+          </tr>
         </tbody>
       </table>
 
@@ -79,13 +89,23 @@ export default function ProPage() {
 }
 
 /** Payment settings are read per request (env), never baked in at build time; misconfigured env = unavailable. */
-async function PaymentSlot() {
+async function readPaymentConfig(): Promise<PaymentConfig | null> {
   await connection();
-  let cfg: PaymentConfig | null = null;
   try {
-    cfg = paymentConfig();
+    return paymentConfig();
   } catch {
-    cfg = null;
+    return null;
   }
+}
+
+/** The configured price (PRO_PRICE_USDC), so the table and the payment button always agree. */
+async function ProPrice() {
+  const cfg = await readPaymentConfig();
+  if (!cfg) return <>Not available on this deployment</>;
+  return <>{cfg.priceUsdc} USDC for 30 days{cfg.network === "devnet" ? " (devnet test payment)" : ""}</>;
+}
+
+async function PaymentSlot() {
+  const cfg = await readPaymentConfig();
   return <PayPro available={cfg !== null} network={cfg?.network ?? "devnet"} priceUsdc={cfg?.priceUsdc ?? 5} treasury={cfg?.treasury ?? null} />;
 }

@@ -141,12 +141,12 @@ export function AnalysisFailure({ kind, onRetry, onSignedIn }: { kind: FailureKi
     misconfigured: {
       tone: 'error',
       title: 'This deployment is misconfigured',
-      body: 'A required server setting is missing, so nothing was run and nothing was charged. The missing setting is named in the server logs.',
+      body: 'This site is not fully set up yet, so nothing was run and nothing was charged. Try again later.',
     },
     server: {
       tone: 'error',
       title: 'The analysis failed on our side',
-      body: 'Nothing was charged. Try again; if it keeps failing, check the server logs.',
+      body: 'Nothing was charged. Try again in a moment.',
       actions: retry,
     },
     network: {

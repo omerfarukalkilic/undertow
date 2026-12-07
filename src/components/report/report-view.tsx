@@ -50,7 +50,7 @@ function NoReportNotice({ reason, action }: { reason: AnalysisResult['reportErro
   return (
     <Notice tone="warning" title="The AI report could not be produced this time" actions={action}>
       The agent did not return a usable report, so only code-computed results are shown: the risk level, signals and timeline below are
-      complete. Your daily analysis was not used. Try again in a few minutes.
+      complete. Your daily analysis was not used. Try again in about a minute.
     </Notice>
   );
 }

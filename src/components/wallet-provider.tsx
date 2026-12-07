@@ -72,7 +72,7 @@ const failureText = (f: Failure) =>
       : f.kind === 'unauthorized'
         ? 'The signature could not be verified. Try signing in again.'
         : f.kind === 'misconfigured'
-          ? 'This deployment is misconfigured, so sign-in is unavailable. The missing setting is named in the server logs.'
+          ? 'This site is not fully set up yet, so sign-in is unavailable. Try again later.'
           : 'Sign-in is not available right now. Try again in a few minutes.';
 
 type Ctx = {

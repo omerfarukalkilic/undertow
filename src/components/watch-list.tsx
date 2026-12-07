@@ -124,7 +124,11 @@ export function WatchList() {
       setView(r.view);
       setError(null);
       void refreshSession(); // the inbox is read now: clear the header badge
-    } else setError(r.kind === 'unauthorized' ? null : 'The watchlist could not be loaded. Reload the page to try again.');
+    } else if (r.kind === 'unauthorized') {
+      // the session ended (expired or signed out elsewhere): re-read it, so the sign-in panel replaces "Checking…"
+      setError(null);
+      void refreshSession();
+    } else setError('The watchlist could not be loaded. Reload the page to try again.');
   }, []);
   const load = useCallback(async () => apply(await fetchWatch()), [apply]);
 

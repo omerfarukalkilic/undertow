@@ -22,7 +22,7 @@ const FAILURE_TEXT: Partial<Record<FailureKind, string>> = {
   rate_limited: 'Too many scans. Wait a minute, then try again.',
   upstream: 'CoinGecko or the Solana RPC did not respond. Try again in a minute.',
   network: 'Could not reach the server. Check your connection and try again.',
-  misconfigured: 'This deployment is misconfigured: a required server setting is missing (see the server logs).',
+  misconfigured: 'This site is not fully set up yet, so this is unavailable. Try again later.',
 };
 
 const AUTH_TEXT: Record<AuthorityState, string> = { open: 'open', revoked: 'revoked', unknown: 'unknown' };
