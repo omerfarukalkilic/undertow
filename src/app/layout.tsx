@@ -11,7 +11,7 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Token Risk Agent", template: "%s · Token Risk Agent" },
+  title: { default: "Undertow", template: "%s · Undertow" },
   description:
     "Evidence-backed risk reports for Solana tokens: what happened, which signals fired, and the data behind every number. Not financial advice.",
 };

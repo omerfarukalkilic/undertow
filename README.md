@@ -1,6 +1,6 @@
-# Token Risk Agent
+# Undertow
 
-A Solana token risk agent for the CoinGecko x Superteam "Long Tail" hackathon (AI Agents track).
+Undertow is a Solana token risk agent for the CoinGecko x Superteam "Long Tail" hackathon (AI Agents track).
 Paste a mint, search by name, or scan a wallet, and get an answer to one question: **how risky is this token, and why?**
 
 - The **risk level** (Low / Medium / High / Critical) is computed by code, deterministically. The AI cannot change it.

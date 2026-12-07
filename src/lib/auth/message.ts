@@ -3,7 +3,7 @@
 
 export type SignInFields = { domain: string; address: string; nonce: string; issuedAt: string };
 
-const STATEMENT = 'Sign in to Token Risk Agent. This request costs nothing and does not move funds.';
+const STATEMENT = 'Sign in to Undertow. This request costs nothing and does not move funds.';
 
 export function buildSignInMessage({ domain, address, nonce, issuedAt }: SignInFields): string {
   return [

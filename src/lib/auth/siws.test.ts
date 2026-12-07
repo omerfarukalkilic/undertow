@@ -37,7 +37,7 @@ describe('buildSignInMessage', () => {
       'app.example.com wants you to sign in with your Solana account:\n' +
         '11111111111111111111111111111111\n' +
         '\n' +
-        'Sign in to Token Risk Agent. This request costs nothing and does not move funds.\n' +
+        'Sign in to Undertow. This request costs nothing and does not move funds.\n' +
         '\n' +
         'Nonce: 0123456789abcdef0123456789abcdef\n' +
         'Issued At: 2026-12-06T12:00:00.000Z',

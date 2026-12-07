@@ -102,7 +102,7 @@ export function ReportView({ result, noReportAction, actions, archived = false, 
 
       <div className="studio-report-meta"><Address value={result.mint} label="mint address" />
         <p className="text-xs text-muted">
-          {archived && 'Archived example · Anonymized addresses and a sample AI report. '}Risk level computed by Token Risk Agent, not a CoinGecko rating. {result.cached ? 'Cached · generated' : 'Generated'}{' '}
+          {archived && 'Archived example · Anonymized addresses and a sample AI report. '}Risk level computed by Undertow, not a CoinGecko rating. {result.cached ? 'Cached · generated' : 'Generated'}{' '}
           <time dateTime={result.generatedAt} className="font-mono">
             {utcLong(result.generatedAt)}
           </time>

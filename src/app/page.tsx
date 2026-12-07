@@ -9,7 +9,7 @@ export default function Home() {
       <div>
         <h1 id="home-h">Is this Solana token risky? See why.</h1>
         <p>
-          Token Risk Agent reads a token&apos;s pools, trades and holders from CoinGecko and checks its mint and freeze authority on
+          Undertow reads a token&apos;s pools, trades and holders from CoinGecko and checks its mint and freeze authority on
           Solana. Code sets the risk level; an AI agent writes up what happened, and every number it cites is checked against the
           source records. It never tells you to buy or sell.
         </p>
