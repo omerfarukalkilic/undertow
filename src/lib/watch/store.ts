@@ -10,7 +10,6 @@ const WATCH_TTL_SEC = 90 * 86_400; // refreshed on every write: a list unused fo
 export const INBOX_MAX = 50;
 export const INBOX_TTL_SEC = 14 * 86_400;
 const INDEX_KEY = 'watch:wallets';
-const INDEX_MAX = 5_000;
 
 export interface WatchEntry {
   mint: string;
@@ -43,18 +42,19 @@ export async function getWatch(kv: KV, wallet: string): Promise<WatchList> {
   return (await kv.get<WatchList>(listKey(wallet))) ?? { mints: [] };
 }
 
-/** Wallets with a list, for the daily check. Best effort: a lost concurrent write is healed by healIndex. */
+/**
+ * Pro wallets with a list: the daily check's work list. Pro only, so free sign-ins cannot grow it, and nothing is ever
+ * dropped for size (Pro needs a payment, which bounds it). Best effort: a lost concurrent write is repaired by healIndex.
+ */
 export async function watchedWallets(kv: KV): Promise<string[]> {
   return (await kv.get<string[]>(INDEX_KEY)) ?? [];
 }
 
-/** Keep `wallet` in the index while it has a list (called on every list read and write). */
-export async function healIndex(kv: KV, wallet: string, hasList: boolean): Promise<void> {
+/** Keep `wallet` in the index exactly while `include` (a Pro wallet with a list); called on list reads and writes. */
+export async function healIndex(kv: KV, wallet: string, include: boolean): Promise<void> {
   const idx = await watchedWallets(kv);
-  const has = idx.includes(wallet);
-  if (has === hasList) return;
-  const next = hasList ? [...idx, wallet].slice(-INDEX_MAX) : idx.filter((w) => w !== wallet);
-  await kv.set(INDEX_KEY, next);
+  if (idx.includes(wallet) === include) return;
+  await kv.set(INDEX_KEY, include ? [...idx, wallet] : idx.filter((w) => w !== wallet));
 }
 
 export type AddOutcome = { ok: true; list: WatchList } | { ok: false; error: 'limit'; limit: number };
@@ -67,7 +67,7 @@ export async function addWatch(kv: KV, wallet: string, plan: Plan, entry: Omit<W
   if (list.mints.length >= limit) return { ok: false, error: 'limit', limit };
   const next = { mints: [...list.mints, { ...entry, addedAt: new Date(now).toISOString() }] };
   await kv.set(listKey(wallet), next, { ttlSec: WATCH_TTL_SEC });
-  await healIndex(kv, wallet, true);
+  await healIndex(kv, wallet, plan === 'pro');
   return { ok: true, list: next };
 }
 
@@ -78,7 +78,7 @@ export async function removeWatch(kv: KV, wallet: string, mint: string): Promise
   if (next.mints.length) await kv.set(listKey(wallet), next, { ttlSec: WATCH_TTL_SEC });
   else await kv.del(listKey(wallet));
   await kv.del(baseKey(wallet, mint));
-  await healIndex(kv, wallet, next.mints.length > 0);
+  if (!next.mints.length) await healIndex(kv, wallet, false);
   return next;
 }
 

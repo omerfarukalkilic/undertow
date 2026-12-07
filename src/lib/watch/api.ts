@@ -20,7 +20,7 @@ export interface WatchView {
 /** The watchlist page's data. Marks the inbox read (the page shows every item). */
 export async function watchView(kv: KV, wallet: string, now: number): Promise<WatchView> {
   const [{ plan }, list, inbox] = await Promise.all([getPlan(kv, wallet, () => now), getWatch(kv, wallet), getInbox(kv, wallet)]);
-  await healIndex(kv, wallet, list.mints.length > 0);
+  await healIndex(kv, wallet, plan === 'pro' && list.mints.length > 0);
   const tokens = await Promise.all(
     list.mints.map(async (m) => {
       const base = await kv.get<Baseline>(baseKey(wallet, m.mint));

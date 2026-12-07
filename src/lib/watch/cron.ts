@@ -30,7 +30,10 @@ export async function runDailyCheck(kv: KV, deps: CheckDeps & { maxMints?: numbe
       await healIndex(kv, wallet, false);
       continue;
     }
-    if ((await getPlan(kv, wallet, now)).plan !== 'pro') continue;
+    if ((await getPlan(kv, wallet, now)).plan !== 'pro') {
+      await healIndex(kv, wallet, false); // Pro ended: checked on open like any Free list
+      continue;
+    }
     pro.push(wallet);
     for (const m of list.mints) mints.add(m.mint);
   }

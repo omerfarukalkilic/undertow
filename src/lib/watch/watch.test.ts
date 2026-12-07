@@ -42,6 +42,7 @@ describe('watch store', () => {
     for (let i = 0; i < WATCH_LIMITS.free; i++) expect((await addWatch(kv, 'W', 'free', entry(`M${i}`), clock)).ok).toBe(true);
     expect(await addWatch(kv, 'W', 'free', entry('M0'), clock)).toMatchObject({ ok: true });
     expect(await addWatch(kv, 'W', 'free', entry('MX'), clock)).toEqual({ ok: false, error: 'limit', limit: 3 });
+    expect(await watchedWallets(kv)).toEqual([]); // Free lists are not in the daily check's index
     expect((await addWatch(kv, 'W', 'pro', entry('MX'), clock)).ok).toBe(true);
     expect(await watchedWallets(kv)).toEqual(['W']);
     for (const m of ['M0', 'M1', 'M2', 'MX']) await removeWatch(kv, 'W', m);
@@ -64,6 +65,19 @@ describe('watch store', () => {
     const inbox = await getInbox(kv, 'W');
     expect(inbox.items).toHaveLength(50);
     expect(inbox.items[0].id).toBe('i59');
+  });
+});
+
+describe('index', () => {
+  it('free sign-ins cannot push Pro wallets out of the daily check', async () => {
+    await addWatch(kv, 'PRO', 'pro', entry('A'), clock);
+    for (let i = 0; i < 50; i++) await addWatch(kv, `F${i}`, 'free', entry('A'), clock);
+    expect(await watchedWallets(kv)).toEqual(['PRO']);
+  });
+  it('a wallet whose Pro ended leaves the index at the next run', async () => {
+    await addWatch(kv, 'EX', 'pro', entry('A'), clock); // no pro record: plan is free now
+    await runDailyCheck(kv, { compute: fakeCompute({ A: { level: 'Low' } }), now: () => clock });
+    expect(await watchedWallets(kv)).toEqual([]);
   });
 });
 
