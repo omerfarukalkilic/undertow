@@ -7,7 +7,21 @@ const sig = (id: string, status: Signal['status']): Signal => ({ id, status, sev
 describe('checkCoverage', () => {
   it('counts ok signals against all signals', () => {
     const c = checkCoverage([sig('liquidity', 'ok'), sig('mint_authority', 'ok'), sig('freeze_authority', 'ok'), sig('gt_score', 'unavailable')]);
-    expect(c).toEqual({ checked: 3, total: 4, authorityMissing: false });
+    expect(c).toEqual({ checked: 3, total: 4, authorityMissing: false, rated: true, missing: ['GeckoTerminal score'], criticalMissing: [] });
+  });
+
+  it('is not rated when mint/freeze authority or the pool list (liquidity) could not be checked', () => {
+    const base = [sig('liquidity', 'ok'), sig('mint_authority', 'ok'), sig('freeze_authority', 'ok')];
+    expect(checkCoverage(base).rated).toBe(true);
+    expect(checkCoverage([sig('liquidity', 'unavailable'), base[1], base[2]]).rated).toBe(false);
+    expect(checkCoverage([base[0], sig('mint_authority', 'unavailable'), base[2]]).rated).toBe(false);
+    expect(checkCoverage([base[0], base[1], sig('freeze_authority', 'not_checked')]).rated).toBe(false);
+    expect(checkCoverage([base[1], base[2]])).toMatchObject({ rated: false, criticalMissing: ['Liquidity'] }); // absent counts as not checked
+  });
+
+  it('lists what could not be checked by label, in signal order', () => {
+    const c = checkCoverage([sig('dev_holding', 'unavailable'), sig('liquidity', 'ok'), sig('holder_trend', 'not_checked')]);
+    expect(c.missing).toEqual(['Developer holding', 'Holder trend']);
   });
 
   it('flags missing mint or freeze authority checks', () => {

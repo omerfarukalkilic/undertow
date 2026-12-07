@@ -5,7 +5,7 @@ import type { AnalysisResult } from '@/lib/analyze';
 import type { Signal } from '@/lib/signals/types';
 import { Address } from '@/components/address';
 import { EvidenceTags } from '@/components/evidence-tag';
-import { LevelBadge } from '@/components/level-badge';
+import { LevelBadge, NotRatedBadge } from '@/components/level-badge';
 import { Notice } from '@/components/notice';
 import { LinkButton } from '@/components/button';
 import { notInline, ProseWithEvidence } from '@/components/report/prose';
@@ -68,13 +68,21 @@ export function ReportView({ result, noReportAction, archived = false, preview =
         <i className={archived ? 'studio-token jupiter' : 'studio-token'} aria-hidden="true">{archived ? '' : (result.symbol ?? '?').slice(0, 2)}</i>
         <Title>{result.name ?? result.symbol ?? 'Unknown token'}</Title>
         <span className="studio-network">{result.symbol ?? 'Token'} / Solana</span>
-        <LevelBadge level={result.level} />
+        {coverage.rated ? <LevelBadge level={result.level} /> : <NotRatedBadge />}
       </header>
-        {coverage.authorityMissing && (
-          <Notice tone="warning" title="Mint/freeze authority could not be checked; the level may be understated">
-            An open mint or freeze authority would raise the risk level, but the Solana RPC check did not complete. See Signals below.
-          </Notice>
-        )}
+      <div className="studio-coverage space-y-4">
+      <p className="text-sm text-muted">
+        <span className="font-mono">{coverage.checked} of {coverage.total}</span> checks completed
+        {coverage.missing.length > 0 && <> · missing: {coverage.missing.join(', ')}</>}
+      </p>
+      {!coverage.rated && (
+        <Notice tone="warning" title="Not rated: incomplete data">
+          {coverage.criticalMissing.join(' and ')} could not be checked. These checks change the risk level the most (an open mint or freeze
+          authority, or a token with no real market), so no level is given from partial data. Run the analysis again later; the checks that did
+          complete are below.
+        </Notice>
+      )}
+      </div>
 
 
       {!r && <NoReportNotice reason={result.reportError} action={noReportAction} />}
@@ -87,7 +95,6 @@ export function ReportView({ result, noReportAction, archived = false, preview =
       </section>
 
       <div className="studio-report-meta"><Address value={result.mint} label="mint address" />
-        <span>{coverage.checked} of {coverage.total} checks</span>
         <p className="text-xs text-muted">
           {archived && 'Archived example · Anonymized addresses and a sample AI report. '}Risk level computed by Token Risk Agent, not a CoinGecko rating. {result.cached ? 'Cached · generated' : 'Generated'}{' '}
           <time dateTime={result.generatedAt} className="font-mono">

@@ -19,6 +19,17 @@ export function LevelBadge({ level, size = 'md' }: { level: RiskLevel; size?: 's
   );
 }
 
+/** In place of a level when a critical check (mint/freeze authority, pool list) is missing: no confident level from partial data. */
+export function NotRatedBadge({ size = 'md' }: { size?: 'sm' | 'md' }) {
+  const sz = size === 'md' ? 'px-3 py-1.5 text-sm' : 'px-2 py-0.5 text-xs';
+  return (
+    <span className={`inline-flex items-center gap-2 rounded-md border border-dashed border-border font-semibold tracking-wide whitespace-nowrap text-muted ${sz}`}>
+      <span aria-hidden="true" className="size-2.5 shrink-0 border border-current" />
+      NOT RATED
+    </span>
+  );
+}
+
 /** Gutter bar color per severity; 'unrated' for agent events (the agent cannot set severity). */
 export const SEVERITY_BAR = {
   none: 'bg-rule',

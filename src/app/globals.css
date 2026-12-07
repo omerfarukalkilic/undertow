@@ -166,6 +166,8 @@ main:has(.report-workspace),main:has(.wallet-workspace) { max-width:100%;padding
 .studio-report-meta {padding:12px 2%;display:flex;align-items:baseline;gap:6px 18px;flex-wrap:wrap;font-size:.78rem;color:var(--muted);border-block:1px solid var(--rule);}
 .report-workspace>section:not(:has(.studio-grid)),.report-workspace>footer,.report-workspace>div.border-b {max-width:80ch;margin-inline:2%;}
 .report-workspace>section:has(.studio-grid) {margin-bottom:0}
+.studio-coverage {padding:10px 2% 0;}
+@media(max-width:640px){.studio-coverage{padding:10px 16px 0}}
 .studio-evidence {max-height:90dvh;width:min(1150px,95vw);overflow:auto;}
 .record-stack {min-width:0;padding:clamp(18px,3vw,44px);}
 .record-stack h2,.wallet-holdings h3 {font-size:clamp(30px,3.5vw,52px);letter-spacing:-.055em;margin:18px 0;font-weight:550;}

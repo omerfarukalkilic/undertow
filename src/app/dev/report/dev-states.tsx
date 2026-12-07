@@ -13,6 +13,7 @@ const VIEWS = [
   'report',
   'ai_unavailable',
   'budget_exhausted',
+  'not_rated',
   'loading',
   'unauthorized',
   'quota',
@@ -51,10 +52,18 @@ export function DevStates(p: { analysis: AnalysisResult; noAi: AnalysisResult; s
       {view === 'report' && <ReportView result={p.analysis} />}
       {view === 'ai_unavailable' && <ReportView result={{ ...p.noAi, reportError: 'ai_unavailable' }} />}
       {view === 'budget_exhausted' && <ReportView result={p.noAi} />}
+      {view === 'not_rated' && (
+        <ReportView
+          result={{
+            ...p.analysis,
+            signals: p.analysis.signals.map((s) => (s.id === 'mint_authority' || s.id === 'freeze_authority' ? { ...s, status: 'unavailable', severity: 'none', value: null } : s)),
+          }}
+        />
+      )}
       {view === 'loading' && <AnalysisStepper />}
       {view === 'search' && <SearchBox initial={p.search} />}
       {view === 'scan' && <WalletScan initial={p.scan} />}
-      {!['report', 'ai_unavailable', 'budget_exhausted', 'loading', 'search', 'scan'].includes(view) && (
+      {!['report', 'ai_unavailable', 'budget_exhausted', 'not_rated', 'loading', 'search', 'scan'].includes(view) && (
         <AnalysisFailure kind={view as FailureKind} onRetry={noop} onSignedIn={noop} />
       )}
     </div>

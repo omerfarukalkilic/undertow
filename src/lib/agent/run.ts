@@ -46,6 +46,8 @@ export interface RunAgentInput {
   snapshot: TokenSnapshot;
   signals: UserMessageSignal[];
   level: RiskLevel;
+  /** labels of critical checks that failed: the level is provisional (not rated) */
+  criticalMissing?: string[];
   events: Array<Pick<TimelineEvent, 'at' | 'kind' | 'magnitude' | 'summary' | 'evidence'>>;
   store: EvidenceStore;
   client?: AnthropicLike;
@@ -161,7 +163,7 @@ const usageOf = (u: Anthropic.Usage) => ({
 });
 
 export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
-  const { snapshot, signals, level, events, store, maxToolCalls = MAX_TOOL_CALLS, budgetUsd = MAX_ANALYSIS_COST_USD, now = Date.now } = input;
+  const { snapshot, signals, level, criticalMissing = [], events, store, maxToolCalls = MAX_TOOL_CALLS, budgetUsd = MAX_ANALYSIS_COST_USD, now = Date.now } = input;
   const startedAt = now();
   const client = input.client ?? getClient();
   const model = getEnv().ANTHROPIC_MODEL;
@@ -170,7 +172,7 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
   const tools: Anthropic.Tool[] = agentTools.map((t, i) => (i === agentTools.length - 1 ? { ...t, cache_control: { type: 'ephemeral' } } : t));
   const system: Anthropic.TextBlockParam[] = [{ type: 'text', text: buildSystemPrompt(), cache_control: { type: 'ephemeral' } }];
   const messages: Anthropic.MessageParam[] = [
-    { role: 'user', content: buildUserMessage(buildDigest(snapshot, store), signals, level, events, store.list()) },
+    { role: 'user', content: buildUserMessage(buildDigest(snapshot, store), signals, level, events, store.list(), criticalMissing) },
   ];
 
   const trace: TraceEntry[] = [];

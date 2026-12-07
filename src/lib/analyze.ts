@@ -25,6 +25,7 @@ import {
 } from '@/lib/store/limits';
 import { keptFigures, RESULT_CAP_BYTES, shrinkEvidence } from '@/lib/slim-evidence';
 import { isEmptyReport, verifyReport } from '@/lib/verify';
+import { checkCoverage } from '@/lib/report-state';
 
 /*
  * Analysis orchestration (brief, Task 12).
@@ -302,7 +303,7 @@ async function analyzeUnlocked(mint: string, deps: AnalyzeDeps, log: RunLog): Pr
     spentUsd = MAX_ANALYSIS_COST_USD;
     let agentRes: Awaited<ReturnType<typeof runAgent>> | null = null;
     try {
-      agentRes = await agent({ snapshot: p.snapshot, signals: p.signals, level: p.level, events: p.events, store, budgetUsd: MAX_ANALYSIS_COST_USD });
+      agentRes = await agent({ snapshot: p.snapshot, signals: p.signals, level: p.level, criticalMissing: checkCoverage(p.signals).criticalMissing, events: p.events, store, budgetUsd: MAX_ANALYSIS_COST_USD });
       spentUsd = agentRes.costUsd;
       log.agent = agentRes;
     } catch (err) {

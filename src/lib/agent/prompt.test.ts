@@ -17,6 +17,15 @@ describe('buildUserMessage', () => {
   });
 });
 
+describe('buildUserMessage, not rated', () => {
+  it('says the level is provisional and names the missing critical checks', () => {
+    const msg = buildUserMessage({}, [], 'Low', [], [], ['Mint authority', 'Liquidity']);
+    expect(msg).toContain('NOT RATED');
+    expect(msg).toContain('Mint authority, Liquidity');
+    expect(buildUserMessage({}, [], 'Low', [], [])).not.toContain('NOT RATED');
+  });
+});
+
 describe('buildSystemPrompt', () => {
   const p = buildSystemPrompt();
   it.each([
