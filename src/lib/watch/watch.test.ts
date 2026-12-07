@@ -7,7 +7,7 @@ import { MemoryKV } from '@/lib/store/kv';
 import { grantPro } from '@/lib/store/limits';
 import { cronAuthorized } from './api';
 import { meaningful, refreshWallet } from './check';
-import { runDailyCheck } from './cron';
+import { nextBatch, runDailyCheck } from './cron';
 import { addWatch, getInbox, getWatch, markInboxRead, removeWatch, unreadCount, watchedWallets, WATCH_LIMITS } from './store';
 
 const T0 = Date.parse('2026-12-07T00:00:00.000Z');
@@ -161,5 +161,32 @@ describe('cronAuthorized', () => {
     expect(cronAuthorized('Bearer s3cret-valuX', 's3cret-value')).toBe(false);
     expect(cronAuthorized('s3cret-value', 's3cret-value')).toBe(false);
     expect(cronAuthorized(null, 's3cret-value')).toBe(false);
+  });
+});
+
+describe('nextBatch', () => {
+  it('continues after the cursor and wraps, in sorted order', () => {
+    const m = ['D', 'B', 'A', 'C', 'E'];
+    expect(nextBatch(m, null, 2)).toEqual(['A', 'B']);
+    expect(nextBatch(m, 'B', 2)).toEqual(['C', 'D']);
+    expect(nextBatch(m, 'D', 2)).toEqual(['E', 'A']);
+    expect(nextBatch(m, 'E', 2)).toEqual(['A', 'B']);
+    expect(nextBatch(m, 'BB', 2)).toEqual(['C', 'D']); // the cursor's mint was removed: continue after where it was
+    expect(nextBatch(m, 'A', 9)).toEqual(['A', 'B', 'C', 'D', 'E']); // all fit: everything, every run
+  });
+});
+
+describe('runDailyCheck rotation', () => {
+  it('cap 1, two tokens, three days: both are checked', async () => {
+    await grantPro(kv, 'P', 'sig', 30, () => clock);
+    await addWatch(kv, 'P', 'pro', entry('B'), clock);
+    await addWatch(kv, 'P', 'pro', entry('A'), clock);
+    const calls: string[] = [];
+    const compute = fakeCompute({ A: { level: 'Low' }, B: { level: 'Low' } }, calls);
+    for (let d = 0; d < 3; d++) {
+      await runDailyCheck(kv, { compute, now: () => clock, maxMints: 1 });
+      clock += 24 * HOUR;
+    }
+    expect(calls).toEqual(['A', 'B', 'A']);
   });
 });

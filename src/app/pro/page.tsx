@@ -9,6 +9,7 @@ export const metadata: Metadata = { title: "Pro" };
 
 const ROWS = [
   { label: "Full analyses per day", free: "3", pro: "10" },
+  { label: "Watchlist", free: "3 tokens, checked when you open it", pro: "12 tokens, checked by a daily job (06:00 UTC)" },
   { label: "Wallet quick checks", free: "No daily limit", pro: "No daily limit" },
   { label: "Reopening a report from the last 15 minutes", free: "Does not count", pro: "Does not count" },
   { label: "Price", free: "Free", pro: "5 USDC for 30 days" },
@@ -22,6 +23,10 @@ export default function ProPage() {
         <p className="max-w-prose text-muted">
           Pro is a 30-day pass paid once in USDC. It does not renew on its own: when it ends you are back on Free until you buy another
           pass. Counts reset every day at 00:00 UTC.
+        </p>
+        <p className="max-w-prose text-sm text-muted">
+          The daily job checks up to 60 different tokens per run across all Pro watchlists. If more are watched, it continues where the
+          previous run stopped, so a token may wait more than a day for its check. Open the watchlist and press Check now any time.
         </p>
       </div>
 
