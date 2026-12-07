@@ -168,6 +168,8 @@ export async function pushInbox(kv: KV, wallet: string, items: InboxItem[], now:
     const fresh = items.filter((i) => !have.has(i.id)).map((i) => ({ ...i, notifiedAt }));
     if (!fresh.length) return;
     await kv.set(inboxKey(wallet), { ...cur, items: [...fresh, ...cur.items].slice(0, INBOX_MAX) } satisfies Inbox, { ttlSec: INBOX_TTL_SEC });
+    // the read marker lives as long as the items it covers, or read items would count as unread again
+    await kv.expire(readKey(wallet), INBOX_TTL_SEC);
   } finally {
     await release();
   }

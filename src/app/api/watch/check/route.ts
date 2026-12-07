@@ -33,7 +33,11 @@ export async function POST(req: Request) {
       await kv.del(gate); // nothing was checked: the user may try again
       return err instanceof FetchBudgetError ? json({ error: 'daily_limit' }, 429) : json({ error: 'upstream' }, 502);
     }
-    const r = await refreshWallet(kv, wallet, { only: new Set([mint]) });
+    const r = await refreshWallet(kv, wallet, { only: new Set([mint]) }).catch(async (err) => {
+      await kv.del(gate); // compared nothing (e.g. the inbox was busy): the user may try again
+      throw err;
+    });
+    if (r.failed) await kv.del(gate);
     return r.failed ? json({ error: 'upstream' }, 502) : json(r);
   } catch (err) {
     console.error('[api/watch/check]', err instanceof Error ? err.message : '');

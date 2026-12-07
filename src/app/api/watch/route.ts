@@ -28,7 +28,8 @@ export async function GET(req: Request) {
   try {
     const kv = getKV();
     const { plan } = await getPlan(kv, s.wallet);
-    if (plan === 'free') await refreshWallet(kv, s.wallet, { allow: walletBudget(kv, s.wallet, plan) });
+    // a failed refresh (inbox busy, KV hiccup) still shows the list as last checked
+    if (plan === 'free') await refreshWallet(kv, s.wallet, { allow: walletBudget(kv, s.wallet, plan) }).catch((err) => console.error('[api/watch GET] refresh failed', err instanceof Error ? err.message : ''));
     return json(await watchView(kv, s.wallet, Date.now()));
   } catch (err) {
     console.error('[api/watch GET]', err instanceof Error ? err.message : '');

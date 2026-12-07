@@ -117,6 +117,18 @@ describe('fetch cost of wallet-started checks', () => {
 });
 
 describe('POST /api/watch/check', () => {
+  it('a busy inbox does not lock the user out for 15 minutes', async () => {
+    await watchPOST(req('/api/watch', { mint: MINTS[0] }));
+    const kv = h.kv.current as MemoryKV;
+    // a change waiting to be pushed, while the inbox lock is held (the daily job writing)
+    await kv.set(`watchbase:${WALLET}:${MINTS[0]}`, { at: '2026-01-01T00:00:00.000Z', level: 'Low', signals: {}, events: [] });
+    await kv.set(`watchsnap:${MINTS[0]}`, { baseline: { at: '2026-12-07T00:00:00.000Z', level: 'High', signals: {}, events: [] }, name: null, symbol: null });
+    await kv.set(`inboxlock:${WALLET}`, 'held', { ttlSec: 10 });
+    expect((await checkPOST(req('/api/watch/check', { mint: MINTS[0] }))).status).toBe(500);
+    await kv.del(`inboxlock:${WALLET}`);
+    expect((await checkPOST(req('/api/watch/check', { mint: MINTS[0] }))).status).toBe(200);
+  });
+
   it('a failed check does not lock the user out for 15 minutes', async () => {
     await watchPOST(req('/api/watch', { mint: MINTS[0] }));
     await (h.kv.current as MemoryKV).del(`watchsnap:${MINTS[0]}`);

@@ -320,6 +320,16 @@ describe('inbox under concurrency', () => {
     expect(unreadCount(await getInbox(kv, 'W'))).toBe(1);
   });
 
+  it('the read marker lives as long as the inbox: read items stay read when new ones keep arriving', async () => {
+    const { pushInbox } = await import('./store');
+    await pushInbox(kv, 'W', [item('a', new Date(clock).toISOString())], clock);
+    await markInboxRead(kv, 'W', clock + 1);
+    clock += 10 * 24 * HOUR;
+    await pushInbox(kv, 'W', [item('b', new Date(clock).toISOString())], clock);
+    clock += 5 * 24 * HOUR;
+    expect(unreadCount(await getInbox(kv, 'W'))).toBe(1);
+  });
+
   it('a token removed while it was checked does not get its baseline back', async () => {
     await addWatch(kv, 'W', 'free', entry('A'), clock);
     const quiet = fakeCompute({ A: { level: 'Low' } });
