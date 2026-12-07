@@ -71,24 +71,37 @@ export const SUMMARY_WITHHELD = 'Summary withheld: it did not pass verification 
  *    calling the token safe or risk-free. Statements about one signal ("liquidity is low") are not overall levels.
  */
 const ADVICE_RES = [
-  /\b(?:you|we|investors?|traders?|holders?|buyers?|users?)\s+(?:should|could|might want to|may want to|must|need to)\s+(?:consider\s+)?(?:buy|sell|hold|exit|avoid|invest|ape|accumulate|take\s+profits?)\b/i,
+  // "holders could sell" is a risk, not advice: only should / ought / need-to style verbs count
+  /\b(?:you|we|investors?|traders?|holders?|buyers?|users?)\s+(?:should|ought\s+to|might want to|may want to|need to)\s+(?:consider\s+)?(?:buy|sell|hold|exit|avoid|invest|ape|accumulate|take\s+profits?)\b/i,
   /\b(?:i|we)\s+(?:recommend|advise|suggest)\b/i,
   /\b(?:recommend(?:ed)?|advis(?:e|ed|able))\s+(?:to\s+)?(?:buy|sell|hold|exit|avoid|invest)/i,
   /\b(?:safe|good|great|smart|bad|poor)\s+(?:to\s+(?:buy|hold|invest|ape|enter)|investment|entry(?:\s+point)?|buy|bet)\b/i,
-  /\b(?:buy|sell|hold)\s+(?:signal|opportunity|recommendation|rating)\b/i,
+  // not "sell signal": signals are this app's own vocabulary
+  /\b(?:buy|sell|hold)\s+(?:opportunity|recommendation|rating)\b/i,
   /\b(?:worth|time\s+to)\s+(?:buy(?:ing)?|sell(?:ing)?|hold(?:ing)?|invest(?:ing)?)\b/i,
   /\b(?:strong|good)\s+buy\b/i,
+  // imperatives at the start of a sentence: "Avoid this token.", "Do not buy it."
+  /(?:^|[.!?;]\s+)(?:do\s+not\s+|don['’]t\s+)?(?:buy|sell|avoid|exit|hold)\s+(?:this|the|it|now)\b/i,
 ];
 const LEVEL_WORD: Record<string, RiskLevel> = {
   low: 'Low', minimal: 'Low', medium: 'Medium', moderate: 'Medium', elevated: 'Medium', high: 'High', severe: 'High', critical: 'Critical', extreme: 'Critical',
 };
 const LW = '(low|minimal|medium|moderate|elevated|high|severe|critical|extreme)';
+const TOKEN = '(?:(?:this|the)\\s+token|token|this\\s+coin|it)';
+const ADV = '(?:fairly\\s+|very\\s+|relatively\\s+|rather\\s+)?';
 const LEVEL_RES = [
-  new RegExp(`\\b(?:(?:this|the)\\s+token|token|this\\s+coin|overall(?:\\s+risk)?|(?:overall\\s+)?risk\\s+level)\\s+(?:is|looks|seems|appears|remains|stays)\\s+(?:an?\\s+)?(?:fairly\\s+|very\\s+|relatively\\s+|rather\\s+)?${LW}(?:[\\s-]+risk)?\\b`, 'i'),
+  // the token itself: needs the word "risk" ("the token is low on liquidity" is not a level)
+  new RegExp(`\\b${TOKEN}\\s+(?:is|looks|seems|appears|remains|stays)\\s+(?:an?\\s+)?${ADV}${LW}[\\s-]+risk\\b`, 'i'),
+  new RegExp(`\\b${TOKEN}\\s+(?:carries|has|poses|shows)\\s+(?:an?\\s+)?${ADV}${LW}\\s+(?:overall\\s+)?risk\\b`, 'i'),
+  // the risk or the level itself: "the risk level is high", "Risk level: Low", "overall risk is low", "risk is low overall"
+  new RegExp(`\\b(?:overall\\s+)?risk\\s+level\\s*(?:is|was|remains|stays|:)\\s+${ADV}${LW}\\b`, 'i'),
+  new RegExp(`\\boverall\\s+risk\\s+(?:is|was|remains|stays)\\s+${ADV}${LW}\\b`, 'i'),
+  new RegExp(`\\brisk\\s+is\\s+${ADV}${LW}\\s+overall\\b`, 'i'),
   new RegExp(`\\b${LW}[\\s-]+risk\\s+(?:token|coin|asset|project|investment)\\b`, 'i'),
   new RegExp(`\\boverall\\s+${LW}[\\s-]+risk\\b`, 'i'),
 ];
-const SAFE_RE = /\b(?:(?:this|the)\s+token|token|this\s+coin|it)\s+(?:is|looks|seems|appears)\s+(?:completely\s+|totally\s+|relatively\s+|fairly\s+)?(?:safe|risk[\s-]?free|legit(?:imate)?|trustworthy)\b/i;
+// "it is safe to say ..." is a figure of speech, not a verdict
+const SAFE_RE = /\b(?:(?:this|the)\s+token|token|this\s+coin|it)\s+(?:is|looks|seems|appears)\s+(?:completely\s+|totally\s+|relatively\s+|fairly\s+)?(?:safe(?!\s+to\s+(?:say|assume|conclude))|risk[\s-]?free|legit(?:imate)?|trustworthy)\b/i;
 
 function checkTone(text: string, level: ShownLevel | undefined): Check {
   const advice = ADVICE_RES.map((re) => text.match(re)).find(Boolean);

@@ -66,6 +66,7 @@ const DEADLINE_MS = 150_000;
 const HARD_STOP_MS = 255_000;
 const CALL_TIMEOUT_MS = 90_000;
 const MIN_CALL_MS = 20_000;
+const RETRY_SLEEP_MS = 10_000;
 const MAX_PAUSES = 2;
 const CHARS_PER_TOKEN = 3;
 const MIN_TYPICAL_OUTPUT = 1500;
@@ -245,7 +246,8 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
     const left = HARD_STOP_MS - elapsed;
     if (left < MIN_CALL_MS) return done(null, 'deadline');
     const callTimeout = Math.min(CALL_TIMEOUT_MS, left);
-    const callOptions = { timeout: callTimeout, maxRetries: left >= 2 * callTimeout ? 1 : 0 };
+    // a retry only when both attempts and the SDK's backoff sleep (up to 8 s) fit before the hard stop
+    const callOptions = { timeout: callTimeout, maxRetries: left >= 2 * callTimeout + RETRY_SLEEP_MS ? 1 : 0 };
     if (costUsd + worst() > budgetUsd) return done(null, 'budget_limit');
     // no room for a typical call after this one: make this the last one and ask for the report now
     const last = messages.at(-1)!;

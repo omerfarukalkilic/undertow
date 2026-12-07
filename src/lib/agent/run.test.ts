@@ -170,6 +170,11 @@ describe('runAgent', () => {
     const { client: inner2 } = fakeClient([msg([toolUse('submit_report', validDraft)])]);
     await runAgent({ ...base(), client: { messages: { create: (p, o) => (options.push(o), inner2.messages.create(p)) } }, now: () => 10_000, startedAt: 0 });
     expect(options[0]).toEqual({ timeout: 90_000, maxRetries: 1 });
+    // two full attempts fit (180 s left) but not with the SDK's backoff sleep between them: no retry
+    options.length = 0;
+    const { client: inner3 } = fakeClient([msg([toolUse('submit_report', validDraft)])]);
+    await runAgent({ ...base(), client: { messages: { create: (p, o) => (options.push(o), inner3.messages.create(p)) } }, now: () => 75_000, startedAt: 0 });
+    expect(options[0]).toEqual({ timeout: 90_000, maxRetries: 0 });
   });
 
   it('7 non-submit tool calls → error tool_limit', async () => {

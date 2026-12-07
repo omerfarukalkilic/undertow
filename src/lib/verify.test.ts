@@ -482,7 +482,7 @@ describe('tone: advice and stated levels (deterministic, whatever the prompt sai
     verifyReport(draft({ summary, keyPoints: texts.map(cited) }), store, undefined, NOW, level);
 
   it('advice is rejected', () => {
-    for (const t of ['You should sell now.', 'We recommend caution here.', 'This is a good investment.', 'It is safe to buy.', 'A strong buy at this level.', 'Worth buying on the dip.']) {
+    for (const t of ['Avoid this token.', 'Do not buy this token.', 'You should sell now.', 'We recommend caution here.', 'This is a good investment.', 'It is safe to buy.', 'A strong buy at this level.', 'Worth buying on the dip.']) {
       expect(run([t], 'High').rejected[0]?.reason, t).toBe('advice');
     }
   });
@@ -493,10 +493,28 @@ describe('tone: advice and stated levels (deterministic, whatever the prompt sai
     expect(run(['The risk level is critical.'], 'Critical').rejected).toEqual([]);
     expect(run(['The risk level is high.'], 'Not rated').rejected[0]?.reason).toBe('level_conflict');
     expect(run(['This token looks safe.'], 'Low').rejected[0]?.reason).toBe('level_conflict');
+    for (const t of ['This token carries low risk.', 'Risk is low overall.', 'Risk level: Low.', 'The overall risk is low.']) {
+      expect(run([t], 'High').rejected[0]?.reason, t).toBe('level_conflict');
+      expect(run([t], 'Low').rejected, t).toEqual([]);
+    }
   });
 
   it('facts about one signal, sells and holders are not levels or advice', () => {
-    const facts = ['Liquidity is low compared with its value.', 'A wallet sold a large share.', 'Holders sold into the pump.', 'The developer wallet still holds tokens.', 'Concentration is high.'];
+    const facts = [
+      'Liquidity is low compared with its value.',
+      'A wallet sold a large share.',
+      'Holders sold into the pump.',
+      'The developer wallet still holds tokens.',
+      'Concentration is high.',
+      'The top 10 holders could sell into thin liquidity.',
+      'Large holders could exit at any time.',
+      'The large sell signal fired in the last 24h.',
+      'It is safe to say most volume came from one wallet.',
+      'The token is low on liquidity.',
+      'The token remains high in holder concentration.',
+      'Sell pressure grew after the listing.',
+      'The risk level shown above comes from the signals.',
+    ];
     expect(run(facts, 'Medium').rejected).toEqual([]);
   });
 
