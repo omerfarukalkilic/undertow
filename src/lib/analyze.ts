@@ -136,8 +136,19 @@ const atKey = (e: TimelineEvent) => {
 
 const byteSize = (v: unknown) => Buffer.byteLength(JSON.stringify(v));
 
+const SAME_EVENT_MS = 3_600_000;
+
+/**
+ * Code events plus the agent's own, sorted by time. An agent event that restates a code event (same kind, within an hour)
+ * is left out of the timeline: the reader would see the same thing twice. It stays in report.agentEvents.
+ */
+export function mergeTimeline(code: TimelineEvent[], agent: TimelineEvent[]): TimelineEvent[] {
+  const repeats = (a: TimelineEvent) => code.some((c) => c.kind === a.kind && Math.abs(atKey(c) - atKey(a)) <= SAME_EVENT_MS);
+  return [...code, ...agent.filter((a) => !repeats(a))].sort((a, b) => atKey(a) - atKey(b));
+}
+
 function buildResult(mint: string, p: Prepared, store: EvidenceStore, extra: Pick<AnalysisResult, 'report' | 'reportError' | 'trace'>, now: number, draft: ReportDraft | null = null): AnalysisResult {
-  const timeline = [...p.events, ...(extra.report?.agentEvents ?? [])].sort((a, b) => atKey(a) - atKey(b));
+  const timeline = mergeTimeline(p.events, extra.report?.agentEvents ?? []);
   const result: AnalysisResult = {
     mint,
     name: p.snapshot.name,

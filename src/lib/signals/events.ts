@@ -75,6 +75,14 @@ const tradeWindow = (ms: number) => (ms < 60_000 ? 'trades from a span under 1 m
 // a duration the summary prints as minutes or hours: both unrounded forms, so either can be cited
 const dur = (key: string, ms: number): Record<string, number> => ({ [`${key}Minutes`]: ms / 60_000, [`${key}Hours`]: ms / HOUR });
 
+/**
+ * A share of the pool's CURRENT liquidity (no reserve history exists). After a crash that reserve can be tiny, so a sale made
+ * before it can be many times it; above 100% the text says "Nx the pool's current liquidity ($X)" instead of a 5-digit percent.
+ */
+function ofLiquidity(pct: number, liq: number, noun = 'pool liquidity'): string {
+  return pct < 100 ? `${num(pct)}% of ${noun}` : `${num(pct / 100, 1)}x the pool's current liquidity (${usd(liq)})`;
+}
+
 function mkEvent(kind: EventKind, t: number, magnitude: number, summary: string, evidence: EvidenceId[], sev: Severity, details: Record<string, number>): Ev {
   return { sev, event: { at: new Date(t).toISOString(), kind, magnitude, summary: clip(summary), evidence: uniq(evidence), origin: 'code', details, severity: sev } };
 }
@@ -106,7 +114,7 @@ export function detectEvents(s: TokenSnapshot, now: number = Date.now()): { even
       for (const t of sells) {
         const pct = ((t.volumeUsd ?? 0) / liq) * 100;
         if (pct < 2) continue;
-        evs.push(mkEvent('large_sell', t.t, pct, `Single sell of ${usd(t.volumeUsd ?? 0)} by ${short(t.wallet)} = ${num(pct)}% of pool liquidity`, tradeEv, pct >= 10 ? 'high' : 'medium', { usd: t.volumeUsd ?? 0, liquidityPct: pct }));
+        evs.push(mkEvent('large_sell', t.t, pct, `Single sell of ${usd(t.volumeUsd ?? 0)} by ${short(t.wallet)} = ${ofLiquidity(pct, liq)}`, tradeEv, pct >= 10 ? 'high' : 'medium', { usd: t.volumeUsd ?? 0, liquidityPct: pct }));
       }
     }
     res.large_sell = { status: tradeStatus, events: evs, covered: tradeCovered, evidence: tradeEv, span: tradeSpan };
@@ -128,7 +136,7 @@ export function detectEvents(s: TokenSnapshot, now: number = Date.now()): { even
           if (group.length >= 3 && (total / liq) * 100 >= 5) {
             const pct = (total / liq) * 100;
             const span = group[group.length - 1].t - group[0].t;
-            evs.push(mkEvent('repeated_sells', group[group.length - 1].t, pct, `${short(wallet)} made ${group.length} sells in ${formatDuration(span)} totaling ${usd(total)} = ${num(pct)}% of liquidity`, tradeEv, 'high', { sells: group.length, ...dur('duration', span), usd: total, liquidityPct: pct }));
+            evs.push(mkEvent('repeated_sells', group[group.length - 1].t, pct, `${short(wallet)} made ${group.length} sells in ${formatDuration(span)} totaling ${usd(total)} = ${ofLiquidity(pct, liq, 'liquidity')}`, tradeEv, 'high', { sells: group.length, ...dur('duration', span), usd: total, liquidityPct: pct }));
             i = j + 1;
           } else i++;
         }
@@ -260,7 +268,7 @@ export function detectEvents(s: TokenSnapshot, now: number = Date.now()): { even
           return t >= c.t && t < c.t + HOUR;
         });
         if (!hit) continue;
-        evs.push(mkEvent('liquidity_drop', Date.parse(hit.event.at), fall, `Price fell ${num(fall, 0)}% in one hour with a sell of ${num(hit.event.magnitude)}% of liquidity: suspected liquidity pull`, [...candleEv, ...hit.event.evidence], 'high', { fallPct: fall, sellLiquidityPct: hit.event.magnitude }));
+        evs.push(mkEvent('liquidity_drop', Date.parse(hit.event.at), fall, `Price fell ${num(fall, 0)}% in one hour with a sell of ${liq !== null ? ofLiquidity(hit.event.magnitude, liq, 'liquidity') : `${num(hit.event.magnitude)}% of liquidity`}: suspected liquidity pull`, [...candleEv, ...hit.event.evidence], 'high', { fallPct: fall, sellLiquidityPct: hit.event.magnitude }));
       }
     }
     let noneText: string | undefined;
@@ -288,7 +296,7 @@ export function detectEvents(s: TokenSnapshot, now: number = Date.now()): { even
         const total = ds.reduce((a, t) => a + (t.volumeUsd ?? 0), 0);
         const pct = liq !== null ? (total / liq) * 100 : null;
         const sev: Severity = pct !== null && pct >= 10 ? 'critical' : 'high';
-        const tail = pct !== null ? ` = ${num(pct)}% of liquidity` : '';
+        const tail = pct !== null && liq !== null ? ` = ${ofLiquidity(pct, liq, 'liquidity')}` : '';
         evs.push(mkEvent('dev_sell', ds[ds.length - 1].t, total, `Developer wallet ${short(s.developer?.address ?? '')} sold ${usd(total)} in ${plural(ds.length, 'trade')}${tail}`, pct !== null ? [...ev, ...poolEv] : ev, sev, { usd: total, trades: ds.length, ...(pct !== null ? { liquidityPct: pct } : {}) }));
       }
     }

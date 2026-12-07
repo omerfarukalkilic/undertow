@@ -74,6 +74,18 @@ describe('detectEvents', () => {
     expect(r.events.find((e) => e.kind === 'large_sell')!.summary).toBe('Single sell of $120K by W1 = 12% of pool liquidity');
   });
 
+  it('a sale larger than the current liquidity is said as a multiple, not a 5-digit percent', () => {
+    const r = detectEvents(withTrades([trade(NOW - HOUR, 'sell', 2_500_000), trade(NOW - 2 * HOUR, 'buy', 500_000)]), NOW);
+    const text = r.events.find((e) => e.kind === 'large_sell')!.summary;
+    expect(text).toMatch(/^Single sell of \$2\.5M by W1 = 2\.5x the pool's current liquidity \(\$1(\.0+)?M\)$/);
+    const dev = base({
+      developer: { address: 'DEV', holdingPct: 1 },
+      devTrades: { items: [trade(NOW - DAY, 'sell', 3_000_000, 'DEV')], evidenceId: 'E23' },
+      availability: { ...base().availability, devTrades: 'ok' },
+    });
+    expect(detectEvents(dev, NOW).events.find((e) => e.kind === 'dev_sell')!.summary).toContain("= 3x the pool's current liquidity");
+  });
+
   it('a zero-length trades window does not say "0 hours"', () => {
     const r = detectEvents(withTrades([trade(NOW - HOUR, 'sell', 100), trade(NOW - HOUR, 'buy', 100)]), NOW);
     const text = sig(r, 'event_large_sell').summary;
