@@ -111,14 +111,8 @@ export function AnalysisRunner({ mint, overview }: { mint: string; overview?: Re
   };
   const reread = () => setState({ mint, phase: { kind: 'reading' } });
 
-  if (phase.kind === 'running') {
-    return (
-      <div className="space-y-6">
-        <AnalysisStepper />
-        {overview}
-      </div>
-    );
-  }
+  // without an overview (no market data slot) the full-page stepper; with one, the stepper takes the side column below
+  if (phase.kind === 'running' && !overview) return <AnalysisStepper />;
   if (phase.kind === 'done') {
     const r = phase.result;
     // a cached agent failure can be retried; budget exhaustion keeps its own message (nothing to run until reset)
@@ -148,6 +142,7 @@ export function AnalysisRunner({ mint, overview }: { mint: string; overview?: Re
       <div className={overview ? 'token-grid' : undefined}>
         {overview && <div className="token-grid-main">{overview}</div>}
         <div className="token-grid-side space-y-4">
+          {phase.kind === 'running' && <AnalysisStepper compact />}
           {phase.kind === 'reading' && (
             <>
               <p role="status" className="text-muted">

@@ -269,6 +269,9 @@ main:has(.markets-page) {max-width:100%;padding-inline:clamp(16px,3vw,44px);}
 main:has(.token-state) {max-width:100%;padding:0;}
 .token-state {padding:clamp(18px,3vw,44px);max-width:1200px;margin-inline:auto;}
 .token-grid {display:grid;gap:20px;}
+.stepper-card {border:1px solid var(--rule);border-radius:10px;padding:16px;background:var(--surface);}
+/* narrow screens: progress first while an analysis runs (the chart is below it) */
+@media (max-width:1023px) {.token-grid-side:has(.stepper-card) {order:-1;}}
 @media (min-width:1024px) {
   .token-grid {grid-template-columns:minmax(0,1fr) 340px;align-items:start;}
   .token-grid-side {position:sticky;top:88px;}
