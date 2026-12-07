@@ -330,7 +330,7 @@ async function analyzeUnlocked(mint: string, deps: AnalyzeDeps, log: RunLog): Pr
       return { status: 200, result };
     }
 
-    const report = verifyReport(agentRes.draft, store, undefined, now());
+    const report = verifyReport(agentRes.draft, store, undefined, now(), checkCoverage(p.signals).rated ? p.level : 'Not rated');
     if (isEmptyReport(report)) {
       // nothing verified: handled like an agent failure (quota refunded, 60 s failure cache, retry allowed), so an
       // empty report is neither charged nor served from the report cache to the next reader

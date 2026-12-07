@@ -139,6 +139,8 @@ function fixHint(r: VerifiedReport['rejected'][number]): string {
     unbacked_number: 'give every number in the text a figure with the same value, or remove the number',
     no_evidence: 'add a figure, or cite an existing evidence id in the text such as (E7)',
     invalid_event: 'at must be an ISO timestamp ending in Z within the last 30 days, magnitude must equal one of the figure values, and the event needs a figure',
+    advice: 'never advise buying, selling, holding or whether it is safe or a good investment; describe what the data shows',
+    level_conflict: 'do not state an overall risk level or call the token safe; the level is computed by code and shown separately',
   };
   if (r.reason !== 'unbacked_number' || !r.detail) return hints[r.reason];
   if (/%|percent|pct/i.test(r.detail)) return 'a "%" number needs a figure with unit "pct" and the same value (24.8 for 24.8%); a figure with unit pct must be a percentage';
@@ -165,6 +167,8 @@ const usageOf = (u: Anthropic.Usage) => ({
 export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
   const { snapshot, signals, level, criticalMissing = [], events, store, maxToolCalls = MAX_TOOL_CALLS, budgetUsd = MAX_ANALYSIS_COST_USD, now = Date.now } = input;
   const startedAt = now();
+  // what the reader sees: a level only when the critical checks ran (stated levels in the text must agree with it)
+  const shownLevel = criticalMissing.length ? ('Not rated' as const) : level;
   const client = input.client ?? getClient();
   const model = getEnv().ANTHROPIC_MODEL;
   const ctx = { mint: snapshot.mint, store, snapshot };
@@ -291,7 +295,7 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
         if (!parsed.success) continue;
         // the second submission goes back as it is; analyze verifies it again
         if (feedbackUsed) return done(parsed.data);
-        const { rejected } = verifyReport(parsed.data, store, undefined, now());
+        const { rejected } = verifyReport(parsed.data, store, undefined, now(), shownLevel);
         // no room for another call: return now, the loop would only stop on its next check
         const room = now() - startedAt <= DEADLINE_MS && costUsd + worst() <= budgetUsd;
         if (!rejected.length || !room) return done(parsed.data);

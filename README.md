@@ -4,7 +4,7 @@ Undertow is a Solana token risk agent for the CoinGecko x Superteam "Long Tail" 
 Paste a mint, search by name, or scan a wallet, and get an answer to one question: **how risky is this token, and why?**
 
 - The **risk level** (Low / Medium / High / Critical) is computed by code, deterministically. The AI cannot change it.
-- The **reasons** are written by an AI agent that investigates the token with a limited set of tools. Every figure it states is checked against evidence, and unsupported claims are dropped and listed.
+- The **reasons** are written by an AI agent that investigates the token with a limited set of tools. Every figure it states is checked against evidence, and unsupported claims are dropped and listed. So is any sentence that gives buy/sell/hold advice, calls the token safe, or states an overall level other than the computed one: checked in code, not only asked for in the prompt.
 - Not financial advice. The risk level is ours, not a CoinGecko rating.
 
 ## Why it is different
@@ -128,7 +128,7 @@ Order for a paid analysis (`src/lib/analyze.ts`): cache, per-mint lock, cache re
 - **Production requirements:** `APP_DOMAIN` (`host[:port]`, no scheme), `SESSION_SECRET` (32 characters or more), both Upstash variables, `SOLANA_RPC_URL` and `ANTHROPIC_API_KEY`. This is enforced: with any of them missing or invalid, every API route answers 503 `misconfigured`, the UI says the deployment is misconfigured, and the server log names the variables (never their values). The in-memory KV is for local use only.
 - **Missing data is shown, not hidden.** Unavailable or not-checked signals are labelled and do not count toward the level.
 - **Watchlist limits.** Checked daily (Pro) or when the list is opened (Free), not in real time; one shared check per token per 15 minutes; checks a wallet starts (adding, opening the list, Check now) may fetch at most 10 (Free) or 40 (Pro) different uncached tokens per UTC day, and a full list is refused before any fetch; at most 60 different tokens per cron run; the run continues from where the previous one stopped (a cursor in KV), so with more than 60 watched tokens each is checked every ceil(N/60) days rather than daily, and the Pro page says so. A change is compared between two checks, so something that happened and reverted between them only shows through the timeline events. Each inbox item keeps the records its changes were detected from, as they were at that check (the rows nearest the event, at most 5 per record and 3 records per change, with Solscan links for trades), so it does not depend on a report made at another time; anything cut is counted as not kept. The daily check's index holds Pro wallets only (free sign-ins cannot crowd them out) and is a Redis set, so concurrent adds and removes are atomic.
-- **Not financial advice.** The app never says buy, sell or hold. The risk level is this project's own, not a CoinGecko rating.
+- **Not financial advice.** The app never says buy, sell or hold; the verifier drops AI sentences that do. The risk level is this project's own, not a CoinGecko rating.
 
 ## Attribution
 

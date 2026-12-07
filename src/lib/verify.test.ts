@@ -470,3 +470,44 @@ describe('isEmptyReport', () => {
     expect(isEmptyReport({ ...base, findings: [claim] })).toBe(false);
   });
 });
+
+describe('tone: advice and stated levels (deterministic, whatever the prompt said)', () => {
+  const { store, e1 } = setup();
+  const cited = (text: string) => ({ text: `${text} (${e1})`, figures: [] });
+  const run = (texts: string[], level?: Parameters<typeof verifyReport>[4], summary = 'Pool data below.') =>
+    verifyReport(draft({ summary, keyPoints: texts.map(cited) }), store, undefined, NOW, level);
+
+  it('advice is rejected', () => {
+    for (const t of ['You should sell now.', 'We recommend caution here.', 'This is a good investment.', 'It is safe to buy.', 'A strong buy at this level.', 'Worth buying on the dip.']) {
+      expect(run([t], 'High').rejected[0]?.reason, t).toBe('advice');
+    }
+  });
+
+  it('a stated overall level must match the computed one; none at all when Not rated', () => {
+    expect(run(['This token is low risk.'], 'High').rejected[0]).toMatchObject({ reason: 'level_conflict', detail: 'This token is low risk' });
+    expect(run(['A high-risk token by its holders.'], 'Medium').rejected[0]?.reason).toBe('level_conflict');
+    expect(run(['The risk level is critical.'], 'Critical').rejected).toEqual([]);
+    expect(run(['The risk level is high.'], 'Not rated').rejected[0]?.reason).toBe('level_conflict');
+    expect(run(['This token looks safe.'], 'Low').rejected[0]?.reason).toBe('level_conflict');
+  });
+
+  it('facts about one signal, sells and holders are not levels or advice', () => {
+    const facts = ['Liquidity is low compared with its value.', 'A wallet sold a large share.', 'Holders sold into the pump.', 'The developer wallet still holds tokens.', 'Concentration is high.'];
+    expect(run(facts, 'Medium').rejected).toEqual([]);
+  });
+
+  it('the summary is withheld when it gives advice or the wrong level', () => {
+    expect(run([], 'High', 'Overall low risk; holders seem calm.').summary).toBe(SUMMARY_WITHHELD);
+    expect(run([], 'High', 'Pool activity is quiet.').summary).toBe('Pool activity is quiet.');
+  });
+});
+
+describe('years vs quantities', () => {
+  const bare = (text: string) => verifyReport(draft({ summary: text }), new EvidenceStore());
+  it('"by 2050", "from 2050" or "until 2050" ending a sentence are quantities and need a figure', () => {
+    expect(bare('Holder count fell by 2050.').rejected[0]?.reason).toBe('unbacked_number');
+    expect(bare('Holders rose from 2050.').rejected[0]?.reason).toBe('unbacked_number');
+    expect(bare('Active since 2021.').rejected).toEqual([]);
+    expect(bare('In 2024, the pool grew.').rejected).toEqual([]);
+  });
+});

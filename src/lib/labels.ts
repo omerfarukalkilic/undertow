@@ -59,6 +59,8 @@ export const REJECT_LABEL: Record<RejectReason, string> = {
   unbacked_number: 'Contains a number with no cited source',
   invalid_event: 'Event date or size could not be verified',
   no_evidence: 'Cites no evidence',
+  advice: 'Reads as buy, sell or hold advice',
+  level_conflict: 'Contradicts the computed risk level',
 };
 
 export const SOURCE_LABEL: Record<AvailabilityKey, string> = {
