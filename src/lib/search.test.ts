@@ -72,6 +72,17 @@ describe('searchTokens', () => {
     expect(r[0]).toMatchObject({ name: 'High Name', symbol: 'HIGH' });
   });
 
+  it('an impersonator with a spoofed reserve that barely trades does not outrank the real token', async () => {
+    const vol = (h24: number) => ({ volumeUsd: { m5: null, m15: null, m30: null, h1: null, h6: null, h24 } });
+    h.searchPools.mockResolvedValue([
+      { ...pool('TKN / FAKE', 'IMPOSTOR', 'FAKE', 9_000_000_000), ...vol(250_000) },
+      { ...pool('TKN / SOL', 'REALTKN', 'WSOL', 50_000), ...vol(20_000) },
+    ]);
+    const r = await searchTokens('tkn', new MemoryKV());
+    expect(r.map((x) => x.mint)).toEqual(['REALTKN', 'IMPOSTOR']);
+    expect(r[1]).toMatchObject({ liquidityUsd: 0, poolCount: 1 });
+  });
+
   it('excludes well-known quote mints unless the query names them', async () => {
     const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
     const rows = () => [

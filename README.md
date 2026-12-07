@@ -75,6 +75,13 @@ Data by [CoinGecko API](https://www.coingecko.com/en/api). All calls are server-
 
 There is no reserve time series in the API, so liquidity-drop events are derived from hourly OHLCV and trades (see `docs/probe-results.md`). Cached results are reused so one analysis costs a bounded number of calls.
 
+**Pool reserves are not taken at face value.** A pool pairing a token with a worthless one priced by its own creator can report billions in reserve and barely trade (USDC's pool list on 2026-12-07 held 19 such pools, $55.5B in total; GRAM / USDC alone $9.9B with 35 trades a day). So:
+- the **main pool** (trades, candles, pool details, pool age) is the traded pool with the most liquidity that actually trades, `min(reserve, 24h volume)`, not the largest reserve;
+- **total liquidity** counts a pool only when its 24h volume is at least 1% of its reserve, and the signal names what was left out;
+- **search** ranks and names tokens the same way, so an impersonator cannot buy the top spot with a spoofed reserve.
+
+Known limit: this raises the cost of faking liquidity (a counted $100K needs about $1K of daily volume), it does not make it impossible. Deep but quiet real pools (for example a large stablecoin pool turning over under 1% a day) are left out too; the app is aimed at long-tail tokens, where that is rare.
+
 ## How Solana is used
 
 - **Sign-In With Solana (SIWS).** Account = wallet. The server issues a nonce, the user signs a message, the server verifies the ed25519 signature and sets an httpOnly session cookie (`src/lib/auth/*`). No email or password.

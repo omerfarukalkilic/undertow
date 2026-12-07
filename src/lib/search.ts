@@ -1,6 +1,7 @@
 import 'server-only';
 import { isAddress } from '@solana/kit';
 import { cg } from '@/lib/coingecko/client';
+import { isTradedPool, rankPools } from '@/lib/coingecko/top-pool';
 import { getKV, type KV } from '@/lib/store/kv';
 
 export interface SearchResult {
@@ -38,8 +39,9 @@ export async function searchTokens(query: string, kv: KV = getKV()): Promise<Sea
   if (cached) return cached;
 
   const pools = await cg.searchPools(query);
-  const byMint = new Map<string, SearchResult & { best: number }>();
-  for (const p of pools) {
+  const byMint = new Map<string, SearchResult>();
+  // most traded liquidity first (rankPools): a token is named by its main pool, never by a spoofed reserve
+  for (const p of rankPools(pools)) {
     if (!p.baseTokenId?.startsWith(ID_PREFIX)) continue;
     const mint = p.baseTokenId.slice(ID_PREFIX.length);
     if (!mint) continue;
@@ -52,20 +54,14 @@ export async function searchTokens(query: string, kv: KV = getKV()): Promise<Sea
         mint,
         name: name ? cap(name) : null,
         symbol: symbol ? cap(symbol) : null,
-        liquidityUsd: p.reserveUsd,
+        liquidityUsd: isTradedPool(p) ? p.reserveUsd : 0,
         poolCount: 1,
-        best: p.reserveUsd,
       });
       continue;
     }
-    cur.liquidityUsd += p.reserveUsd;
+    // spoofed reserves that barely trade do not count, so an impersonator cannot buy the top spot
+    if (isTradedPool(p)) cur.liquidityUsd += p.reserveUsd;
     cur.poolCount += 1;
-    if (p.reserveUsd > cur.best) {
-      // name/symbol come from the highest-liquidity pool
-      cur.best = p.reserveUsd;
-      cur.name = name ? cap(name) : cur.name;
-      cur.symbol = symbol ? cap(symbol) : cur.symbol;
-    }
   }
   const q = query.toLowerCase();
   const matches = (r: SearchResult) => [r.name, r.symbol].some((t) => t?.toLowerCase().includes(q));

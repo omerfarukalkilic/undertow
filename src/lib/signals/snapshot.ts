@@ -1,5 +1,5 @@
 import { mintSide } from '@/lib/coingecko/orient';
-import { pickTopPool } from '@/lib/coingecko/top-pool';
+import { countedLiquidity, MIN_DAILY_TURNOVER, pickTopPool } from '@/lib/coingecko/top-pool';
 import type { AvailabilityKey, PoolSnap, TokenSnapshot } from '@/lib/collect';
 import type { EvidenceId } from '@/lib/evidence';
 import { formatNum, formatUsd, formatWindow, plural } from '@/lib/format';
@@ -9,12 +9,12 @@ import type { Severity, Signal, SnapshotSignalId } from './types';
  * Thresholds (brief, Task 4). Pure function, no I/O. Source fields per signal:
  *   mint_authority / freeze_authority  mintInfo.mintAuthority / freezeAuthority (null = revoked)
  *   top10_share         sum of topHolders.items[0..9].percentage (percent units)
- *   liquidity           sum of pools[].reserveUsd (zero pools = high)
+ *   liquidity           sum of reserveUsd over traded pools (countedLiquidity: 24h volume >= 1% of reserve; zero pools = high)
  *   vol_liq_ratio       top pool volumeUsd.h24 / top pool reserveUsd
  *   buy_sell_imbalance  poolDetails sellVolumeUsd.h24 / buyVolumeUsd.h24; fallback trades.items (kind sell vs buy, volumeUsd)
  *   pool_age            top pool poolCreatedAt vs `now`
  *   price_move          |top pool priceChange.h24|; mint-priced ohlcvHour close vs ~24h earlier when the mint is the quote token
- *   fdv_liq_ratio       top pool fdvUsd / total liquidity
+ *   fdv_liq_ratio       top pool fdvUsd / total (traded) liquidity
  *   gt_score            info.gtScore
  *   holder_trend        holdersHistory first vs last point (decline %)
  *   dev_holding         developer.holdingPct (needs info available; devTrades not required)
@@ -73,7 +73,8 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
   });
 
   const top: PoolSnap | undefined = pickTopPool(s.pools);
-  const totalLiq = s.pools.reduce((sum, p) => sum + p.reserveUsd, 0);
+  const liq = countedLiquidity(s.pools);
+  const totalLiq = liq.usd;
   const poolEv = s.pools.map((p) => p.evidenceId);
   const out: Signal[] = [];
 
@@ -110,7 +111,8 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
     else if (s.pools.length === 0) out.push(ok('liquidity', 'high', 0, 'No trading pools found', s.poolsEvidenceId ? [s.poolsEvidenceId] : []));
     else {
       const sev = below(totalLiq, 100_000, 10_000);
-      out.push(ok('liquidity', sev, totalLiq, `Total liquidity is ${usd(totalLiq)} across ${plural(s.pools.length, 'pool')}`, poolEv, { pools: s.pools.length }));
+      const left = liq.leftOut ? ` (${plural(liq.leftOut, 'pool')} holding ${usd(liq.leftOutUsd)} left out: under 1% of it traded in 24h)` : '';
+      out.push(ok('liquidity', sev, totalLiq, `Total liquidity is ${usd(totalLiq)} across ${plural(liq.counted, 'traded pool')}${left}`, poolEv, { pools: liq.counted, ...(liq.leftOut ? { leftOut: liq.leftOut, leftOutUsd: liq.leftOutUsd, minTurnoverPct: MIN_DAILY_TURNOVER * 100 } : {}) }));
     }
   }
 

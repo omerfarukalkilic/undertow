@@ -9,6 +9,7 @@ import { verifyReport } from '@/lib/verify';
 import { buildSystemPrompt, buildUserMessage, escapeUntrusted, MAX_TOOL_CALLS, type UserMessageSignal } from './prompt';
 import { reportDraftSchema, type RejectReason, type ReportDraft, type VerifiedReport } from './report-schema';
 import { agentTools, runTool } from './tools';
+import { isTradedPool, rankPools } from '@/lib/coingecko/top-pool';
 
 /** The one SDK method the loop needs; injected in tests. */
 export interface AnthropicLike {
@@ -97,11 +98,13 @@ function compactJson(v: unknown, max: number): string {
 
 /** Snapshot digest for the user message: token basics plus evidence values (capped) with their E-ids. */
 export function buildDigest(snapshot: TokenSnapshot, store: EvidenceStore) {
-  const pools = snapshot.pools.slice(0, 5).map((p) => ({
+  // main pool first (rankPools); `counted: false` = a reserve that barely trades, left out of the liquidity total
+  const pools = rankPools(snapshot.pools).slice(0, 5).map((p) => ({
     address: p.address,
     name: p.name,
     reserveUsd: p.reserveUsd,
     volumeUsd24h: p.volumeUsd?.h24 ?? null,
+    counted: isTradedPool(p),
     createdAt: p.poolCreatedAt,
     evidence: p.evidenceId,
   }));

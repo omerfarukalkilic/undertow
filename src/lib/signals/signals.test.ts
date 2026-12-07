@@ -151,12 +151,39 @@ describe('snapshotSignals', () => {
     expect(g.summary).toContain('(last 5 hours of trades)');
   });
 
+  it('liquidity leaves out reserves that barely trade (24h volume under 1% of reserve) and says so', () => {
+    const s = healthy();
+    s.pools = [
+      pool({ address: 'REAL', reserveUsd: 50_000, volumeUsd: periods(20_000), evidenceId: 'E1' }),
+      pool({ address: 'SPOOF', reserveUsd: 9_000_000_000, volumeUsd: periods(250_000), evidenceId: 'E9', fdvUsd: null }),
+    ];
+    const l = sig(s, 'liquidity');
+    expect(l).toMatchObject({ severity: 'medium', value: 50_000 });
+    expect(l.summary).toBe('Total liquidity is $50K across 1 traded pool (1 pool holding $9B left out: under 1% of it traded in 24h)');
+    expect(l.details).toEqual({ pools: 1, leftOut: 1, leftOutUsd: 9_000_000_000, minTurnoverPct: 1 });
+    // FDV is compared with the counted liquidity
+    expect(sig(s, 'fdv_liq_ratio').value).toBe(100);
+  });
+
+  it('only spoofed or dead pools → no counted liquidity → high', () => {
+    const s = healthy();
+    s.pools = [pool({ reserveUsd: 2_000_000, volumeUsd: periods(10) })];
+    expect(sig(s, 'liquidity')).toMatchObject({ severity: 'high', value: 0 });
+    expect(sig(s, 'fdv_liq_ratio').status).toBe('unavailable');
+  });
+
+  it('a pool with unknown volume still counts', () => {
+    const s = healthy();
+    s.pools = [pool({ reserveUsd: 300_000, volumeUsd: null })];
+    expect(sig(s, 'liquidity')).toMatchObject({ severity: 'none', value: 300_000 });
+  });
+
   it('summaries use the shared formatter and agree in number (M1)', () => {
     const s = healthy();
     s.pools = [pool({ reserveUsd: 1_767_861 })];
-    expect(sig(s, 'liquidity').summary).toBe('Total liquidity is $1.77M across 1 pool');
+    expect(sig(s, 'liquidity').summary).toBe('Total liquidity is $1.77M across 1 traded pool');
     s.pools = [pool({ reserveUsd: 1_000_000 }), pool({ address: 'P2', reserveUsd: 767_861, evidenceId: 'E9' })];
-    expect(sig(s, 'liquidity').summary).toBe('Total liquidity is $1.77M across 2 pools');
+    expect(sig(s, 'liquidity').summary).toBe('Total liquidity is $1.77M across 2 traded pools');
     s.pools = [pool({ reserveUsd: 100, fdvUsd: 1_234_567_890 })];
     expect(sig(s, 'fdv_liq_ratio').summary).toBe('FDV is 12,345,678.9x liquidity ($1.23B vs $100)');
     s.pools = [pool({ poolCreatedAt: new Date(NOW - 1 * DAY).toISOString() })];
