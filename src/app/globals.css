@@ -193,6 +193,7 @@ main:has(.report-workspace),main:has(.wallet-workspace) { max-width:100%;padding
 .studio-revisit li {display:flex;gap:10px;align-items:baseline;overflow-wrap:anywhere;}
 .revisit-mark {flex:none;width:8px;height:8px;transform:translateY(-1px);background:var(--muted);}
 .revisit-mark.worse {background:var(--accent);}
+.revisit-mark.neutral {background:transparent;box-shadow:inset 0 0 0 1px var(--muted);}
 .revisit-link {font-family:var(--font-mono);color:var(--accent);text-decoration:underline;text-underline-offset:2px;cursor:pointer;min-height:24px;}
 @media(max-width:640px){.studio-coverage{padding:10px 16px 0}}
 .studio-evidence {max-height:90dvh;width:min(1150px,95vw);overflow:auto;}

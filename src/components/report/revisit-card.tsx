@@ -27,14 +27,17 @@ function showEvent(detail: SelectEventDetail) {
 export function ChangeLine({ c, evidenceIds, children }: { c: Change; evidenceIds?: ReadonlySet<string>; children?: ReactNode }) {
   const prose = (text: string) => (evidenceIds ? <ProseWithEvidence text={text} evidenceIds={evidenceIds} /> : text.replace(/\s*\(E\d+(?:,\s*E\d+)*\)/g, ''));
   const tags = (ids: readonly string[]) => (evidenceIds ? <EvidenceTags ids={ids} max={3} /> : null);
-  const mark = <span aria-hidden="true" className={`revisit-mark ${c.kind === 'event' || c.worse ? 'worse' : 'better'}`} />;
+  // to or from Not rated is a change in what could be checked, not in risk: neither better nor worse
+  const unrated = c.kind === 'level' && (c.from === 'Not rated' || c.to === 'Not rated');
+  const tone = unrated ? 'neutral' : c.kind === 'event' || c.worse ? 'worse' : 'better';
+  const mark = <span aria-hidden="true" className={`revisit-mark ${tone}`} />;
   if (c.kind === 'level')
     return (
       <li>
         {mark}
         <span>
           Risk level <b>{c.from}</b> → <b>{c.to}</b>
-          <span className="sr-only">{c.worse ? ' (higher)' : ' (lower)'}</span>
+          <span className="sr-only">{unrated ? (c.to === 'Not rated' ? ' (data missing, not a lower risk)' : ' (rated again)') : c.worse ? ' (higher)' : ' (lower)'}</span>
         </span>
         {children}
       </li>
