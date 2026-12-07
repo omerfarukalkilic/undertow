@@ -57,7 +57,7 @@ describe('watch store', () => {
 
   it('inbox unread count follows readAt', async () => {
     const { pushInbox } = await import('./store');
-    await pushInbox(kv, 'W', [{ id: 'a', mint: 'M', name: null, symbol: null, at: '2026-12-07T01:00:00.000Z', since: 'x', changes: [] }]);
+    await pushInbox(kv, 'W', [{ id: 'a', mint: 'M', name: null, symbol: null, at: '2026-12-07T01:00:00.000Z', since: 'x', changes: [] }], Date.parse('2026-12-07T01:00:00.000Z'));
     expect(unreadCount(await getInbox(kv, 'W'))).toBe(1);
     await markInboxRead(kv, 'W', Date.parse('2026-12-07T02:00:00.000Z'));
     expect(unreadCount(await getInbox(kv, 'W'))).toBe(0);
@@ -280,6 +280,56 @@ describe('runDailyCheck, one wallet failing', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await runDailyCheck(kv, { compute: fakeCompute(state), now: () => clock })).toMatchObject({ wallets: 2, failedWallets: 1, notified: 1 });
     expect((await getInbox(kv, 'P2')).items).toHaveLength(1);
+  });
+});
+
+describe('inbox under concurrency', () => {
+  const item = (id: string, at: string) => ({ id, mint: 'M', name: null, symbol: null, at, since: 'x', changes: [] });
+
+  it('marking read while an item is pushed keeps the item', async () => {
+    const { pushInbox } = await import('./store');
+    await pushInbox(kv, 'W', [item('old', '2026-12-07T00:00:00.000Z')], clock);
+    const get = kv.get.bind(kv);
+    vi.spyOn(kv, 'get').mockImplementation(async (k) => {
+      const v = await get(k);
+      await new Promise((r) => setTimeout(r, 5));
+      return v;
+    });
+    await Promise.all([pushInbox(kv, 'W', [item('new', '2026-12-07T00:10:00.000Z')], clock + 1), markInboxRead(kv, 'W', clock)]);
+    expect((await getInbox(kv, 'W')).items.map((i) => i.id)).toEqual(['new', 'old']);
+  });
+
+  it('two pushes at once both land', async () => {
+    const { pushInbox } = await import('./store');
+    const get = kv.get.bind(kv);
+    vi.spyOn(kv, 'get').mockImplementation(async (k) => {
+      const v = await get(k);
+      await new Promise((r) => setTimeout(r, 5));
+      return v;
+    });
+    await Promise.all([pushInbox(kv, 'W', [item('a', '2026-12-07T00:00:00.000Z')], clock), pushInbox(kv, 'W', [item('b', '2026-12-07T00:00:00.000Z')], clock)]);
+    expect((await getInbox(kv, 'W')).items.map((i) => i.id).sort()).toEqual(['a', 'b']);
+  });
+
+  it('an item whose data is older than the last visit, but arrived after it, is unread', async () => {
+    const { pushInbox } = await import('./store');
+    const T = Date.parse('2026-12-07T06:00:00.000Z');
+    await pushInbox(kv, 'W', [item('a', new Date(T).toISOString())], T);
+    await markInboxRead(kv, 'W', T + 60_000);
+    await pushInbox(kv, 'W', [item('b', new Date(T + 30_000).toISOString())], T + 120_000);
+    expect(unreadCount(await getInbox(kv, 'W'))).toBe(1);
+  });
+
+  it('a token removed while it was checked does not get its baseline back', async () => {
+    await addWatch(kv, 'W', 'free', entry('A'), clock);
+    const quiet = fakeCompute({ A: { level: 'Low' } });
+    const slow = (async (m: string) => {
+      const r = await quiet(m);
+      await removeWatch(kv, 'W', 'A'); // the user removes it mid-check
+      return r;
+    }) as unknown as typeof computeSignals;
+    await refreshWallet(kv, 'W', { compute: slow, now: () => clock });
+    expect(await kv.get('watchbase:W:A')).toBeNull();
   });
 });
 

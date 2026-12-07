@@ -29,7 +29,9 @@ export interface InboxItem {
   mint: string;
   name: string | null;
   symbol: string | null;
-  at: string; // when the check found it
+  at: string; // the check's data time
+  /** when it reached the inbox: what "unread" compares (the check's data can be older than the user's last visit) */
+  notifiedAt?: string;
   since: string; // the earlier check it was compared with
   changes: Change[];
   /** the records each change was detected from, as they were at that check (keyed by changeKey) */
@@ -37,11 +39,14 @@ export interface InboxItem {
 }
 export interface Inbox {
   items: InboxItem[]; // newest first
-  readAt?: string;
+  readAt?: string; // kept in its own key (readKey); only read here from values written before that
 }
 
 const listKey = (wallet: string) => `watch:${wallet}`;
 const inboxKey = (wallet: string) => `inbox:${wallet}`;
+// separate from the items, so marking read never writes back (and loses) items pushed meanwhile
+const readKey = (wallet: string) => `inboxread:${wallet}`;
+const lockInbox = (kv: KV, wallet: string) => acquireLock(kv, `inboxlock:${wallet}`, LOCK_TTL_SEC);
 
 export async function getWatch(kv: KV, wallet: string): Promise<WatchList> {
   return (await kv.get<WatchList>(listKey(wallet))) ?? { mints: [] };
@@ -135,23 +140,41 @@ export async function removeWatch(kv: KV, wallet: string, mint: string): Promise
 export const baseKey = (wallet: string, mint: string) => `watchbase:${wallet}:${mint}`;
 
 export async function getInbox(kv: KV, wallet: string): Promise<Inbox> {
-  return (await kv.get<Inbox>(inboxKey(wallet))) ?? { items: [] };
+  const [inbox, readAt] = await Promise.all([kv.get<Inbox>(inboxKey(wallet)), kv.get<string>(readKey(wallet))]);
+  const items = inbox?.items ?? [];
+  const read = readAt ?? inbox?.readAt;
+  return read ? { items, readAt: read } : { items };
 }
 
-export async function pushInbox(kv: KV, wallet: string, items: InboxItem[]): Promise<void> {
+export class InboxBusyError extends Error {
+  constructor() {
+    super('inbox busy');
+  }
+}
+
+/**
+ * Add items, newest first, under a per-wallet lock (the daily job and Check now can push at once). Throws when the
+ * lock cannot be taken, so the caller does not advance its baselines and the next check finds the changes again.
+ */
+export async function pushInbox(kv: KV, wallet: string, items: InboxItem[], now: number = Date.now()): Promise<void> {
   if (!items.length) return;
-  const cur = await getInbox(kv, wallet);
-  // an item retried after a failed baseline write keeps its id: never shown twice
-  const have = new Set(cur.items.map((i) => i.id));
-  const fresh = items.filter((i) => !have.has(i.id));
-  if (!fresh.length) return;
-  await kv.set(inboxKey(wallet), { ...cur, items: [...fresh, ...cur.items].slice(0, INBOX_MAX) } satisfies Inbox, { ttlSec: INBOX_TTL_SEC });
+  const release = await lockInbox(kv, wallet);
+  if (!release) throw new InboxBusyError();
+  try {
+    const cur = (await kv.get<Inbox>(inboxKey(wallet))) ?? { items: [] };
+    // an item retried after a failed baseline write keeps its id: never shown twice
+    const have = new Set(cur.items.map((i) => i.id));
+    const notifiedAt = new Date(now).toISOString();
+    const fresh = items.filter((i) => !have.has(i.id)).map((i) => ({ ...i, notifiedAt }));
+    if (!fresh.length) return;
+    await kv.set(inboxKey(wallet), { ...cur, items: [...fresh, ...cur.items].slice(0, INBOX_MAX) } satisfies Inbox, { ttlSec: INBOX_TTL_SEC });
+  } finally {
+    await release();
+  }
 }
 
 export async function markInboxRead(kv: KV, wallet: string, now: number): Promise<void> {
-  const cur = await getInbox(kv, wallet);
-  if (!cur.items.length) return;
-  await kv.set(inboxKey(wallet), { ...cur, readAt: new Date(now).toISOString() } satisfies Inbox, { ttlSec: INBOX_TTL_SEC });
+  await kv.set(readKey(wallet), new Date(now).toISOString(), { ttlSec: INBOX_TTL_SEC });
 }
 
-export const unreadCount = (inbox: Inbox) => inbox.items.filter((i) => !inbox.readAt || i.at > inbox.readAt).length;
+export const unreadCount = (inbox: Inbox) => inbox.items.filter((i) => !inbox.readAt || (i.notifiedAt ?? i.at) > inbox.readAt).length;

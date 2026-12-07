@@ -114,15 +114,19 @@ async function compareMint(kv: KV, wallet: string, entry: WatchEntry, deps: Chec
  * changes again. If a baseline write fails after the inbox write, the retry produces the same item id, which the
  * inbox ignores, so a change is never lost and never shown twice.
  */
-async function commit(kv: KV, wallet: string, done: Compared[]): Promise<void> {
-  await pushInbox(kv, wallet, done.flatMap((d) => (d.item ? [d.item] : [])));
-  for (const d of done) if (d.advance) await kv.set(d.advance.key, d.advance.cur, { ttlSec: BASE_TTL_SEC });
+async function commit(kv: KV, wallet: string, done: Compared[], now: number): Promise<void> {
+  await pushInbox(kv, wallet, done.flatMap((d) => (d.item ? [d.item] : [])), now);
+  const advance = done.flatMap((d) => (d.advance ? [d.advance] : []));
+  if (!advance.length) return;
+  // a token removed while it was being checked: do not write its baseline back (re-adding it starts fresh)
+  const still = new Set((await getWatch(kv, wallet)).mints.map((m) => baseKey(wallet, m.mint)));
+  for (const a of advance) if (still.has(a.key)) await kv.set(a.key, a.cur, { ttlSec: BASE_TTL_SEC });
 }
 
 /** Check one watched token for one wallet; the first check only sets the baseline. */
 export async function refreshMint(kv: KV, wallet: string, entry: WatchEntry, deps: CheckDeps = {}): Promise<InboxItem | null> {
   const c = await compareMint(kv, wallet, entry, deps);
-  await commit(kv, wallet, [c]);
+  await commit(kv, wallet, [c], (deps.now ?? Date.now)());
   return c.item;
 }
 
@@ -144,7 +148,7 @@ export async function refreshWallet(kv: KV, wallet: string, deps: CheckDeps & { 
   const done = res.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
   const failed = res.filter((r) => r.status === 'rejected');
   for (const r of failed) console.error('[watch] check failed', r.reason instanceof Error ? r.reason.message : '');
-  await commit(kv, wallet, done);
+  await commit(kv, wallet, done, (deps.now ?? Date.now)());
   return { checked: done.length, failed: failed.length, notified: done.filter((d) => d.item).length };
 }
 
