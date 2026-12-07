@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { LevelBadge } from '@/components/level-badge';
+import { TokenIcon } from '@/components/token-icon';
 import { formatAge, formatNum, formatPrice, formatUsd } from '@/lib/format';
 import type { MarketRow } from '@/lib/markets';
 import type { QuickResult } from '@/lib/wallet-scan';
@@ -42,6 +43,7 @@ export function MarketsTable({
             <tr key={r.mint}>
               <th scope="row">
                 <Link href={`/token/${r.mint}`} className="markets-token">
+                  <TokenIcon url={r.imageUrl} symbol={r.symbol ?? r.name} />
                   <span className="markets-name">{r.name ?? 'Unknown'}</span>
                   <span className="markets-symbol">{r.symbol ?? ''}</span>
                 </Link>

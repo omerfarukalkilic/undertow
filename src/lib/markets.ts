@@ -2,6 +2,7 @@ import 'server-only';
 import { cg } from '@/lib/coingecko/client';
 import type { Pool } from '@/lib/coingecko/schemas';
 import { QUOTE_MINTS } from '@/lib/search';
+import { TOKEN_IMAGE_HOSTS } from '@/lib/security-headers';
 import { getKV, type KV } from '@/lib/store/kv';
 
 /*
@@ -16,6 +17,8 @@ export interface MarketRow {
   mint: string;
   name: string | null;
   symbol: string | null;
+  /** https URL on one of CoinGecko's image hosts, else null (the UI shows initials) */
+  imageUrl: string | null;
   pool: string;
   priceUsd: number | null;
   change24h: number | null;
@@ -35,6 +38,18 @@ const LIST_TTL_SEC = 60;
 const MAX_TEXT = 64;
 const ID_PREFIX = 'solana_';
 const cap = (s: string | null | undefined) => (s ? s.slice(0, MAX_TEXT) : null);
+const HOSTS: ReadonlySet<string> = new Set(TOKEN_IMAGE_HOSTS);
+
+/** Third-party URL: kept only when it is https on an allowed host (the CSP allows exactly these). */
+export function safeImageUrl(u: string | null | undefined): string | null {
+  if (!u || u.length > 500) return null;
+  try {
+    const url = new URL(u);
+    return url.protocol === 'https:' && HOSTS.has(url.host) && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null; // relative ("missing.png") or malformed
+  }
+}
 
 /** Rows in the API's order, one per base token; pools whose base is a quote token or not a Solana token are skipped. */
 export function toRows(pools: Pool[]): MarketRow[] {
@@ -48,6 +63,7 @@ export function toRows(pools: Pool[]): MarketRow[] {
       mint,
       name: cap(p.baseToken?.name ?? parsed),
       symbol: cap(p.baseToken?.symbol ?? parsed),
+      imageUrl: safeImageUrl(p.baseToken?.imageUrl),
       pool: p.address,
       priceUsd: p.basePriceUsd ?? null,
       change24h: p.priceChange?.h24 ?? null,

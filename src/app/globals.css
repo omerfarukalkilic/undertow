@@ -258,6 +258,8 @@ main:has(.markets-page) {max-width:100%;padding-inline:clamp(16px,3vw,44px);}
 .markets-table tbody th {font-weight:400;}
 .markets-token {display:inline-flex;align-items:baseline;gap:8px;min-height:32px;align-items:center;}
 .markets-token:hover .markets-name {text-decoration:underline;text-underline-offset:2px;}
+.markets-icon {width:22px;height:22px;border-radius:999px;flex-shrink:0;object-fit:cover;background:var(--surface);align-self:center;}
+.markets-icon-fallback {display:inline-flex;align-items:center;justify-content:center;font-size:.625rem;font-weight:600;color:var(--accent-foreground);background:var(--accent);text-transform:uppercase;}
 .markets-name {font-weight:600;max-width:220px;overflow:hidden;text-overflow:ellipsis;}
 .markets-symbol {color:var(--muted);font-size:.8125rem;max-width:120px;overflow:hidden;text-overflow:ellipsis;}
 

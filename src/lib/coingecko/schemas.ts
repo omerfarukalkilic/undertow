@@ -56,18 +56,18 @@ const poolItem = z
 // `included` (search with include=base_token) carries token attributes; absent on other endpoints.
 const includedToken = z.object({
   id: z.string(),
-  attributes: z.object({ name: strOrNull, symbol: strOrNull }).loose(),
+  attributes: z.object({ name: strOrNull, symbol: strOrNull, image_url: strOrNull }).loose(),
 });
 
 export const poolsResponse = z
   .object({ data: z.array(poolItem), included: z.array(z.unknown()).optional() })
   .transform((r) => {
-    const tokens = new Map<string, { name: string | null; symbol: string | null }>();
+    const tokens = new Map<string, { name: string | null; symbol: string | null; imageUrl?: string | null }>();
     for (const inc of r.included ?? []) {
       const t = includedToken.safeParse(inc);
-      if (t.success) tokens.set(t.data.id, { name: t.data.attributes.name, symbol: t.data.attributes.symbol });
+      if (t.success) tokens.set(t.data.id, { name: t.data.attributes.name, symbol: t.data.attributes.symbol, imageUrl: t.data.attributes.image_url });
     }
-    return r.data.map((p): (typeof r.data)[number] & { baseToken?: { name: string | null; symbol: string | null } } => {
+    return r.data.map((p): (typeof r.data)[number] & { baseToken?: { name: string | null; symbol: string | null; imageUrl?: string | null } } => {
       const baseToken = p.baseTokenId ? tokens.get(p.baseTokenId) : undefined;
       return baseToken ? { ...p, baseToken } : p;
     });

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { cg } from '@/lib/coingecko/client';
 import type { Pool } from '@/lib/coingecko/schemas';
 import { MemoryKV } from '@/lib/store/kv';
-import { marketList, toRows } from './markets';
+import { marketList, safeImageUrl, toRows } from './markets';
 
 vi.mock('@/lib/coingecko/client', () => ({ cg: { trendingPools: vi.fn(), newPools: vi.fn() } }));
 
@@ -42,6 +42,20 @@ describe('toRows', () => {
 
   it('caps third-party names', () => {
     expect(toRows([pool('P1', A, { baseToken: { name: 'x'.repeat(500), symbol: null } })])[0].name).toHaveLength(64);
+  });
+});
+
+describe('safeImageUrl', () => {
+  it('keeps https icons from CoinGecko hosts only', () => {
+    expect(safeImageUrl('https://coin-images.coingecko.com/coins/images/1/small/x.png')).toBe('https://coin-images.coingecko.com/coins/images/1/small/x.png');
+    expect(safeImageUrl('https://assets.geckoterminal.com/abc.png?x=1')).toBe('https://assets.geckoterminal.com/abc.png?x=1');
+    for (const u of ['missing.png', 'http://coin-images.coingecko.com/x.png', 'https://evil.example/x.png', 'https://coin-images.coingecko.com.evil.example/x.png', 'javascript:alert(1)', 'https://u:p@assets.geckoterminal.com/x.png', null]) {
+      expect(safeImageUrl(u), String(u)).toBeNull();
+    }
+  });
+  it('rows carry the checked icon', () => {
+    const [row] = toRows([pool('P1', A, { baseToken: { name: 'A', symbol: 'A', imageUrl: 'https://evil.example/x.png' } })]);
+    expect(row.imageUrl).toBeNull();
   });
 });
 
