@@ -65,7 +65,9 @@ export const poolsResponse = z
     const tokens = new Map<string, { name: string | null; symbol: string | null; imageUrl?: string | null }>();
     for (const inc of r.included ?? []) {
       const t = includedToken.safeParse(inc);
-      if (t.success) tokens.set(t.data.id, { name: t.data.attributes.name, symbol: t.data.attributes.symbol, imageUrl: t.data.attributes.image_url });
+      if (!t.success) continue;
+      const { name, symbol, image_url } = t.data.attributes;
+      tokens.set(t.data.id, image_url ? { name, symbol, imageUrl: image_url } : { name, symbol });
     }
     return r.data.map((p): (typeof r.data)[number] & { baseToken?: { name: string | null; symbol: string | null; imageUrl?: string | null } } => {
       const baseToken = p.baseTokenId ? tokens.get(p.baseTokenId) : undefined;
