@@ -67,7 +67,7 @@ Data by [CoinGecko API](https://www.coingecko.com/en/api). All calls are server-
 | --- | --- | --- |
 | `N/tokens/{mint}/pools` | Pool list, reserves, volume, FDV, price change, pool age | `collect.ts`, `cg.tokenPools` |
 | `N/tokens/{mint}/info` | GT Score, holder count and distribution, developer holding | `collect.ts`, `cg.tokenInfo` |
-| `N/tokens/{mint}/top_holders` | Top-10 share; agent tool `get_top_holders` (with PnL details) | `collect.ts`, `agent/tools.ts` |
+| `N/tokens/{mint}/top_holders` | Top-10 share (pool and bonding-curve accounts left out and named in the summary); agent tool `get_top_holders` (with PnL details) | `collect.ts`, `agent/tools.ts` |
 | `N/tokens/{mint}/holders_chart` | Holder-count history for holder drop/spike events and trend | `collect.ts`, `agent/tools.ts` |
 | `N/pools/{pool}` | Buy/sell volume breakdown and locked liquidity | `collect.ts`, `agent/tools.ts` |
 | `N/pools/{pool}/trades` | Last-day trades (cursor paging, capped) for large and repeated sells | `collect.ts`, `agent/tools.ts` |

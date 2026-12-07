@@ -103,6 +103,20 @@ describe('snapshotSignals', () => {
     expect([at(50), at(50.1), at(80.1), at(95.1)]).toEqual(['none', 'medium', 'high', 'critical']);
   });
 
+  it('top10_share leaves out pool accounts (by label or pool address), and says so', () => {
+    const s = healthy();
+    const pool = s.pools[0].address;
+    s.topHolders!.items = [
+      { rank: 1, address: 'curve', label: 'LP', amount: 1, percentage: 85, value: null },
+      { rank: 2, address: pool, label: null, amount: 1, percentage: 5, value: null },
+      ...Array.from({ length: 10 }, (_, i) => ({ rank: i + 3, address: `w${i}`, label: null, amount: 1, percentage: 0.6, value: null })),
+    ];
+    const t = sig(s, 'top10_share');
+    expect(t).toMatchObject({ severity: 'none', details: { poolAccounts: 2, poolShare: 90 } });
+    expect(t.value).toBeCloseTo(6);
+    expect(t.summary).toBe('Top 10 holders own 6% of supply (not counting 2 pool accounts with 90%)');
+  });
+
   it('top10_share sums only the first 10 holders', () => {
     const s = healthy();
     s.topHolders!.items = Array.from({ length: 12 }, (_, i) => ({ rank: i + 1, address: `a${i}`, label: null, amount: 1, percentage: 6, value: null }));
