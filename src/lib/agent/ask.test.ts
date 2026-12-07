@@ -6,7 +6,7 @@ import { cg } from '@/lib/coingecko/client';
 import { runAsk } from './ask';
 import type { AnthropicLike } from './run';
 
-vi.mock('@/lib/env', () => ({ getEnv: () => ({ ANTHROPIC_MODEL: 'claude-opus-5-5' }) }));
+vi.mock('@/lib/env', () => ({ getEnv: () => ({ ANTHROPIC_MODEL: 'claude-haiku-5-5' }) }));
 vi.mock('@/lib/coingecko/client', () => ({
   cg: { poolTrades: vi.fn(), poolOhlcv: vi.fn(), topHolders: vi.fn(), holdersChart: vi.fn(), poolDetails: vi.fn(), walletTrades: vi.fn() },
 }));

@@ -9,7 +9,7 @@ import { priceCard, usageCostUsd } from '@/lib/store/limits';
 import { verifyClaims } from '@/lib/verify';
 import { buildAskSystemPrompt, buildAskUserMessage, MAX_ASK_TOOL_CALLS } from './prompt';
 import { claimSchema, type Claim, type VerifiedReport } from './report-schema';
-import { type AgentUsage, type AnthropicLike, getClient, type TraceEntry, usageOf } from './run';
+import { type AgentUsage, type AnthropicLike, buildDigest, getClient, type TraceEntry, usageOf } from './run';
 import { dataTools, formatIssues, inputSchema, runTool } from './tools';
 
 /*
@@ -104,12 +104,11 @@ export async function runAsk(input: AskInput): Promise<AskResult> {
   const report = r ? { summary: r.summary, keyPoints: r.keyPoints.map((k) => k.text), findings: r.findings.map((f) => f.text) } : null;
   const signals = result.signals.map(({ id, status, severity, summary, evidence, value }) => ({ id, status, severity, summary, evidence, value }));
   const events = result.timeline.map(({ at, kind, magnitude, summary, evidence }) => ({ at, kind, magnitude, summary, evidence }));
-  const pools = snapshot.pools.map((p) => ({ address: p.address, name: p.name, evidence: p.evidenceId }));
 
   const tools: Anthropic.Tool[] = [...dataTools, submitTool];
   const system: Anthropic.TextBlockParam[] = [{ type: 'text', text: buildAskSystemPrompt(), cache_control: { type: 'ephemeral' } }];
   const messages: Anthropic.MessageParam[] = [
-    { role: 'user', content: buildAskUserMessage(report, signals, shownLevel, events, store.list(), { pools }, question) },
+    { role: 'user', content: buildAskUserMessage(report, signals, shownLevel, events, store.list(), buildDigest(snapshot, store), question) },
   ];
 
   const trace: TraceEntry[] = [];

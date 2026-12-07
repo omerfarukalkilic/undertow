@@ -8,6 +8,7 @@ import { useWalletContext } from '@/components/wallet-provider';
 import type { AskAnswer, AskDeclined } from '@/lib/agent/ask';
 import { MAX_QUESTION_CHARS } from '@/lib/agent/prompt';
 import { askReport, type AskTarget } from '@/lib/api-client';
+import { utcLong } from '@/lib/format';
 import { REJECT_LABEL } from '@/lib/labels';
 import { ProseWithEvidence, notInline } from './prose';
 import { EvidenceValue } from './sections';
@@ -181,6 +182,7 @@ function AnswerView({ question, answer, quota, evidenceIds }: { question: string
       {answer.evidence.length > 0 && (
         <details open>
           <summary className="inline-flex min-h-8 cursor-pointer items-center text-sm text-accent">Evidence fetched for this answer ({answer.evidence.length})</summary>
+          <p className="mt-1 text-sm text-muted">Fetched when you asked, so it can be newer than the report above.</p>
           <ol className="mt-2">
             {answer.evidence.map((e) => (
               <li key={e.id} id={evidenceAnchor(e.id)} tabIndex={-1} className="evidence-entry -mx-2 rounded-md border-b border-rule px-2 py-3 last:border-b-0">
@@ -188,7 +190,13 @@ function AnswerView({ question, answer, quota, evidenceIds }: { question: string
                   <span className="font-mono text-sm font-semibold">{e.id}</span>
                   <span className="min-w-0 break-words">{e.label}</span>
                 </p>
-                <p className="font-mono text-xs text-muted">{e.source}</p>
+                <p className="flex flex-wrap gap-x-3 font-mono text-xs text-muted">
+                  <span>{e.source}</span>
+                  {/* fetched now, not when the report was made: the time says so */}
+                  <span>
+                    fetched <time dateTime={e.fetchedAt}>{utcLong(e.fetchedAt)}</time>
+                  </span>
+                </p>
                 <EvidenceValue value={e.value} />
               </li>
             ))}
