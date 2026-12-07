@@ -323,11 +323,11 @@ describe('snapshotSignals', () => {
     expect(sig(s, 'dev_holding').status).toBe('unavailable');
   });
 
-  it('two high snapshot signals → Critical (synthetic)', () => {
+  it('open mint and freeze authority together (an issuer-run token like USDC) → High, not Critical', () => {
     const s = healthy();
     s.mintInfo!.mintAuthority = 'X';
     s.mintInfo!.freezeAuthority = 'Y';
-    expect(computeLevel(snapshotSignals(s, NOW))).toBe('Critical');
+    expect(computeLevel(snapshotSignals(s, NOW))).toBe('High');
   });
 
   it('info skipped → dev_holding not_checked', () => {
@@ -381,6 +381,12 @@ describe('computeLevel', () => {
     expect(computeLevel([m('a'), m('b'), m('c')])).toBe('High');
     expect(computeLevel([h('a')])).toBe('High');
     expect(computeLevel([h('a'), h('b')])).toBe('Critical');
+  });
+  it('the two authority signals count as one high; with another high it is Critical', () => {
+    const h = (id: string) => mk(id, 'ok', 'high');
+    expect(computeLevel([h('mint_authority'), h('freeze_authority')])).toBe('High');
+    expect(computeLevel([h('mint_authority'), h('freeze_authority'), h('liquidity')])).toBe('Critical');
+    expect(computeLevel([h('mint_authority'), h('liquidity')])).toBe('Critical');
   });
 });
 
