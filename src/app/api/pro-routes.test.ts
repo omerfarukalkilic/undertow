@@ -147,6 +147,13 @@ describe('POST /api/pro/confirm', () => {
     expect(again.status).toBe(409);
     expect(await again.json()).toEqual({ error: 'replayed' });
   });
+  it('a watchlist made on Free joins the daily check when Pro is granted', async () => {
+    await (h.kv.current as MemoryKV).set(`watch:${WALLET}`, { mints: [{ mint: TREASURY, name: null, symbol: null, addedAt: 'x' }] });
+    const intent = await (await intentPOST(req('/api/pro/intent'))).json();
+    h.tx.current = paidTx(intent.reference);
+    expect((await confirmPOST(req('/api/pro/confirm', { signature: SIG }))).status).toBe(200);
+    expect(await (h.kv.current as MemoryKV).smembers('watch:pro')).toEqual([WALLET]);
+  });
   it('422 with the verdict code when verification fails', async () => {
     await intentPOST(req('/api/pro/intent'));
     h.tx.current = paidTx('11111111111111111111111111111111'); // no payref for this key
@@ -185,6 +192,12 @@ describe('GET /api/session', () => {
     const until = new Date(Date.now() + 5 * 86_400_000).toISOString();
     await (h.kv.current as MemoryKV).set(`pro:${WALLET}`, until);
     expect(await (await sessionGET(get())).json()).toEqual({ wallet: WALLET, plan: 'pro', proUntil: until, limit: 10, unread: 0, watching: [] });
+  });
+  it('a Pro wallet with a list is put back in the daily check', async () => {
+    await (h.kv.current as MemoryKV).set(`pro:${WALLET}`, new Date(Date.now() + 86_400_000).toISOString());
+    await (h.kv.current as MemoryKV).set(`watch:${WALLET}`, { mints: [{ mint: TREASURY, name: null, symbol: null, addedAt: 'x' }] });
+    await sessionGET(get());
+    expect(await (h.kv.current as MemoryKV).smembers('watch:pro')).toEqual([WALLET]);
   });
   it('rate limit 60 per window on its own bucket', async () => {
     for (let i = 0; i < 60; i++) expect((await sessionGET(get({ 'x-real-ip': '6.6.6.6' }))).status).toBe(200);

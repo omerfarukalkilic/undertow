@@ -4,6 +4,7 @@ import { getSessionWallet } from '@/lib/auth/session';
 import { UpstreamError } from '@/lib/http';
 import { confirmPayment, isSignatureString, paymentConfig, paymentRpc, type PaymentError } from '@/lib/solana/payment';
 import { getKV } from '@/lib/store/kv';
+import { joinDailyCheck } from '@/lib/watch/store';
 
 const body = z.object({ signature: z.string().refine(isSignatureString) });
 
@@ -26,7 +27,9 @@ export async function POST(req: Request) {
   if (!config) return json({ error: 'payments_unavailable' }, 503);
 
   try {
-    const r = await confirmPayment(getKV(), { wallet, signature: parsed.data.signature, config, rpc: paymentRpc(config) });
+    const kv = getKV();
+    const r = await confirmPayment(kv, { wallet, signature: parsed.data.signature, config, rpc: paymentRpc(config) });
+    if (r.ok) await joinDailyCheck(kv, wallet); // a watchlist made on Free is checked daily from now on
     return r.ok ? json({ ok: true, proUntil: r.proUntil }) : json({ error: r.error }, STATUS[r.error] ?? 422);
   } catch (err) {
     console.error('[api/pro/confirm]', err instanceof Error ? err.message : '');

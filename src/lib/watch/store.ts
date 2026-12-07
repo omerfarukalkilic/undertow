@@ -66,6 +66,15 @@ export async function healIndex(kv: KV, wallet: string, include: boolean): Promi
   else await kv.srem(INDEX_KEY, wallet);
 }
 
+/** After a Pro grant or any sign of an active pass: an existing list joins the daily check right away. Never throws. */
+export async function joinDailyCheck(kv: KV, wallet: string): Promise<void> {
+  try {
+    if ((await getWatch(kv, wallet)).mints.length) await healIndex(kv, wallet, true);
+  } catch (err) {
+    console.error('[watch] index update failed', err instanceof Error ? err.message : '');
+  }
+}
+
 // the list is one JSON value: add and remove read-modify-write it under a per-wallet lock, limit check included
 const LOCK_TTL_SEC = 10;
 const lockList = (kv: KV, wallet: string) => acquireLock(kv, `watchlock:${wallet}`, LOCK_TTL_SEC);
