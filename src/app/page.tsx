@@ -4,25 +4,17 @@ import { Suspense } from 'react';
 import { MarketsTable } from '@/components/markets-table';
 import { CaseCards } from '@/components/case-cards';
 import { ReportView } from '@/components/report/report-view';
+import { DepthHero } from '@/components/depth-hero';
 import { SearchBox } from '@/components/search-box';
-import { CASES } from '@/fixtures/cases';
+import { CASES, caseBySlug } from '@/fixtures/cases';
+import { depthScene } from '@/lib/depth-scene';
 import { exampleReport } from '@/fixtures/example-report';
 import { marketList } from '@/lib/markets';
 import { marketRisk } from '@/lib/market-risk';
 
 export default function Home() {
   return <>
-    <section className="home-intro" aria-labelledby="home-h">
-      <div>
-        <h1 id="home-h">Is this Solana token risky? See why.</h1>
-        <p>
-          Undertow reads a token&apos;s pools, trades and holders from CoinGecko and checks its mint and freeze authority on
-          Solana. Code sets the risk level; an AI agent writes up what happened, and every number it cites is checked against the
-          source records. It never tells you to buy or sell.
-        </p>
-      </div>
-      <SearchBox />
-    </section>
+    <Hero />
     <section className="home-cases" aria-labelledby="trending-h">
       <div className="home-cases-head">
         <h2 id="trending-h">Trending on Solana</h2>
@@ -48,6 +40,28 @@ export default function Home() {
     </p>
     <ReportView result={exampleReport} archived preview />
   </>;
+}
+
+// The hero: one archived case as surface and depth. Falls back to a plain intro if the case ever lacks the data.
+const HERO_CASE = 'jesus';
+function Hero() {
+  const c = caseBySlug(HERO_CASE);
+  const scene = c && depthScene(c.result);
+  if (!c || !scene) {
+    return (
+      <section className="home-intro" aria-labelledby="home-h">
+        <div>
+          <h1 id="home-h">Is this Solana token risky? See why.</h1>
+          <p>
+            Undertow reads a token&apos;s pools, trades and holders from CoinGecko and checks its mint and freeze authority on Solana. Code sets the
+            risk level; an AI agent writes up what happened, and every number it cites is checked against the source records.
+          </p>
+        </div>
+        <SearchBox />
+      </section>
+    );
+  }
+  return <DepthHero scene={scene} slug={c.slug} archivedAt={c.result.generatedAt} search={<SearchBox />} />;
 }
 
 // the five top trending tokens; the page around it stays static, this part streams in per request
