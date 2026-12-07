@@ -89,7 +89,7 @@ Known limit: this raises the cost of faking liquidity (a counted $100K needs abo
 
 - **Sign-In With Solana (SIWS).** Account = wallet. The server issues a nonce, the user signs a message, the server verifies the ed25519 signature and sets an httpOnly session cookie (`src/lib/auth/*`). No email or password.
 - **Mint and freeze authority.** Read from the mint account via RPC `getAccountInfo` (`src/lib/solana/rpc.ts`). These are the highest-severity instant signals (an open mint authority raises the level).
-- **Wallet scan.** RPC `getTokenAccountsByOwner` for SPL Token and Token-2022; zero balances are dropped (there is no dust filter). Each token gets a quick, AI-free check labelled "Quick check"; signals not run are "not checked". The scan costs no quota.
+- **Wallet scan.** RPC `getTokenAccountsByOwner` for SPL Token and Token-2022; zero balances are dropped (there is no dust filter). Each token gets a quick, AI-free check labelled "Quick check"; signals not run are "not checked", and no level is shown without the mint, freeze and liquidity checks. The 210 largest balances are looked up and at most 50 tokens are shown, those with a market first, so airdropped spam cannot push real holdings out. The scan costs no quota.
 - **USDC Pro pass.** The user sends USDC to the treasury with a unique reference. The server verifies the transaction on chain (recipient, USDC mint, amount, reference, bound to the signature, replay protection) and grants 30 days of Pro (`src/lib/solana/payment.ts`).
   - **This is a devnet test payment** by default (`SOLANA_PAYMENT_NETWORK=devnet`). Data analysis always runs against mainnet.
   - **Card payment is coming soon** (not implemented).

@@ -117,6 +117,24 @@ describe('quickCheck', () => {
     expect(r.items[0]).toMatchObject({ level: null, partial: true });
   });
 
+  it('pool data failed (liquidity unavailable) → no level, as on the report (never Low on missing market)', async () => {
+    h.balances.mockResolvedValue([bal('A', 1)]);
+    h.signals.mockReturnValue([{ ...sig('mint_authority', 'ok'), value: false }, { ...sig('freeze_authority', 'ok'), value: false }, sig('liquidity', 'unavailable')]);
+    const r = await quickCheck('OWNER', { kv: new MemoryKV() });
+    expect(r.items[0]).toMatchObject({ level: null, partial: true });
+  });
+
+  it('spam with huge balances does not push real holdings past the cap', async () => {
+    const spam = Array.from({ length: 60 }, (_, i) => bal(`SPAM${i}`, 1e12 + i));
+    h.balances.mockResolvedValue([...spam, bal('JUP', 10)]);
+    h.multi.mockImplementation(async (mints: string[]) => mints.filter((m) => m === 'JUP').map((address) => ({ address })));
+    const r = await quickCheck('OWNER', { kv: new MemoryKV() });
+    expect(r.truncated).toBe(true);
+    expect(r.items).toHaveLength(50);
+    expect(r.items[0]).toMatchObject({ mint: 'JUP', level: 'Low' });
+    expect(h.collect).toHaveBeenCalledTimes(1);
+  });
+
   it('partial result is cached for 60 s, never 900', async () => {
     h.balances.mockResolvedValue([bal('A', 1), bal('B', 1), bal('C', 1)]);
     h.collect.mockImplementation(async (mint: string) => snap(mint, mint === 'A' ? { pools: 'error' } : mint === 'B' ? { pools: 'plan' } : {}));
