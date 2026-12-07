@@ -101,7 +101,11 @@ export function InboxEntry({ item, fresh }: { item: InboxItem; fresh: boolean })
 }
 
 const failureText = (f: Failure) =>
-  f.kind === 'rate_limited' ? 'Checked less than 15 minutes ago. Try again later.' : f.kind === 'upstream' ? 'Market data could not be fetched. Try again later.' : 'That did not go through. Try again.';
+  f.kind === 'rate_limited'
+    ? 'Checked less than 15 minutes ago. Try again later.'
+    : f.kind === 'quota'
+      ? 'You have reached today\'s limit of new token checks. Try again tomorrow.'
+      : f.kind === 'upstream' ? 'Market data could not be fetched. Try again later.' : 'That did not go through. Try again.';
 
 const noSubscribe = () => () => {};
 

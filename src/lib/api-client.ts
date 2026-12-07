@@ -151,6 +151,7 @@ export async function setWatched(mint: string, on: boolean): Promise<{ kind: 'ok
 export async function checkNow(mint: string): Promise<{ kind: 'ok'; notified: number } | Failure> {
   const r = await call('/api/watch/check', post({ mint }));
   if (isFailure(r)) return r;
+  if (r.status === 429 && r.body.error === 'daily_limit') return { kind: 'quota', status: 429 };
   return r.status === 200 ? { kind: 'ok', notified: Number(r.body.notified) } : failure(r.status, r.body);
 }
 

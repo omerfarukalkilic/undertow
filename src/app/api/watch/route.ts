@@ -5,8 +5,9 @@ import { getSessionWallet } from '@/lib/auth/session';
 import { getKV } from '@/lib/store/kv';
 import { getPlan } from '@/lib/store/limits';
 import { watchView } from '@/lib/watch/api';
+import { walletBudget } from '@/lib/watch/budget';
 import { checkMint, refreshMint, refreshWallet } from '@/lib/watch/check';
-import { addWatch, removeWatch } from '@/lib/watch/store';
+import { addWatch, nameWatch, removeWatch } from '@/lib/watch/store';
 
 // a Free list (3 tokens) is checked when it is opened: a few seconds of CoinGecko calls, no LLM
 export const maxDuration = 60;
@@ -26,7 +27,8 @@ export async function GET(req: Request) {
   if ('error' in s) return s.error;
   try {
     const kv = getKV();
-    if ((await getPlan(kv, s.wallet)).plan === 'free') await refreshWallet(kv, s.wallet);
+    const { plan } = await getPlan(kv, s.wallet);
+    if (plan === 'free') await refreshWallet(kv, s.wallet, { allow: walletBudget(kv, s.wallet, plan) });
     return json(await watchView(kv, s.wallet, Date.now()));
   } catch (err) {
     console.error('[api/watch GET]', err instanceof Error ? err.message : '');
@@ -44,12 +46,16 @@ export async function POST(req: Request) {
   try {
     const kv = getKV();
     const { plan } = await getPlan(kv, s.wallet);
-    // name and symbol from the first check; a failed check still adds the token (it is checked again later)
-    const check = await checkMint(kv, mint).catch(() => null);
-    const out = await addWatch(kv, s.wallet, plan, { mint, name: check?.name ?? null, symbol: check?.symbol ?? null }, Date.now());
+    // the limit first: a full list costs no market-data fetch
+    const out = await addWatch(kv, s.wallet, plan, { mint, name: null, symbol: null }, Date.now());
     if (!out.ok) return out.error === 'busy' ? json({ error: 'busy' }, 409) : json({ error: out.error, limit: out.limit }, 403);
     const entry = out.list.mints.find((m) => m.mint === mint);
-    if (check && entry) await refreshMint(kv, s.wallet, entry).catch(() => null);
+    // the first check sets the baseline and the name; a failed or over-budget check leaves both for a later check
+    const check = await checkMint(kv, mint, { allow: walletBudget(kv, s.wallet, plan) }).catch(() => null);
+    if (check && entry) {
+      if (!entry.name || !entry.symbol) await nameWatch(kv, s.wallet, mint, check.name, check.symbol);
+      await refreshMint(kv, s.wallet, entry).catch(() => null);
+    }
     return json({ watching: out.list.mints.map((m) => m.mint) });
   } catch (err) {
     console.error('[api/watch POST]', err instanceof Error ? err.message : '');

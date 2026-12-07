@@ -3,6 +3,7 @@ import { computeSignals } from '@/lib/analyze';
 import { mapLimit } from '@/lib/map-limit';
 import { type Baseline, type Change, diffBaselines, type ShownLevel, toBaseline } from '@/lib/revisit/diff';
 import type { KV } from '@/lib/store/kv';
+import { FetchBudgetError } from './budget';
 import { recordsForChanges, recordsForCheck, type SavedRecord } from './records';
 import { baseKey, getWatch, type InboxItem, pushInbox, type WatchEntry } from './store';
 
@@ -24,6 +25,8 @@ type Compute = typeof computeSignals;
 export interface CheckDeps {
   compute?: Compute;
   now?: () => number;
+  /** asked before fetching a token that is not cached; false throws FetchBudgetError (budget.ts) */
+  allow?: (mint: string) => Promise<boolean>;
 }
 
 const snapKey = (mint: string) => `watchsnap:${mint}`;
@@ -36,6 +39,7 @@ export async function cachedCheck(kv: KV, mint: string): Promise<MintCheck | nul
 export async function checkMint(kv: KV, mint: string, deps: CheckDeps = {}): Promise<MintCheck> {
   const hit = await cachedCheck(kv, mint);
   if (hit) return hit;
+  if (deps.allow && !(await deps.allow(mint))) throw new FetchBudgetError();
   const now = (deps.now ?? Date.now)();
   const p = await (deps.compute ?? computeSignals)(mint, undefined, now);
   const baseline = toBaseline({ generatedAt: new Date(now).toISOString(), level: p.level, signals: p.signals, timeline: p.events });

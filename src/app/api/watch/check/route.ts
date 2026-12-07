@@ -3,14 +3,16 @@ import { z } from 'zod';
 import { guard, json } from '@/lib/auth/request';
 import { getSessionWallet } from '@/lib/auth/session';
 import { getKV } from '@/lib/store/kv';
-import { CHECK_TTL_SEC, refreshWallet } from '@/lib/watch/check';
+import { getPlan } from '@/lib/store/limits';
+import { FetchBudgetError, walletBudget } from '@/lib/watch/budget';
+import { CHECK_TTL_SEC, checkMint, refreshWallet } from '@/lib/watch/check';
 import { getWatch } from '@/lib/watch/store';
 
 export const maxDuration = 60;
 
 const body = z.object({ mint: z.string().refine(isAddress) });
 
-/** "Check now" for one watched token: once per token per 15 minutes per wallet (the shared check lasts as long). */
+/** "Check now" for one watched token: once per token per 15 minutes per wallet (the shared check lasts as long); a failed check does not count. 429 daily_limit past the wallet's daily fetch budget. */
 export async function POST(req: Request) {
   const g = await guard(req, 'watch-check', 10, 'session');
   if ('error' in g) return g.error;
@@ -22,7 +24,15 @@ export async function POST(req: Request) {
   try {
     const kv = getKV();
     if (!(await getWatch(kv, wallet)).mints.some((m) => m.mint === mint)) return json({ error: 'not_watched' }, 404);
-    if (!(await kv.set(`watchcheck:${wallet}:${mint}`, 1, { ttlSec: CHECK_TTL_SEC, nx: true }))) return json({ error: 'too many requests' }, 429);
+    const gate = `watchcheck:${wallet}:${mint}`;
+    if (!(await kv.set(gate, 1, { ttlSec: CHECK_TTL_SEC, nx: true }))) return json({ error: 'too many requests' }, 429);
+    const { plan } = await getPlan(kv, wallet);
+    try {
+      await checkMint(kv, mint, { allow: walletBudget(kv, wallet, plan) });
+    } catch (err) {
+      await kv.del(gate); // nothing was checked: the user may try again
+      return err instanceof FetchBudgetError ? json({ error: 'daily_limit' }, 429) : json({ error: 'upstream' }, 502);
+    }
     const r = await refreshWallet(kv, wallet, { only: new Set([mint]) });
     return r.failed ? json({ error: 'upstream' }, 502) : json(r);
   } catch (err) {

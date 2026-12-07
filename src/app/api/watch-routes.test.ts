@@ -31,7 +31,7 @@ const HOST = 'localhost:3000';
 let WALLET: string;
 let MINTS: string[];
 beforeAll(async () => {
-  [WALLET, ...MINTS] = await Promise.all([0, 1, 2, 3, 4].map(async () => (await generateKeyPairSigner()).address as string));
+  [WALLET, ...MINTS] = await Promise.all(Array.from({ length: 16 }, (_, i) => i).map(async () => (await generateKeyPairSigner()).address as string));
 });
 
 const req = (path: string, body?: unknown, method = 'POST', headers: Record<string, string> = {}) =>
@@ -87,7 +87,45 @@ describe('/api/watch', () => {
   });
 });
 
+describe('fetch cost of wallet-started checks', () => {
+  let ip = 0;
+  const fromNewIp = (path: string, body?: unknown, method = 'POST') => req(path, body, method, { 'x-real-ip': `10.0.0.${++ip}` });
+
+  it('a full list answers 403 without fetching market data', async () => {
+    for (const m of MINTS.slice(0, 3)) await watchPOST(req('/api/watch', { mint: m }));
+    h.compute.calls = [];
+    expect((await watchPOST(req('/api/watch', { mint: MINTS[3] }))).status).toBe(403);
+    expect(h.compute.calls).toEqual([]);
+  });
+
+  it('Free fetches at most 10 different tokens a day; past that a token is added but not fetched, Check now says so', async () => {
+    for (const m of MINTS.slice(0, 10)) {
+      expect((await watchPOST(fromNewIp('/api/watch', { mint: m }))).status).toBe(200);
+      await watchDELETE(fromNewIp('/api/watch', { mint: m }, 'DELETE'));
+    }
+    expect(h.compute.calls).toHaveLength(10);
+    expect((await watchPOST(fromNewIp('/api/watch', { mint: MINTS[10] }))).status).toBe(200);
+    expect(h.compute.calls).toHaveLength(10);
+    for (let i = 0; i < 2; i++) {
+      const r = await checkPOST(fromNewIp('/api/watch/check', { mint: MINTS[10] }));
+      expect(r.status).toBe(429);
+      expect(await r.json()).toEqual({ error: 'daily_limit' });
+    }
+    // a token fetched today is not counted again
+    expect((await watchPOST(fromNewIp('/api/watch', { mint: MINTS[0] }))).status).toBe(200);
+  });
+});
+
 describe('POST /api/watch/check', () => {
+  it('a failed check does not lock the user out for 15 minutes', async () => {
+    await watchPOST(req('/api/watch', { mint: MINTS[0] }));
+    await (h.kv.current as MemoryKV).del(`watchsnap:${MINTS[0]}`);
+    h.compute.fail = true;
+    expect((await checkPOST(req('/api/watch/check', { mint: MINTS[0] }))).status).toBe(502);
+    h.compute.fail = false;
+    expect((await checkPOST(req('/api/watch/check', { mint: MINTS[0] }))).status).toBe(200);
+  });
+
   it('404 for a token not watched; once per 15 minutes per token', async () => {
     expect((await checkPOST(req('/api/watch/check', { mint: MINTS[0] }))).status).toBe(404);
     await watchPOST(req('/api/watch', { mint: MINTS[0] }));

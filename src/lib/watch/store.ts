@@ -98,6 +98,16 @@ export async function addWatch(kv: KV, wallet: string, plan: Plan, entry: Omit<W
   return out;
 }
 
+/** Fill in a watched token's name and symbol once a check has them; nothing when it was removed meanwhile. */
+export async function nameWatch(kv: KV, wallet: string, mint: string, name: string | null, symbol: string | null): Promise<void> {
+  await locked(kv, wallet, async () => {
+    const list = await getWatch(kv, wallet);
+    if (!list.mints.some((m) => m.mint === mint)) return;
+    const next = { mints: list.mints.map((m) => (m.mint === mint ? { ...m, name: m.name ?? name, symbol: m.symbol ?? symbol } : m)) };
+    await kv.set(listKey(wallet), next, { ttlSec: WATCH_TTL_SEC });
+  });
+}
+
 /** Remove a token; 'busy' when another edit holds the list. */
 export async function removeWatch(kv: KV, wallet: string, mint: string): Promise<WatchList | 'busy'> {
   const out = await locked(kv, wallet, async () => {
