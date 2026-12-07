@@ -6,6 +6,7 @@ import {
   holdersChartResponse,
   infoResponse,
   ohlcvResponse,
+  tokenSummaryResponse,
   poolDetailsResponse,
   poolsResponse,
   tokensMultiResponse,
@@ -67,8 +68,10 @@ export const cg = {
   poolTrades: (pool: string, opts?: TradeOpts) => pagedTrades(`${N}/pools/${e(pool)}/trades`, opts),
   tokenTrades: (mint: string, opts?: TradeOpts) => pagedTrades(`${N}/tokens/${e(mint)}/trades`, opts),
   walletTrades: (address: string, opts?: WalletTradeOpts) => pagedTrades(`${N}/wallets/${e(address)}/trades`, opts),
-  poolOhlcv: (pool: string, timeframe: 'minute' | 'hour' | 'day', limit: number, token?: string) =>
-    get(`${N}/pools/${e(pool)}/ohlcv/${timeframe}`, ohlcvResponse, { limit, token }),
+  // aggregate: minute 1|5|15, hour 1|4|12, day 1 (API default 1)
+  poolOhlcv: (pool: string, timeframe: 'minute' | 'hour' | 'day', limit: number, token?: string, aggregate?: number) =>
+    get(`${N}/pools/${e(pool)}/ohlcv/${timeframe}`, ohlcvResponse, { limit, token, aggregate }),
+  tokenSummary: (mint: string) => get(`${N}/tokens/${e(mint)}`, tokenSummaryResponse),
   // Markets page: up to 20 pools each, base token attributes included
   trendingPools: () => get(`${N}/trending_pools`, poolsResponse, { include: 'base_token', duration: '24h', page: 1 }),
   newPools: () => get(`${N}/new_pools`, poolsResponse, { include: 'base_token', page: 1 }),

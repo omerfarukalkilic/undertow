@@ -269,6 +269,38 @@ export const tradesPage = z
   .object({ data: z.array(tradeItem), meta })
   .transform((r) => ({ trades: r.data, nextCursor: r.meta?.next_cursor ?? null }));
 
+// One token (/tokens/{address}): the header of the token page before any analysis.
+export const tokenSummaryResponse = z
+  .object({
+    data: z.object({
+      attributes: z
+        .object({
+          address: z.string(),
+          name: strOrNull,
+          symbol: strOrNull,
+          image_url: strOrNull,
+          price_usd: numOrNull,
+          fdv_usd: numOrNull,
+          market_cap_usd: numOrNull,
+          total_reserve_in_usd: numOrNull,
+          volume_usd: z.object({ h24: numOrNull }).partial().nullable().optional(),
+        })
+        .loose(),
+    }),
+  })
+  .transform(({ data: { attributes: a } }) => ({
+    address: a.address,
+    name: a.name,
+    symbol: a.symbol,
+    imageUrl: a.image_url,
+    priceUsd: a.price_usd,
+    fdvUsd: a.fdv_usd,
+    marketCapUsd: a.market_cap_usd,
+    totalReserveUsd: a.total_reserve_in_usd,
+    volume24hUsd: a.volume_usd?.h24 ?? null,
+  }));
+export type TokenHeader = z.infer<typeof tokenSummaryResponse>;
+
 export const tokensMultiResponse = z
   .object({
     data: z.array(

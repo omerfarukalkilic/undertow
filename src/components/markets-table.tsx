@@ -72,7 +72,7 @@ export function MarketsTable({
 }
 
 // the sign is in the text, so color is never the only cue
-function Change({ v }: { v: number | null }) {
+export function Change({ v }: { v: number | null }) {
   if (v === null || !Number.isFinite(v)) return <>—</>;
   const tone = v > 0 ? 'text-low' : v < 0 ? 'text-critical' : '';
   return <span className={tone}>{`${v > 0 ? '+' : ''}${formatNum(v, 1)}%`}</span>;

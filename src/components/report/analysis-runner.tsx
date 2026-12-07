@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Address } from '@/components/address';
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
@@ -66,7 +66,8 @@ function RetryFullButton({ retryAt, onRun, runNote, note }: { retryAt: number; o
 const runNote = (info: SessionInfo | null) =>
   `Uses 1 of today’s analyses (${info?.plan === 'pro' ? 'Pro' : 'Free'} ${info?.limit ?? QUOTA_LIMITS.free}/day). Usually takes 20–40 s.`;
 
-export function AnalysisRunner({ mint }: { mint: string }) {
+/** `overview`: server-rendered market numbers and chart, shown until a report replaces them. */
+export function AnalysisRunner({ mint, overview }: { mint: string; overview?: ReactNode }) {
   const [state, setState] = useState<{ mint: string; phase: Phase }>({ mint, phase: { kind: 'reading' } });
   const running = useRef(false);
   const RUN_NOTE = runNote(useWalletContext().info);
@@ -110,7 +111,14 @@ export function AnalysisRunner({ mint }: { mint: string }) {
   };
   const reread = () => setState({ mint, phase: { kind: 'reading' } });
 
-  if (phase.kind === 'running') return <AnalysisStepper />;
+  if (phase.kind === 'running') {
+    return (
+      <div className="space-y-6">
+        <AnalysisStepper />
+        {overview}
+      </div>
+    );
+  }
   if (phase.kind === 'done') {
     const r = phase.result;
     // a cached agent failure can be retried; budget exhaustion keeps its own message (nothing to run until reset)
@@ -137,50 +145,56 @@ export function AnalysisRunner({ mint }: { mint: string }) {
           <WatchButton mint={mint} />
         </p>
       </div>
-      {phase.kind === 'reading' && (
-        <>
-          <p role="status" className="text-muted">
-            Checking for a saved report…
-          </p>
-          <ReportSkeleton />
-        </>
-      )}
-      {phase.kind === 'idle' && (
-        <Notice
-          title={phase.signedIn ? 'Signed in. Ready to run the analysis' : 'No saved report for this token yet'}
-          actions={
+      <div className={overview ? 'token-grid' : undefined}>
+        {overview && <div className="token-grid-main">{overview}</div>}
+        <div className="token-grid-side space-y-4">
+          {phase.kind === 'reading' && (
             <>
-              <Button variant="primary" onClick={() => void start()}>
-                Run analysis
-              </Button>
-              <span className="text-sm text-muted">{RUN_NOTE}</span>
+              <p role="status" className="text-muted">
+                Checking for a saved report…
+              </p>
+              {/* a full report skeleton does not fit the side column; the overview already fills the page */}
+              {!overview && <ReportSkeleton />}
             </>
-          }
-        >
-          The analysis collects market and on-chain data, computes the risk level, and has the AI agent investigate. Nothing runs until you
-          start it.
-        </Notice>
-      )}
-      {phase.kind === 'read_failed' && (
-        <Notice
-          tone="error"
-          title="Could not check for a saved report"
-          actions={
-            <>
-              <Button onClick={reread}>Check again</Button>
-              <Button variant="primary" onClick={() => void start()}>
-                Run analysis
-              </Button>
-            </>
-          }
-        >
-          {phase.failure === 'rate_limited' ? 'Too many requests. Wait a minute, then check again.' : 'The server did not answer. Check again, or run a new analysis.'}{' '}
-          {RUN_NOTE}
-        </Notice>
-      )}
-      {phase.kind === 'failed' && (
-        <AnalysisFailure kind={phase.failure} onRetry={() => void start()} onSignedIn={() => setState({ mint, phase: { kind: 'idle', signedIn: true } })} />
-      )}
+          )}
+          {phase.kind === 'idle' && (
+            <Notice
+              title={phase.signedIn ? 'Signed in. Ready to run the analysis' : 'No saved report for this token yet'}
+              actions={
+                <>
+                  <Button variant="primary" onClick={() => void start()}>
+                    Run analysis
+                  </Button>
+                  <span className="text-sm text-muted">{RUN_NOTE}</span>
+                </>
+              }
+            >
+              The analysis collects market and on-chain data, computes the risk level, and has the AI agent investigate. Nothing runs until you
+              start it.
+            </Notice>
+          )}
+          {phase.kind === 'read_failed' && (
+            <Notice
+              tone="error"
+              title="Could not check for a saved report"
+              actions={
+                <>
+                  <Button onClick={reread}>Check again</Button>
+                  <Button variant="primary" onClick={() => void start()}>
+                    Run analysis
+                  </Button>
+                </>
+              }
+            >
+              {phase.failure === 'rate_limited' ? 'Too many requests. Wait a minute, then check again.' : 'The server did not answer. Check again, or run a new analysis.'}{' '}
+              {RUN_NOTE}
+            </Notice>
+          )}
+          {phase.kind === 'failed' && (
+            <AnalysisFailure kind={phase.failure} onRetry={() => void start()} onSignedIn={() => setState({ mint, phase: { kind: 'idle', signedIn: true } })} />
+          )}
+        </div>
+      </div>
     </div>
   );
 }
