@@ -21,9 +21,17 @@ Existing token-safety demos mostly score a snapshot (GT Score, mint/freeze autho
 
 <!-- screenshots added after smoke test -->
 
+## Deploy
+
+Built for Vercel with Upstash Redis.
+
+1. Create an Upstash Redis database and import the repo into Vercel.
+2. In the Vercel project, set the production variables from the table below: `COINGECKO_API_KEY`, `ANTHROPIC_API_KEY`, `SOLANA_RPC_URL`, `SESSION_SECRET` (32+ random characters), `APP_DOMAIN` (the deployed host, no scheme), `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, and `CRON_SECRET` for the daily watchlist check. For Pro payments add `PRO_TREASURY_ADDRESS`; `SOLANA_PAYMENT_NETWORK` stays `devnet` unless you mean to take real USDC.
+3. Deploy. `vercel.json` schedules `/api/cron/watch` daily at 06:00 UTC; Vercel sends `CRON_SECRET` as the bearer. With a required variable missing, API routes answer 503 `misconfigured` and the log names it.
+
 ## Quick start
 
-Requirements: Node.js 20+ (the `pnpm probe` scripts use `node --env-file-if-exists`, which older Node 20 releases do not have; tested here on a newer Node), pnpm 10, a CoinGecko API key (Analyst plan for full coverage), an Anthropic API key, and a Solana mainnet RPC URL for the mint/freeze authority checks.
+Requirements: Node.js 22.9 or newer (`engines` in `package.json`; the `pnpm probe` scripts use `node --env-file-if-exists`; tested on Node 26), pnpm 10, a CoinGecko API key (Analyst plan for full coverage), an Anthropic API key, and a Solana mainnet RPC URL for the mint/freeze authority checks.
 
 ```bash
 pnpm install
@@ -121,10 +129,10 @@ Order for a paid analysis (`src/lib/analyze.ts`): cache, per-mint lock, cache re
 - **Quota per wallet per day:** Free 3, Pro 10. Wallet scan and cached reads do not count.
 - **Global daily LLM cap:** `LLM_DAILY_BUDGET_USD` (default 5), reserved before each run and settled from real token usage. Free analyses may use at most 60% of it, so free sign-ins cannot use up what Pro users paid for. When it is used up, the app still returns the code-computed signals and level, says clearly that today's AI capacity is full, and does not consume quota. Each analysis also has a per-analysis cost cap of $0.50 (enforced from token-usage estimates).
 - **Cost per analysis:** about $0.01-0.015 on the default Haiku model (measured 2026-12-06 with the feedback round: JUP $0.011, a small token $0.015; Sonnet about 10x and Opus about 30x more, see `docs/probe-results.md`). When the verifier rejects claims, the agent gets one feedback round to fix them (one extra API call). Every analysis writes one JSON log line (`"evt":"analysis"`) with `costUsd`, API calls, token totals, tool calls, agent error, kept/rejected claim counts, whether a feedback round ran (`feedback`, `rejectedFirst`), duration and result size; the wallet is shortened.
-- **IP rate limits** on every API route (per minute).
+- **IP rate limits** (per minute) on every API route called from the browser. The cron route is not rate-limited; it requires the `CRON_SECRET` bearer instead.
 - **Per-mint lock:** one analysis per mint at a time (lock TTL 300 s, equal to the route's `maxDuration`).
 - **Prompt injection.** Token names, pool names and tool results are written by anyone. They are escaped and wrapped as `<untrusted_data>`; the system prompt says it is data, not instructions. The agent cannot change the level, and the verifier drops any claim not backed by evidence: every key point, finding and agent event must cite a figure or an evidence id such as (E7), and every number in the text must match a cited figure. Tests cover a hostile token name.
-- **Secrets.** CoinGecko and Anthropic keys are server-only (`server-only` import, no `NEXT_PUBLIC_` secrets). Commits go through gitleaks (`pnpm secrets`).
+- **Secrets.** CoinGecko and Anthropic keys are server-only (`server-only` import, no `NEXT_PUBLIC_` secrets). Commits go through gitleaks: the pre-commit hook in `.githooks/` runs it once enabled with `git config core.hooksPath .githooks` (needs `gitleaks` installed); `pnpm secrets` scans the history.
 - **Production requirements:** `APP_DOMAIN` (`host[:port]`, no scheme), `SESSION_SECRET` (32 characters or more), both Upstash variables, `SOLANA_RPC_URL` and `ANTHROPIC_API_KEY`. This is enforced: with any of them missing or invalid, every API route answers 503 `misconfigured`, the UI says the deployment is misconfigured, and the server log names the variables (never their values). The in-memory KV is for local use only.
 - **Missing data is shown, not hidden.** Unavailable or not-checked signals are labelled and do not count toward the level.
 - **Watchlist limits.** Checked daily (Pro) or when the list is opened (Free), not in real time; one shared check per token per 15 minutes; checks a wallet starts (adding, opening the list, Check now) may fetch at most 10 (Free) or 40 (Pro) different uncached tokens per UTC day, and a full list is refused before any fetch; at most 60 different tokens per cron run; the run continues from where the previous one stopped (a cursor in KV), so with more than 60 watched tokens each is checked every ceil(N/60) days rather than daily, and the Pro page says so. A change is compared between two checks, so something that happened and reverted between them only shows through the timeline events. Each inbox item keeps the records its changes were detected from, as they were at that check (the rows nearest the event, at most 5 per record and 3 records per change, with Solscan links for trades), so it does not depend on a report made at another time; anything cut is counted as not kept. The daily check's index holds Pro wallets only (free sign-ins cannot crowd them out) and is a Redis set, so concurrent adds and removes are atomic.
@@ -133,3 +141,7 @@ Order for a paid analysis (`src/lib/analyze.ts`): cache, per-mint lock, cache re
 ## Attribution
 
 Data by [CoinGecko API](https://www.coingecko.com/en/api).
+
+## License
+
+MIT, see [LICENSE](LICENSE).
