@@ -11,6 +11,7 @@ import { analyze, readCached, type FailureKind, type SessionInfo } from '@/lib/a
 import type { AnalysisResult } from '@/lib/analyze';
 import { retryAvailableAt } from '@/lib/report-state';
 import { QUOTA_LIMITS } from '@/lib/store/limits';
+import { WatchButton } from '@/components/watch-button';
 
 /*
  * Token page flow (ruling 3): on mount only the free, cache-only GET runs. A paid analysis (POST) starts only from a
@@ -117,6 +118,7 @@ export function AnalysisRunner({ mint }: { mint: string }) {
     return (
       <ReportView
         result={r}
+        actions={<WatchButton mint={r.mint} />}
         noReportAction={
           retryAt !== null ? <RetryFullButton key={retryAt} retryAt={retryAt} onRun={() => void start()} runNote={RUN_NOTE} note={phase.note} /> : undefined
         }
@@ -128,8 +130,10 @@ export function AnalysisRunner({ mint }: { mint: string }) {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Token analysis</h1>
-        <p className="mt-1">
+        <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
           <Address value={mint} label="mint address" />
+          {/* watching needs no analysis: the watchlist runs its own code-only checks */}
+          <WatchButton mint={mint} />
         </p>
       </div>
       {phase.kind === 'reading' && (

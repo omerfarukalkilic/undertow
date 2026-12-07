@@ -12,6 +12,8 @@ Paste a mint, search by name, or scan a wallet, and get an answer to one questio
 1. **Deterministic level.** Rule-based signals produce the level in code (`src/lib/signals/level.ts`). Same data, same level, every time. The agent only explains it.
 2. **The agent really investigates.** It starts from the signals and decides where to dig: pool trades, OHLCV, top holders with PnL, holder-count history, pool details, or what a selling wallet did with its other tokens. Up to 6 tool calls and a hard per-analysis cost cap. Result: an **incident timeline** (liquidity drops, holder exits, large or repeated sells, volume spikes, pump and dump, dev sells), not just a snapshot.
 3. **Unsupported claims are rejected by code.** The verifier (`src/lib/verify.ts`) compares every number in every claim with the evidence it cites. A claim that does not match is removed from the report and shown under "rejected claims" in the expert layer.
+4. **No level from partial data.** A coverage line by the level says how many checks completed and which are missing. When mint/freeze authority or the pool list could not be checked, the report says **Not rated** instead of giving a confident level from what is left.
+5. **What changed since you last looked.** Opening a token again shows, above the report, the level change, the signals whose rating moved (with the rule's summary and evidence) and the events that are new since your earlier look. A **watchlist** (Free 3 tokens, Pro 12) re-checks followed tokens with code-only signals (no AI) and lists the changes worth a look: a higher level, a signal that turned high or critical, a new large sell, developer sell or liquidity drop. Pro lists are checked daily by a cron job and the header shows the unread count; every item asks "worth knowing? yes/no", which is logged as the feature's success measure.
 
 Existing token-safety demos mostly score a snapshot (GT Score, mint/freeze authority, top-10 share) or let an LLM cite its calls. Here the focus is on what happened to the token over time, with a verifier that refuses ungrounded figures.
 
@@ -55,6 +57,7 @@ Names only. Keys are read on the server only; there are no `NEXT_PUBLIC_` secret
 | `LLM_DAILY_BUDGET_USD` | `5` | Global daily LLM spend cap |
 | `UPSTASH_REDIS_REST_URL` | required in production | Upstash KV (quota, budget, cache, locks, sign-in nonces) |
 | `UPSTASH_REDIS_REST_TOKEN` | required in production | Upstash KV token |
+| `CRON_SECRET` | needed for the daily watchlist check | Bearer token Vercel Cron sends to `/api/cron/watch` (`vercel.json`, 06:00 UTC); without it only that route answers 503 |
 
 ## How the CoinGecko API is used
 
@@ -124,6 +127,7 @@ Order for a paid analysis (`src/lib/analyze.ts`): cache, per-mint lock, cache re
 - **Secrets.** CoinGecko and Anthropic keys are server-only (`server-only` import, no `NEXT_PUBLIC_` secrets). Commits go through gitleaks (`pnpm secrets`).
 - **Production requirements:** `APP_DOMAIN` (`host[:port]`, no scheme), `SESSION_SECRET` (32 characters or more), both Upstash variables, `SOLANA_RPC_URL` and `ANTHROPIC_API_KEY`. This is enforced: with any of them missing or invalid, every API route answers 503 `misconfigured`, the UI says the deployment is misconfigured, and the server log names the variables (never their values). The in-memory KV is for local use only.
 - **Missing data is shown, not hidden.** Unavailable or not-checked signals are labelled and do not count toward the level.
+- **Watchlist limits.** Checked daily (Pro) or when the list is opened (Free), not in real time; one shared check per token per 15 minutes, at most 60 tokens per cron run (the rest wait for the next run). A change is compared between two checks, so something that happened and reverted between them only shows through the timeline events. Inbox items keep the rule summaries; the evidence records live on the token's report. The list of watching wallets is one KV value and can lose a concurrent write; it is repaired whenever a wallet opens its watchlist.
 - **Not financial advice.** The app never says buy, sell or hold. The risk level is this project's own, not a CoinGecko rating.
 
 ## Attribution

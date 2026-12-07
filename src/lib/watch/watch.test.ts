@@ -1,0 +1,146 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { computeSignals } from '@/lib/analyze';
+import type { Change } from '@/lib/revisit/diff';
+import type { TimelineEvent } from '@/lib/signals/events';
+import type { RiskLevel, Signal } from '@/lib/signals/types';
+import { MemoryKV } from '@/lib/store/kv';
+import { grantPro } from '@/lib/store/limits';
+import { cronAuthorized } from './api';
+import { meaningful, refreshWallet } from './check';
+import { runDailyCheck } from './cron';
+import { addWatch, getInbox, getWatch, markInboxRead, removeWatch, unreadCount, watchedWallets, WATCH_LIMITS } from './store';
+
+const T0 = Date.parse('2026-12-07T00:00:00.000Z');
+const HOUR = 3_600_000;
+const sig = (id: string, severity: Signal['severity']): Signal => ({ id, status: 'ok', severity, value: null, summary: `${id} ${severity}`, evidence: [] }) as unknown as Signal;
+
+type State = { level: RiskLevel; liq?: Signal['severity']; events?: TimelineEvent[] };
+function fakeCompute(state: Record<string, State>, calls: string[] = []) {
+  return (async (mint: string) => {
+    calls.push(mint);
+    const s = state[mint];
+    if (!s) throw new Error('upstream');
+    return {
+      snapshot: { name: `N-${mint}`, symbol: mint },
+      level: s.level,
+      signals: [sig('mint_authority', 'none'), sig('freeze_authority', 'none'), sig('liquidity', s.liq ?? 'none')],
+      events: s.events ?? [],
+    };
+  }) as unknown as typeof computeSignals;
+}
+const entry = (mint: string) => ({ mint, name: null, symbol: null });
+
+let kv: MemoryKV;
+let clock: number;
+beforeEach(() => {
+  clock = T0;
+  kv = new MemoryKV(() => clock);
+});
+
+describe('watch store', () => {
+  it('limits by plan, ignores duplicates, keeps the wallet index in step', async () => {
+    for (let i = 0; i < WATCH_LIMITS.free; i++) expect((await addWatch(kv, 'W', 'free', entry(`M${i}`), clock)).ok).toBe(true);
+    expect(await addWatch(kv, 'W', 'free', entry('M0'), clock)).toMatchObject({ ok: true });
+    expect(await addWatch(kv, 'W', 'free', entry('MX'), clock)).toEqual({ ok: false, error: 'limit', limit: 3 });
+    expect((await addWatch(kv, 'W', 'pro', entry('MX'), clock)).ok).toBe(true);
+    expect(await watchedWallets(kv)).toEqual(['W']);
+    for (const m of ['M0', 'M1', 'M2', 'MX']) await removeWatch(kv, 'W', m);
+    expect((await getWatch(kv, 'W')).mints).toEqual([]);
+    expect(await watchedWallets(kv)).toEqual([]);
+  });
+
+  it('inbox unread count follows readAt', async () => {
+    const { pushInbox } = await import('./store');
+    await pushInbox(kv, 'W', [{ id: 'a', mint: 'M', name: null, symbol: null, at: '2026-12-07T01:00:00.000Z', since: 'x', changes: [] }]);
+    expect(unreadCount(await getInbox(kv, 'W'))).toBe(1);
+    await markInboxRead(kv, 'W', Date.parse('2026-12-07T02:00:00.000Z'));
+    expect(unreadCount(await getInbox(kv, 'W'))).toBe(0);
+  });
+
+  it('inbox keeps the newest 50', async () => {
+    const { pushInbox } = await import('./store');
+    const item = (i: number) => ({ id: `i${i}`, mint: 'M', name: null, symbol: null, at: new Date(T0 + i).toISOString(), since: 'x', changes: [] });
+    for (let i = 0; i < 60; i++) await pushInbox(kv, 'W', [item(i)]);
+    const inbox = await getInbox(kv, 'W');
+    expect(inbox.items).toHaveLength(50);
+    expect(inbox.items[0].id).toBe('i59');
+  });
+});
+
+describe('meaningful', () => {
+  const lv = (from: string, to: string, worse: boolean) => ({ kind: 'level', from, to, worse }) as Change;
+  it('level up between rated levels only', () => {
+    expect(meaningful(lv('Medium', 'High', true))).toBe(true);
+    expect(meaningful(lv('High', 'Medium', false))).toBe(false);
+    expect(meaningful(lv('Not rated', 'High', true))).toBe(false);
+    expect(meaningful(lv('Low', 'Not rated', false))).toBe(false);
+  });
+  it('a signal that got worse to high or critical; the three event kinds', () => {
+    const s = (to: Signal['severity'], worse = true) => ({ kind: 'signal', id: 'liquidity', from: 'none', to, worse, summary: '', evidence: [] }) as Change;
+    expect(meaningful(s('high'))).toBe(true);
+    expect(meaningful(s('medium'))).toBe(false);
+    expect(meaningful(s('critical', false))).toBe(false);
+    const e = (kind: string) => ({ kind: 'event', event: { kind, at: '', severity: 'medium', summary: '', evidence: [] } }) as Change;
+    expect(['large_sell', 'dev_sell', 'liquidity_drop', 'volume_spike', 'holder_spike'].map((k) => meaningful(e(k)))).toEqual([true, true, true, false, false]);
+  });
+});
+
+describe('refreshWallet', () => {
+  it('first check sets the baseline; a later check notifies meaningful changes once', async () => {
+    await addWatch(kv, 'W', 'free', entry('A'), clock);
+    const state: Record<string, State> = { A: { level: 'Medium' } };
+    const compute = fakeCompute(state);
+    expect(await refreshWallet(kv, 'W', { compute, now: () => clock })).toEqual({ checked: 1, failed: 0, notified: 0 });
+
+    clock += 20 * 60_000; // past the 15-minute shared check
+    state.A = { level: 'High', liq: 'high' };
+    expect((await refreshWallet(kv, 'W', { compute, now: () => clock })).notified).toBe(1);
+    const inbox = await getInbox(kv, 'W');
+    expect(inbox.items[0]).toMatchObject({ mint: 'A', name: 'N-A', since: new Date(T0).toISOString() });
+    expect(inbox.items[0].changes.map((c) => c.kind)).toEqual(['level', 'signal']);
+
+    // same cached check again: nothing new
+    expect((await refreshWallet(kv, 'W', { compute, now: () => clock })).notified).toBe(0);
+    clock += 20 * 60_000;
+    expect((await refreshWallet(kv, 'W', { compute, now: () => clock })).notified).toBe(0); // unchanged data
+  });
+
+  it('a failed token is counted and does not stop the others', async () => {
+    await addWatch(kv, 'W', 'free', entry('A'), clock);
+    await addWatch(kv, 'W', 'free', entry('BROKEN'), clock);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await refreshWallet(kv, 'W', { compute: fakeCompute({ A: { level: 'Low' } }), now: () => clock })).toEqual({ checked: 1, failed: 1, notified: 0 });
+  });
+});
+
+describe('runDailyCheck', () => {
+  it('checks Pro wallets only, each token once across wallets, capped per run', async () => {
+    await grantPro(kv, 'P1', 'sig1', 30, () => clock);
+    await grantPro(kv, 'P2', 'sig2', 30, () => clock);
+    await addWatch(kv, 'P1', 'pro', entry('A'), clock);
+    await addWatch(kv, 'P1', 'pro', entry('B'), clock);
+    await addWatch(kv, 'P2', 'pro', entry('A'), clock);
+    await addWatch(kv, 'FREE', 'free', entry('C'), clock);
+    const calls: string[] = [];
+    const state: Record<string, State> = { A: { level: 'Low' }, B: { level: 'Low' }, C: { level: 'Low' } };
+    const s1 = await runDailyCheck(kv, { compute: fakeCompute(state, calls), now: () => clock });
+    expect(s1).toEqual({ wallets: 2, mints: 2, skippedMints: 0, failedMints: 0, notified: 0 });
+    expect(calls.sort()).toEqual(['A', 'B']);
+
+    clock += 24 * HOUR;
+    state.A = { level: 'High' };
+    const s2 = await runDailyCheck(kv, { compute: fakeCompute(state), now: () => clock, maxMints: 1 });
+    expect(s2).toMatchObject({ mints: 1, skippedMints: 1, notified: 2 }); // A for P1 and P2; B left for the next run
+    expect((await getInbox(kv, 'P2')).items[0].changes[0]).toMatchObject({ kind: 'level', from: 'Low', to: 'High' });
+    expect((await getInbox(kv, 'FREE')).items).toEqual([]);
+  });
+});
+
+describe('cronAuthorized', () => {
+  it('accepts only the exact bearer token', () => {
+    expect(cronAuthorized('Bearer s3cret-value', 's3cret-value')).toBe(true);
+    expect(cronAuthorized('Bearer s3cret-valuX', 's3cret-value')).toBe(false);
+    expect(cronAuthorized('s3cret-value', 's3cret-value')).toBe(false);
+    expect(cronAuthorized(null, 's3cret-value')).toBe(false);
+  });
+});

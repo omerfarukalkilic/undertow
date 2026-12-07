@@ -8,6 +8,7 @@ import { snapshotSignals } from '@/lib/signals/snapshot';
 import type { RiskLevel, Signal, SignalId } from '@/lib/signals/types';
 import { getMintInfos, getWalletTokenBalances, type MintAuthorities, type RpcLike } from '@/lib/solana/rpc';
 import { getKV, type KV } from '@/lib/store/kv';
+import { mapLimit } from '@/lib/map-limit';
 
 export const MAX_TOKENS = 50;
 export const CONCURRENCY = 5;
@@ -61,24 +62,6 @@ const empty = (mint: string): Cached => ({
   noMarketData: false,
   authority: UNKNOWN,
 });
-
-/** Runs `fn` over `items` with at most `limit` calls in flight; never rejects (allSettled semantics). */
-async function mapLimit<T, R>(items: T[], limit: number, fn: (t: T) => Promise<R>): Promise<PromiseSettledResult<R>[]> {
-  const out: PromiseSettledResult<R>[] = new Array(items.length);
-  let next = 0;
-  const worker = async () => {
-    while (next < items.length) {
-      const i = next++;
-      try {
-        out[i] = { status: 'fulfilled', value: await fn(items[i]) };
-      } catch (reason) {
-        out[i] = { status: 'rejected', reason };
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-  return out;
-}
 
 const noMarket = (mint: string, authority: Authority): Cached => ({ ...empty(mint), noMarketData: true, authority });
 const noMarketTtl = (a: Authority) => (isUnknown(a) ? PARTIAL_TTL_SEC : NO_MARKET_TTL_SEC);

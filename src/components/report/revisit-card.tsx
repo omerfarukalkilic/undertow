@@ -22,7 +22,10 @@ function showEvent(detail: SelectEventDetail) {
   document.getElementById('happened-h')?.parentElement?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
 }
 
-function Line({ c, evidenceIds }: { c: Change; evidenceIds: ReadonlySet<string> }) {
+/** One change. Without `evidenceIds` (the watchlist page, where this report's evidence is not loaded) it is plain text. */
+export function ChangeLine({ c, evidenceIds }: { c: Change; evidenceIds?: ReadonlySet<string> }) {
+  const prose = (text: string) => (evidenceIds ? <ProseWithEvidence text={text} evidenceIds={evidenceIds} /> : text.replace(/\s*\(E\d+(?:,\s*E\d+)*\)/g, ''));
+  const tags = (ids: readonly string[]) => (evidenceIds ? <EvidenceTags ids={ids} max={3} /> : null);
   const mark = <span aria-hidden="true" className={`revisit-mark ${c.kind === 'event' || c.worse ? 'worse' : 'better'}`} />;
   if (c.kind === 'level')
     return (
@@ -39,8 +42,7 @@ function Line({ c, evidenceIds }: { c: Change; evidenceIds: ReadonlySet<string> 
       <li>
         {mark}
         <span>
-          <b>{signalLabel(c.id).label}</b> {SEVERITY_LABEL[c.from]} → {SEVERITY_LABEL[c.to]}: <ProseWithEvidence text={c.summary} evidenceIds={evidenceIds} />{' '}
-          <EvidenceTags ids={c.evidence} max={3} />
+          <b>{signalLabel(c.id).label}</b> {SEVERITY_LABEL[c.from]} → {SEVERITY_LABEL[c.to]}: {prose(c.summary)} {tags(c.evidence)}
         </span>
       </li>
     );
@@ -50,10 +52,16 @@ function Line({ c, evidenceIds }: { c: Change; evidenceIds: ReadonlySet<string> 
       {mark}
       <span>
         New <b>{EVENT_TITLE[e.kind].toLowerCase()}</b> ({SEVERITY_LABEL[e.severity].toLowerCase()}),{' '}
-        <button type="button" className="revisit-link" onClick={() => showEvent({ at: e.at, kind: e.kind })}>
-          <time dateTime={e.at}>{utcShort(e.at)}</time>
-        </button>
-        : <ProseWithEvidence text={e.summary} evidenceIds={evidenceIds} /> <EvidenceTags ids={e.evidence} max={3} />
+        {evidenceIds ? (
+          <button type="button" className="revisit-link" onClick={() => showEvent({ at: e.at, kind: e.kind })}>
+            <time dateTime={e.at}>{utcShort(e.at)}</time>
+          </button>
+        ) : (
+          <time dateTime={e.at} className="font-mono">
+            {utcShort(e.at)}
+          </time>
+        )}
+        : {prose(e.summary)} {tags(e.evidence)}
       </span>
     </li>
   );
@@ -82,7 +90,7 @@ export function RevisitCard({ revisit, generatedAt, evidenceIds }: { revisit: Re
       </h2>
       <ul>
         {shown.map((c, i) => (
-          <Line key={i} c={c} evidenceIds={evidenceIds} />
+          <ChangeLine key={i} c={c} evidenceIds={evidenceIds} />
         ))}
       </ul>
       {more > 0 && <p className="text-sm text-muted">+{more} smaller changes in Signals and the timeline below.</p>}

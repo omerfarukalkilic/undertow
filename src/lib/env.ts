@@ -24,6 +24,8 @@ const schema = z.object({
   LLM_DAILY_BUDGET_USD: z.coerce.number().positive().default(5),
   UPSTASH_REDIS_REST_URL: optionalStr,
   UPSTASH_REDIS_REST_TOKEN: optionalStr,
+  // Bearer token Vercel Cron sends to /api/cron/watch. Only that route needs it (503 there without it).
+  CRON_SECRET: optionalStr,
 });
 
 export type Env = z.infer<typeof schema>;

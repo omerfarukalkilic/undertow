@@ -116,6 +116,11 @@ async function prepare(mint: string, store: EvidenceStore, collect: NonNullable<
   return { snapshot, signals, events, level: computeLevel(signals) };
 }
 
+/** Code-only signals, events and level for a token: no agent, quota, budget or cache. The watchlist's check. */
+export function computeSignals(mint: string, collect: NonNullable<AnalyzeDeps['collect']> = defaultCollect, now: number = Date.now()): Promise<Prepared> {
+  return prepare(mint, new EvidenceStore(), collect, now);
+}
+
 const collectFailure = (err: unknown): AnalyzeOutcome =>
   err instanceof UpstreamError && err.kind === 'not_found' ? { status: 404, error: 'not_found' } : { status: 502, error: 'upstream' };
 

@@ -4,6 +4,7 @@ import type { AnalysisResult } from '@/lib/analyze';
 import type { SearchResult } from '@/lib/search';
 import type { PaymentError, PaymentIntent } from '@/lib/solana/payment';
 import type { QuickItem } from '@/lib/wallet-scan';
+import type { WatchView } from '@/lib/watch/api';
 
 export type FailureKind =
   | 'unauthorized'
@@ -99,7 +100,7 @@ export async function logout(): Promise<boolean> {
   return !isFailure(r) && r.status === 200;
 }
 
-export type SessionInfo = { wallet: string; plan: 'free' | 'pro'; proUntil?: string; limit: number };
+export type SessionInfo = { wallet: string; plan: 'free' | 'pro'; proUntil?: string; limit: number; unread?: number; watching?: string[] };
 
 /** The server's view of the session (cookie): wallet, plan, daily limit. 401 maps to 'unauthorized'. */
 export async function fetchSession(): Promise<{ kind: 'ok'; session: SessionInfo } | Failure> {
@@ -129,4 +130,31 @@ export async function proConfirm(
   if ([404, 409, 422].includes(r.status) && typeof r.body.error === 'string') return { kind: 'rejected', error: r.body.error as PaymentError };
   if (r.status === 503 && r.body.error === 'busy') return { kind: 'rejected', error: 'busy' };
   return unavailable(r) ? { kind: 'payments_unavailable' } : failure(r.status, r.body);
+}
+
+export type { WatchView };
+export async function fetchWatch(): Promise<{ kind: 'ok'; view: WatchView } | Failure> {
+  const r = await call('/api/watch');
+  if (isFailure(r)) return r;
+  return r.status === 200 ? { kind: 'ok', view: r.body as unknown as WatchView } : failure(r.status, r.body);
+}
+
+/** Watch or unwatch a token. 'limit' when the plan's watchlist is full. */
+export async function setWatched(mint: string, on: boolean): Promise<{ kind: 'ok'; watching: string[] } | { kind: 'limit'; limit: number } | Failure> {
+  const r = await call('/api/watch', { ...post({ mint }), method: on ? 'POST' : 'DELETE' });
+  if (isFailure(r)) return r;
+  if (r.status === 200) return { kind: 'ok', watching: r.body.watching as string[] };
+  if (r.status === 403 && r.body.error === 'limit') return { kind: 'limit', limit: Number(r.body.limit) };
+  return failure(r.status, r.body);
+}
+
+export async function checkNow(mint: string): Promise<{ kind: 'ok'; notified: number } | Failure> {
+  const r = await call('/api/watch/check', post({ mint }));
+  if (isFailure(r)) return r;
+  return r.status === 200 ? { kind: 'ok', notified: Number(r.body.notified) } : failure(r.status, r.body);
+}
+
+export async function sendInboxFeedback(id: string, useful: boolean): Promise<boolean> {
+  const r = await call('/api/inbox/feedback', post({ id, useful }));
+  return !isFailure(r) && r.status === 200;
 }

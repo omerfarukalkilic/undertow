@@ -56,7 +56,7 @@ function NoReportNotice({ reason, action }: { reason: AnalysisResult['reportErro
 }
 
 /** Incident case file: identity and level, summary, what happened, then expandable detail. */
-export function ReportView({ result, noReportAction, archived = false, preview = false }: { archived?: boolean; preview?: boolean; result: AnalysisResult; noReportAction?: ReactNode }) {
+export function ReportView({ result, noReportAction, actions, archived = false, preview = false }: { archived?: boolean; preview?: boolean; result: AnalysisResult; noReportAction?: ReactNode; actions?: ReactNode }) {
   // as a preview under the home page's own h1, the token name drops to h2
   const Title = preview ? 'h2' : 'h1';
   const r = result.report;
@@ -72,10 +72,13 @@ export function ReportView({ result, noReportAction, archived = false, preview =
         {coverage.rated ? <LevelBadge level={result.level} /> : <NotRatedBadge />}
       </header>
       <div className="studio-coverage space-y-4">
+      <div className="studio-coverage-row">
       <p className="text-sm text-muted">
         <span className="font-mono">{coverage.checked} of {coverage.total}</span> checks completed
         {coverage.missing.length > 0 && <> · missing: {coverage.missing.join(', ')}</>}
       </p>
+        {actions}
+      </div>
       {!coverage.rated && (
         <Notice tone="warning" title="Not rated: incomplete data">
           {coverage.criticalMissing.join(' and ')} could not be checked. These checks change the risk level the most (an open mint or freeze

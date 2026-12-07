@@ -179,12 +179,12 @@ describe('GET /api/session', () => {
   it('free plan with its limit', async () => {
     const res = await sessionGET(get());
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ wallet: WALLET, plan: 'free', limit: 3 });
+    expect(await res.json()).toEqual({ wallet: WALLET, plan: 'free', limit: 3, unread: 0, watching: [] });
   });
   it('pro plan with proUntil and limit 10', async () => {
     const until = new Date(Date.now() + 5 * 86_400_000).toISOString();
     await (h.kv.current as MemoryKV).set(`pro:${WALLET}`, until);
-    expect(await (await sessionGET(get())).json()).toEqual({ wallet: WALLET, plan: 'pro', proUntil: until, limit: 10 });
+    expect(await (await sessionGET(get())).json()).toEqual({ wallet: WALLET, plan: 'pro', proUntil: until, limit: 10, unread: 0, watching: [] });
   });
   it('rate limit 60 per window on its own bucket', async () => {
     for (let i = 0; i < 60; i++) expect((await sessionGET(get({ 'x-real-ip': '6.6.6.6' }))).status).toBe(200);
