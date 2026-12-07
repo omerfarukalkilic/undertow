@@ -121,6 +121,6 @@ describe('GET /api/cron/watch', () => {
   it('runs with the right bearer and reports a summary', async () => {
     const res = await cronGET(cron('Bearer cron-secret-for-tests'));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ wallets: 0, mints: 0, skippedMints: 0, failedMints: 0, notified: 0 });
+    expect(await res.json()).toEqual({ wallets: 0, failedWallets: 0, mints: 0, skippedMints: 0, failedMints: 0, notified: 0 });
   });
 });

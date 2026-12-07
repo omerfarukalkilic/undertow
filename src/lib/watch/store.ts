@@ -91,7 +91,11 @@ export async function getInbox(kv: KV, wallet: string): Promise<Inbox> {
 export async function pushInbox(kv: KV, wallet: string, items: InboxItem[]): Promise<void> {
   if (!items.length) return;
   const cur = await getInbox(kv, wallet);
-  await kv.set(inboxKey(wallet), { ...cur, items: [...items, ...cur.items].slice(0, INBOX_MAX) } satisfies Inbox, { ttlSec: INBOX_TTL_SEC });
+  // an item retried after a failed baseline write keeps its id: never shown twice
+  const have = new Set(cur.items.map((i) => i.id));
+  const fresh = items.filter((i) => !have.has(i.id));
+  if (!fresh.length) return;
+  await kv.set(inboxKey(wallet), { ...cur, items: [...fresh, ...cur.items].slice(0, INBOX_MAX) } satisfies Inbox, { ttlSec: INBOX_TTL_SEC });
 }
 
 export async function markInboxRead(kv: KV, wallet: string, now: number): Promise<void> {

@@ -57,18 +57,41 @@ export function meaningful(c: Change): boolean {
   return NOTIFY_EVENTS.has(c.event.kind);
 }
 
-/** Compare the token's current check with this wallet's previous one; the first check only sets the baseline. */
-export async function refreshMint(kv: KV, wallet: string, entry: WatchEntry, deps: CheckDeps = {}): Promise<InboxItem | null> {
+interface Compared {
+  item: InboxItem | null;
+  /** the baseline to store once the item is safely in the inbox; null when this check was already compared */
+  advance: { key: string; cur: Baseline } | null;
+}
+
+/** Compare the token's current check with this wallet's previous one. Writes nothing: see commit(). */
+async function compareMint(kv: KV, wallet: string, entry: WatchEntry, deps: CheckDeps): Promise<Compared> {
   const check = await checkMint(kv, entry.mint, deps);
   const cur = check.baseline;
   const key = baseKey(wallet, entry.mint);
   const prev = await kv.get<Baseline>(key);
-  if (prev?.at === cur.at) return null; // this check was already compared
-  await kv.set(key, cur, { ttlSec: BASE_TTL_SEC });
-  if (!prev) return null;
-  const changes = diffBaselines(prev, cur).filter(meaningful);
-  if (!changes.length) return null;
-  return { id: `${entry.mint}:${cur.at}`, mint: entry.mint, name: check.name ?? entry.name, symbol: check.symbol ?? entry.symbol, at: cur.at, since: prev.at, changes };
+  if (prev?.at === cur.at) return { item: null, advance: null }; // this check was already compared
+  const changes = prev ? diffBaselines(prev, cur).filter(meaningful) : [];
+  const item = changes.length
+    ? { id: `${entry.mint}:${cur.at}`, mint: entry.mint, name: check.name ?? entry.name, symbol: check.symbol ?? entry.symbol, at: cur.at, since: prev!.at, changes }
+    : null;
+  return { item, advance: { key, cur } };
+}
+
+/**
+ * Inbox first, baselines second: if the inbox write fails, nothing advances and the next check finds the same
+ * changes again. If a baseline write fails after the inbox write, the retry produces the same item id, which the
+ * inbox ignores, so a change is never lost and never shown twice.
+ */
+async function commit(kv: KV, wallet: string, done: Compared[]): Promise<void> {
+  await pushInbox(kv, wallet, done.flatMap((d) => (d.item ? [d.item] : [])));
+  for (const d of done) if (d.advance) await kv.set(d.advance.key, d.advance.cur, { ttlSec: BASE_TTL_SEC });
+}
+
+/** Check one watched token for one wallet; the first check only sets the baseline. */
+export async function refreshMint(kv: KV, wallet: string, entry: WatchEntry, deps: CheckDeps = {}): Promise<InboxItem | null> {
+  const c = await compareMint(kv, wallet, entry, deps);
+  await commit(kv, wallet, [c]);
+  return c.item;
 }
 
 export interface RefreshSummary {
@@ -79,17 +102,18 @@ export interface RefreshSummary {
 
 /**
  * Check the wallet's watched tokens (`only` limits it to some mints) and push meaningful changes to its inbox.
- * A token whose data could not be fetched is counted as failed and left for the next check.
+ * A token whose data could not be fetched is counted as failed and left for the next check. An inbox write failure
+ * throws, with no baseline advanced.
  */
 export async function refreshWallet(kv: KV, wallet: string, deps: CheckDeps & { only?: ReadonlySet<string> } = {}): Promise<RefreshSummary> {
   const { mints } = await getWatch(kv, wallet);
   const entries = deps.only ? mints.filter((m) => deps.only!.has(m.mint)) : mints;
-  const res = await mapLimit(entries, CONCURRENCY, (e) => refreshMint(kv, wallet, e, deps));
-  const items = res.flatMap((r) => (r.status === 'fulfilled' && r.value ? [r.value] : []));
+  const res = await mapLimit(entries, CONCURRENCY, (e) => compareMint(kv, wallet, e, deps));
+  const done = res.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
   const failed = res.filter((r) => r.status === 'rejected');
   for (const r of failed) console.error('[watch] check failed', r.reason instanceof Error ? r.reason.message : '');
-  await pushInbox(kv, wallet, items);
-  return { checked: entries.length - failed.length, failed: failed.length, notified: items.length };
+  await commit(kv, wallet, done);
+  return { checked: done.length, failed: failed.length, notified: done.filter((d) => d.item).length };
 }
 
 export { CONCURRENCY as CHECK_CONCURRENCY };

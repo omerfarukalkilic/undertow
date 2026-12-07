@@ -24,6 +24,7 @@ export function nextBatch(mints: string[], cursor: string | null, cap: number): 
 
 export interface CronSummary {
   wallets: number;
+  failedWallets: number;
   mints: number;
   skippedMints: number;
   failedMints: number;
@@ -59,6 +60,15 @@ export async function runDailyCheck(kv: KV, deps: CheckDeps & { maxMints?: numbe
   const res = await mapLimit(todo, CHECK_CONCURRENCY, (m) => checkMint(kv, m, deps));
   const ok = new Set(todo.filter((_, i) => res[i].status === 'fulfilled'));
   let notified = 0;
-  for (const wallet of pro) notified += (await refreshWallet(kv, wallet, { ...deps, only: ok })).notified;
-  return { wallets: pro.length, mints: ok.size, skippedMints: mints.size - todo.length, failedMints: todo.length - ok.size, notified };
+  let failedWallets = 0;
+  for (const wallet of pro) {
+    // one wallet's inbox write failing must not stop the others; its baselines did not advance, so it retries tomorrow
+    try {
+      notified += (await refreshWallet(kv, wallet, { ...deps, only: ok })).notified;
+    } catch (err) {
+      failedWallets += 1;
+      console.error('[watch] wallet refresh failed', err instanceof Error ? err.message : '');
+    }
+  }
+  return { wallets: pro.length, failedWallets, mints: ok.size, skippedMints: mints.size - todo.length, failedMints: todo.length - ok.size, notified };
 }

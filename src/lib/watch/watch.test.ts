@@ -132,6 +132,49 @@ describe('refreshWallet', () => {
   });
 });
 
+describe('refreshWallet write order', () => {
+  async function risen(state: Record<string, State>) {
+    await addWatch(kv, 'W', 'free', entry('A'), clock);
+    await refreshWallet(kv, 'W', { compute: fakeCompute(state), now: () => clock });
+    clock += 20 * 60_000;
+    state.A = { level: 'High' };
+  }
+
+  it('an inbox write failure loses nothing: the retry finds the change again', async () => {
+    const state: Record<string, State> = { A: { level: 'Low' } };
+    await risen(state);
+    const set = kv.set.bind(kv);
+    let fail = true;
+    vi.spyOn(kv, 'set').mockImplementation(async (k, v, o) => {
+      if (k.startsWith('inbox:') && fail) {
+        fail = false;
+        throw new Error('kv down');
+      }
+      return set(k, v, o);
+    });
+    await expect(refreshWallet(kv, 'W', { compute: fakeCompute(state), now: () => clock })).rejects.toThrow('kv down');
+    expect((await refreshWallet(kv, 'W', { compute: fakeCompute(state), now: () => clock })).notified).toBe(1);
+    expect((await getInbox(kv, 'W')).items[0].changes[0]).toMatchObject({ kind: 'level', from: 'Low', to: 'High' });
+  });
+
+  it('a baseline write failure after the inbox write does not show the change twice', async () => {
+    const state: Record<string, State> = { A: { level: 'Low' } };
+    await risen(state);
+    const set = kv.set.bind(kv);
+    let fail = true;
+    vi.spyOn(kv, 'set').mockImplementation(async (k, v, o) => {
+      if (k.startsWith('watchbase:') && fail) {
+        fail = false;
+        throw new Error('kv down');
+      }
+      return set(k, v, o);
+    });
+    await expect(refreshWallet(kv, 'W', { compute: fakeCompute(state), now: () => clock })).rejects.toThrow('kv down');
+    await refreshWallet(kv, 'W', { compute: fakeCompute(state), now: () => clock });
+    expect((await getInbox(kv, 'W')).items).toHaveLength(1);
+  });
+});
+
 describe('runDailyCheck', () => {
   it('checks Pro wallets only, each token once across wallets, capped per run', async () => {
     await grantPro(kv, 'P1', 'sig1', 30, () => clock);
@@ -143,7 +186,7 @@ describe('runDailyCheck', () => {
     const calls: string[] = [];
     const state: Record<string, State> = { A: { level: 'Low' }, B: { level: 'Low' }, C: { level: 'Low' } };
     const s1 = await runDailyCheck(kv, { compute: fakeCompute(state, calls), now: () => clock });
-    expect(s1).toEqual({ wallets: 2, mints: 2, skippedMints: 0, failedMints: 0, notified: 0 });
+    expect(s1).toEqual({ wallets: 2, failedWallets: 0, mints: 2, skippedMints: 0, failedMints: 0, notified: 0 });
     expect(calls.sort()).toEqual(['A', 'B']);
 
     clock += 24 * HOUR;
@@ -161,6 +204,27 @@ describe('cronAuthorized', () => {
     expect(cronAuthorized('Bearer s3cret-valuX', 's3cret-value')).toBe(false);
     expect(cronAuthorized('s3cret-value', 's3cret-value')).toBe(false);
     expect(cronAuthorized(null, 's3cret-value')).toBe(false);
+  });
+});
+
+describe('runDailyCheck, one wallet failing', () => {
+  it('the others still get their changes; the failed one is counted', async () => {
+    for (const w of ['P1', 'P2']) {
+      await grantPro(kv, w, `sig-${w}`, 30, () => clock);
+      await addWatch(kv, w, 'pro', entry('A'), clock);
+    }
+    const state: Record<string, State> = { A: { level: 'Low' } };
+    await runDailyCheck(kv, { compute: fakeCompute(state), now: () => clock });
+    clock += 24 * HOUR;
+    state.A = { level: 'High' };
+    const set = kv.set.bind(kv);
+    vi.spyOn(kv, 'set').mockImplementation(async (k, v, o) => {
+      if (k === 'inbox:P1') throw new Error('kv down');
+      return set(k, v, o);
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await runDailyCheck(kv, { compute: fakeCompute(state), now: () => clock })).toMatchObject({ wallets: 2, failedWallets: 1, notified: 1 });
+    expect((await getInbox(kv, 'P2')).items).toHaveLength(1);
   });
 });
 
