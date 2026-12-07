@@ -14,6 +14,7 @@ const VIEWS = [
   'ai_unavailable',
   'budget_exhausted',
   'not_rated',
+  'revisit',
   'loading',
   'unauthorized',
   'quota',
@@ -52,6 +53,27 @@ export function DevStates(p: { analysis: AnalysisResult; noAi: AnalysisResult; s
       {view === 'report' && <ReportView result={p.analysis} />}
       {view === 'ai_unavailable' && <ReportView result={{ ...p.noAi, reportError: 'ai_unavailable' }} />}
       {view === 'budget_exhausted' && <ReportView result={p.noAi} />}
+      {view === 'revisit' && (
+        <ReportView
+          result={{
+            ...p.analysis,
+            revisit: {
+              since: new Date(Date.parse(p.analysis.generatedAt) - 2 * 86_400_000).toISOString(),
+              changes: [
+                { kind: 'level', from: 'Medium', to: p.analysis.level, worse: true },
+                ...p.analysis.signals
+                  .filter((s) => s.status === 'ok' && s.severity !== 'none')
+                  .slice(0, 2)
+                  .map((s) => ({ kind: 'signal' as const, id: s.id, from: 'none' as const, to: s.severity, worse: true, summary: s.summary, evidence: s.evidence })),
+                ...p.analysis.timeline
+                  .filter((e) => e.origin === 'code')
+                  .slice(0, 2)
+                  .map((e) => ({ kind: 'event' as const, event: { at: e.at, kind: e.kind, severity: e.severity ?? 'medium', summary: e.summary, evidence: e.evidence } })),
+              ],
+            },
+          }}
+        />
+      )}
       {view === 'not_rated' && (
         <ReportView
           result={{
@@ -63,7 +85,7 @@ export function DevStates(p: { analysis: AnalysisResult; noAi: AnalysisResult; s
       {view === 'loading' && <AnalysisStepper />}
       {view === 'search' && <SearchBox initial={p.search} />}
       {view === 'scan' && <WalletScan initial={p.scan} />}
-      {!['report', 'ai_unavailable', 'budget_exhausted', 'not_rated', 'loading', 'search', 'scan'].includes(view) && (
+      {!['report', 'ai_unavailable', 'budget_exhausted', 'not_rated', 'revisit', 'loading', 'search', 'scan'].includes(view) && (
         <AnalysisFailure kind={view as FailureKind} onRetry={noop} onSignedIn={noop} />
       )}
     </div>

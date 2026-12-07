@@ -26,6 +26,7 @@ import {
 import { keptFigures, RESULT_CAP_BYTES, shrinkEvidence } from '@/lib/slim-evidence';
 import { isEmptyReport, verifyReport } from '@/lib/verify';
 import { checkCoverage } from '@/lib/report-state';
+import type { Revisit } from '@/lib/revisit/diff';
 
 /*
  * Analysis orchestration (brief, Task 12).
@@ -52,6 +53,8 @@ export interface AnalysisResult {
   availability: Record<AvailabilityKey, Availability>;
   generatedAt: string;
   cached: boolean;
+  /** per viewer, never cached: what changed since this wallet's earlier look (lib/revisit) */
+  revisit?: Revisit;
 }
 
 export type AnalyzeError = 'quota_exceeded' | 'budget_exhausted' | 'not_found' | 'upstream' | 'in_progress';
@@ -151,6 +154,7 @@ function buildResult(mint: string, p: Prepared, store: EvidenceStore, extra: Pic
 function forCache(result: AnalysisResult): Omit<AnalysisResult, 'cached'> {
   const v: Partial<AnalysisResult> = { ...result };
   delete v.cached;
+  delete v.revisit;
   return v as Omit<AnalysisResult, 'cached'>;
 }
 

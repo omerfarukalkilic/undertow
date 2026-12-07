@@ -6,6 +6,7 @@ import type { Signal } from '@/lib/signals/types';
 import { Address } from '@/components/address';
 import { EvidenceTags } from '@/components/evidence-tag';
 import { LevelBadge, NotRatedBadge } from '@/components/level-badge';
+import { RevisitCard } from '@/components/report/revisit-card';
 import { Notice } from '@/components/notice';
 import { LinkButton } from '@/components/button';
 import { notInline, ProseWithEvidence } from '@/components/report/prose';
@@ -84,6 +85,8 @@ export function ReportView({ result, noReportAction, archived = false, preview =
       )}
       </div>
 
+
+      {result.revisit && <RevisitCard revisit={result.revisit} generatedAt={result.generatedAt} evidenceIds={evidenceIds} />}
 
       {!r && <NoReportNotice reason={result.reportError} action={noReportAction} />}
 

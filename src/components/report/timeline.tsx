@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ProseWithEvidence } from '@/components/report/prose';
 import { VolumeLandscape } from './volume-landscape';
 import { SaleActivity } from './sale-activity';
@@ -12,7 +12,12 @@ import { eventSeverity, featuredEvent } from '@/lib/signals/event-rank';
 import type { TimelineEvent } from '@/lib/signals/events';
 import type { Signal } from '@/lib/signals/types';
 
-const titles = { ...EVENT_LABEL, large_sell: 'Large sell', volume_spike: 'Volume spike', holder_drop: 'Holder drop', holder_spike: 'Holder spike' };
+export const EVENT_TITLE = { ...EVENT_LABEL, large_sell: 'Large sell', volume_spike: 'Volume spike', holder_drop: 'Holder drop', holder_spike: 'Holder spike' };
+const titles = EVENT_TITLE;
+
+/** Window event that selects a timeline event (the "since you last looked" card links to its events this way). */
+export const SELECT_EVENT = 'timeline:select';
+export type SelectEventDetail = { at: string; kind: TimelineEvent['kind'] };
 
 function RecordDetail({ source, at }: { source: Evidence; at: string }) {
   const value = source.value;
@@ -33,6 +38,15 @@ export function Timeline({ events, signals, evidence, generatedAt, archived }: {
   const severity = (e: TimelineEvent) => eventSeverity(e, signals);
   const featured = featuredEvent(events, signals);
   const index = selected !== null && selected < events.length ? selected : featured;
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<SelectEventDetail>).detail;
+      const i = events.findIndex((x) => x.at === d.at && x.kind === d.kind && x.origin === 'code');
+      if (i >= 0) select(i);
+    };
+    window.addEventListener(SELECT_EVENT, on);
+    return () => window.removeEventListener(SELECT_EVENT, on);
+  }, [events]);
   const event = events[index];
   const spike = events.findIndex(e=>e.kind==='volume_spike');
   const chart = <VolumeLandscape evidence={evidence} generatedAt={generatedAt} archived={archived} onPeak={spike>=0?()=>select(spike):undefined}/>;
