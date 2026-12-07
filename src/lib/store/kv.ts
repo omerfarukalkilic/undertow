@@ -11,6 +11,11 @@ export interface KV {
   del(k: string): Promise<void>;
   /** Atomic read-and-delete (single use). Returns null when absent or expired. */
   take<T>(k: string): Promise<T | null>;
+  /** Atomic set add / remove of one string member (Redis SADD / SREM): no read-modify-write, no lost update. */
+  sadd(k: string, member: string): Promise<void>;
+  srem(k: string, member: string): Promise<void>;
+  /** All members, in no particular order; [] when the set does not exist. */
+  smembers(k: string): Promise<string[]>;
 }
 
 type Entry = { v: unknown; exp?: number };
@@ -62,6 +67,31 @@ export class MemoryKV implements KV {
     this.m.delete(k);
     return e.v as T;
   }
+
+  private setOf(k: string): Set<string> | undefined {
+    const v = this.live(k)?.v;
+    if (v === undefined) return undefined;
+    if (!(v instanceof Set)) throw new Error('WRONGTYPE: not a set'); // as Redis does
+    return v as Set<string>;
+  }
+
+  // Set operations: synchronous between read and write, so atomic within one JS process.
+  async sadd(k: string, member: string): Promise<void> {
+    const cur = this.setOf(k);
+    if (cur) cur.add(member);
+    else this.m.set(k, { v: new Set([member]) });
+  }
+
+  async srem(k: string, member: string): Promise<void> {
+    const cur = this.setOf(k);
+    if (!cur) return;
+    cur.delete(member);
+    if (!cur.size) this.m.delete(k); // Redis drops an empty set
+  }
+
+  async smembers(k: string): Promise<string[]> {
+    return [...(this.setOf(k) ?? [])];
+  }
 }
 
 /** Upstash REST client; values are JSON-(de)serialized by @upstash/redis. */
@@ -100,6 +130,19 @@ export class UpstashKV implements KV {
   // GETDEL is a single atomic Redis command, so concurrent takes cannot both win.
   async take<T>(k: string): Promise<T | null> {
     return (await this.r.getdel<T>(k)) ?? null;
+  }
+
+  async sadd(k: string, member: string): Promise<void> {
+    await this.r.sadd(k, member);
+  }
+
+  async srem(k: string, member: string): Promise<void> {
+    await this.r.srem(k, member);
+  }
+
+  async smembers(k: string): Promise<string[]> {
+    // members are base58 addresses: never JSON, so @upstash/redis returns them as the strings they are
+    return (await this.r.smembers<string[]>(k)).map(String);
   }
 }
 

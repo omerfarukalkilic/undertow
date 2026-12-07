@@ -9,7 +9,8 @@ export type Plan = keyof typeof WATCH_LIMITS;
 const WATCH_TTL_SEC = 90 * 86_400; // refreshed on every write: a list unused for 90 days goes away
 export const INBOX_MAX = 50;
 export const INBOX_TTL_SEC = 14 * 86_400;
-const INDEX_KEY = 'watch:wallets';
+// a Redis set (new key: never the JSON array an earlier build wrote)
+const INDEX_KEY = 'watch:pro';
 
 export interface WatchEntry {
   mint: string;
@@ -43,18 +44,17 @@ export async function getWatch(kv: KV, wallet: string): Promise<WatchList> {
 }
 
 /**
- * Pro wallets with a list: the daily check's work list. Pro only, so free sign-ins cannot grow it, and nothing is ever
- * dropped for size (Pro needs a payment, which bounds it). Best effort: a lost concurrent write is repaired by healIndex.
+ * Pro wallets with a list: the daily check's work list. Pro only, so free sign-ins cannot grow it, and nothing is
+ * ever dropped for size (Pro needs a payment, which bounds it). A Redis set: adds and removes are atomic.
  */
 export async function watchedWallets(kv: KV): Promise<string[]> {
-  return (await kv.get<string[]>(INDEX_KEY)) ?? [];
+  return kv.smembers(INDEX_KEY);
 }
 
-/** Keep `wallet` in the index exactly while `include` (a Pro wallet with a list); called on list reads and writes. */
+/** Keep `wallet` in the index exactly while `include` (a Pro wallet with a list). Idempotent. */
 export async function healIndex(kv: KV, wallet: string, include: boolean): Promise<void> {
-  const idx = await watchedWallets(kv);
-  if (idx.includes(wallet) === include) return;
-  await kv.set(INDEX_KEY, include ? [...idx, wallet] : idx.filter((w) => w !== wallet));
+  if (include) await kv.sadd(INDEX_KEY, wallet);
+  else await kv.srem(INDEX_KEY, wallet);
 }
 
 export type AddOutcome = { ok: true; list: WatchList } | { ok: false; error: 'limit'; limit: number };

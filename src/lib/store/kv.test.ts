@@ -61,6 +61,34 @@ describe('MemoryKV', () => {
   });
 });
 
+describe('MemoryKV sets', () => {
+  it('sadd / srem / smembers, duplicates ignored, an empty set disappears', async () => {
+    const kv = new MemoryKV();
+    expect(await kv.smembers('s')).toEqual([]);
+    await kv.sadd('s', 'a');
+    await kv.sadd('s', 'b');
+    await kv.sadd('s', 'a');
+    expect((await kv.smembers('s')).sort()).toEqual(['a', 'b']);
+    await kv.srem('s', 'a');
+    await kv.srem('s', 'missing');
+    expect(await kv.smembers('s')).toEqual(['b']);
+    await kv.srem('s', 'b');
+    expect(await kv.get('s')).toBeNull();
+  });
+
+  it('concurrent adds are all kept (no read-modify-write)', async () => {
+    const kv = new MemoryKV();
+    await Promise.all(Array.from({ length: 20 }, (_, i) => kv.sadd('s', `w${i}`)));
+    expect(await kv.smembers('s')).toHaveLength(20);
+  });
+
+  it('a set op on a plain value fails like Redis WRONGTYPE', async () => {
+    const kv = new MemoryKV();
+    await kv.set('x', ['a']);
+    await expect(kv.sadd('x', 'b')).rejects.toThrow('WRONGTYPE');
+  });
+});
+
 describe('getKV', () => {
   afterEach(() => {
     vi.unstubAllEnvs();

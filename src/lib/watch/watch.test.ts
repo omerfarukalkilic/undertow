@@ -69,6 +69,11 @@ describe('watch store', () => {
 });
 
 describe('index', () => {
+  it('concurrent Pro adds from many wallets all land in the index', async () => {
+    await Promise.all(Array.from({ length: 20 }, (_, i) => addWatch(kv, `P${i}`, 'pro', entry('A'), clock)));
+    expect(await watchedWallets(kv)).toHaveLength(20);
+  });
+
   it('free sign-ins cannot push Pro wallets out of the daily check', async () => {
     await addWatch(kv, 'PRO', 'pro', entry('A'), clock);
     for (let i = 0; i < 50; i++) await addWatch(kv, `F${i}`, 'free', entry('A'), clock);
