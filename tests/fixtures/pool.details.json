@@ -1,0 +1,21 @@
+{
+  "data": {
+    "id": "solana_POOL_001",
+    "type": "pool",
+    "attributes": {
+      "address": "POOL_001",
+      "name": "JUP / SOL",
+      "pool_created_at": "2026-01-01T00:00:00Z",
+      "reserve_in_usd": "1500000.5",
+      "locked_liquidity_percentage": "99.82",
+      "volume_usd": { "m5": "100", "m15": "300", "m30": "600", "h1": "1200", "h6": "9000", "h24": "50000" },
+      "buy_volume_usd": { "m5": "60", "m15": "150", "m30": "300", "h1": "700", "h6": "4000", "h24": "21000" },
+      "sell_volume_usd": { "m5": "40", "m15": "150", "m30": "300", "h1": "500", "h6": "5000", "h24": "29000" },
+      "net_buy_volume_usd": { "m5": "20", "m15": "0", "m30": "0", "h1": "200", "h6": "-1000", "h24": "-8000" },
+      "base_token_balance": "1000000",
+      "base_token_liquidity_usd": "700000.25",
+      "quote_token_balance": "5000",
+      "quote_token_liquidity_usd": "800000.25"
+    }
+  }
+}

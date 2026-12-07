@@ -1,0 +1,270 @@
+{
+  "coins": [
+    {
+      "id": "bonk",
+      "name": "Bonk",
+      "api_symbol": "bonk",
+      "symbol": "BONK",
+      "market_cap_rank": 164,
+      "thumb": "https://example.invalid/image.png",
+      "large": "https://example.invalid/image.png"
+    },
+    {
+      "id": "dogebonk",
+      "name": "DogeBonk",
+      "api_symbol": "dogebonk",
+      "symbol": "DOBO",
+      "market_cap_rank": 2266,
+      "thumb": "https://example.invalid/image.png",
+      "large": "https://example.invalid/image.png"
+    },
+    {
+      "id": "bonkearn",
+      "name": "BonkEarn",
+      "api_symbol": "bonkearn",
+      "symbol": "BERN",
+      "market_cap_rank": 3053,
+      "thumb": "https://example.invalid/image.png",
+      "large": "https://example.invalid/image.png"
+    },
+    {
+      "id": "babybonk-3",
+      "name": "BabyBonk",
+      "api_symbol": "babybonk-3",
+      "symbol": "BABYBONK",
+      "market_cap_rank": 3437,
+      "thumb": "https://example.invalid/image.png",
+      "large": "https://example.invalid/image.png"
+    },
+    {
+      "id": "bitci-bonk",
+      "name": "Bitci Bonk",
+      "api_symbol": "bitci-bonk",
+      "symbol": "BBK",
+      "market_cap_rank": 3872,
+      "thumb": "https://example.invalid/image.png",
+      "large": "https://example.invalid/image.png"
+    },
+    {
+      "id": "bag-on-bonk",
+      "name": "Bag on Bonk",
+      "api_symbol": "bag-on-bonk",
+      "symbol": "BAG",
+      "market_cap_rank": 4630,
+      "thumb": "https://example.invalid/image.png",
+      "large": "https://example.invalid/image.png"
+    },
+    {
+      "id": "let-s-bonk-ai",
+      "name": "Let's Bonk AI",
+      "api_symbol": "let-s-bonk-ai",
+      "symbol": "BONKAI",
+      "market_cap_rank": 4950,
+      "thumb": "https://example.invalid/image.png",
+      "large": "https://example.invalid/image.png"
+    },
+    {
+      "id": "lets-bonk",
+      "name": "Let's BONK",
+      "api_symbol": "lets-bonk",
+      "symbol": "LETSBONK",
+      "market_cap_rank": 4987,
+      "thumb": "https://example.invalid/image.png",
+      "large": "https://example.invalid/image.png"
+    },
+    {
+      "id": "dogebonk-eth",
+      "name": "DogeBonk",
+      "api_symbol": "dogebonk-eth",
+      "symbol": "DOBO",
+      "market_cap_rank": 5077,
+      "thumb": "https://example.invalid/image.png",
+      "large": "https://example.invalid/image.png"
+    },
+    {
+      "id": "bonk-level-saviour-2",
+      "name": "Bonk Level Saviour",
+      "api_symbol": "bonk-level-saviour-2",
+      "symbol": "SAVIOUR",
+      "market_cap_rank": 5629,
+      "thumb": "https://example.invalid/image.png",
+      "large": "https://example.invalid/image.png"
+    },
+    {
+      "id": "king-bonk",
+      "name": "King Bonk",
+      "api_symbol": "king-bonk",
+      "symbol": "KINGBONK",
+      "market_cap_rank": 6087,
+      "thumb": "https://example.invalid/image.png",
+      "large": "https://example.invalid/image.png"
+    },
+    {
+      "id": "bonkwifhat",
+      "name": "bonkwifhat",
+      "api_symbol": "bonkwifhat",
+      "symbol": "BIF",
+      "market_cap_rank": 6360,
+      "thumb": "https://example.invalid/image.png",
+      "large": "https://example.invalid/image.png"
+    },
+    {
+      "id": "bonk-on-base",
+      "name": "Bonk On Base",
+      "api_symbol": "bonk-on-base",
+      "symbol": "BONK",
+      "market_cap_rank": 6801,
+      "thumb": "https://example.invalid/image.png",
+      "large": "https://example.invalid/image.png"
+    },
+    {
+      "id": "babybonk",
+      "name": "BabyBonk [OLD]",
+      "api_symbol": "babybonk",
+      "symbol": "BABYBONK",
+      "market_cap_rank": 7168,
+      "thumb": "https://example.invalid/image.png",
+      "large": "https://example.invalid/image.png"
+    },
+    {
+      "id": "babybonk-4",
+      "name": "Babybonk",
+      "api_symbol": "babybonk-4",
+      "symbol": "BABYBONK",
+      "market_cap_rank": 7782,
+      "thumb": "https://example.invalid/image.png",
+      "large": "https://example.invalid/image.png"
+    },
+    {
+      "id": "bonk-on-eth",
+      "name": "BONK on ETH",
+      "api_symbol": "bonk-on-eth",
+      "symbol": "BONK",
+      "market_cap_rank": 8374,
+      "thumb": "https://example.invalid/image.png",
+      "large": "https://example.invalid/image.png"
+    },
+    {
+      "id": "bonker-2",
+      "name": "Bonker",
+      "api_symbol": "bonker-2",
+      "symbol": "BONKER",
+      "market_cap_rank": 8682,
+      "thumb": "https://example.invalid/image.png",
+      "large": "https://example.invalid/image.png"
+    },
+    {
+      "id": "bonk-2-0-sol",
+      "name": "Bonk 2.0 (Sol)",
+      "api_symbol": "bonk-2-0-sol",
+      "symbol": "BONK2.0",
+      "market_cap_rank": 8821,
+      "thumb": "https://example.invalid/image.png",
+      "large": "https://example.invalid/image.png"
+    },
+    {
+      "id": "babybonk-2",
+      "name": "BabyBonk",
+      "api_symbol": "babybonk-2",
+      "symbol": "BABYBONK",
+      "market_cap_rank": 9017,
+      "thumb": "https://example.invalid/image.png",
+      "large": "https://example.invalid/image.png"
+    },
+    {
+      "id": "based-bonk",
+      "name": "Based Bonk",
+      "api_symbol": "based-bonk",
+      "symbol": "BONK",
+      "market_cap_rank": 9349,
+      "thumb": "https://example.invalid/image.png",
+      "large": "https://example.invalid/image.png"
+    },
+    {
+      "id": "bonkey-2",
+      "name": "BONKEY",
+      "api_symbol": "bonkey-2",
+      "symbol": "BONKEY",
+      "market_cap_rank": 9518,
+      "thumb": "https://example.invalid/image.png",
+      "large": "https://example.invalid/image.png"
+    },
+    {
+      "id": "bonk-guy-was-right",
+      "name": "BONK GUY WAS RIGHT",
+      "api_symbol": "bonk-guy-was-right",
+      "symbol": "UNIPCS",
+      "market_cap_rank": 10866,
+      "thumb": "https://example.invalid/image.png",
+      "large": "https://example.invalid/image.png"
+    },
+    {
+      "id": "bonkyo",
+      "name": "Bonkyo",
+      "api_symbol": "bonkyo",
+      "symbol": "BONKYO",
+      "market_cap_rank": 10990,
+      "thumb": "https://example.invalid/image.png",
+      "large": "https://example.invalid/image.png"
+    },
+    {
+      "id": "som-bonkmon-fraud",
+      "name": "Som Bonkmon Fraud",
+      "api_symbol": "som-bonkmon-fraud",
+      "symbol": "SBF",
+      "market_cap_rank": 11000,
+      "thumb": "https://example.invalid/image.png",
+      "large": "https://example.invalid/image.png"
+    },
+    {
+      "id": "bonkey",
+      "name": "Bonkey",
+      "api_symbol": "bonkey",
+      "symbol": "BONKEY",
+      "market_cap_rank": 11355,
+      "thumb": "https://example.invalid/image.png",
+      "large": "https://example.invalid/image.png"
+    }
+  ],
+  "rwas": [],
+  "exchanges": [],
+  "icos": [],
+  "categories": [
+    {
+      "id": "letsbonk-fun-ecosystem",
+      "name": "BONK.fun Ecosystem"
+    }
+  ],
+  "nfts": [
+    {
+      "id": "bonk-puppets",
+      "name": "Bonk Puppets",
+      "symbol": "BPW",
+      "thumb": "https://example.invalid/image.png"
+    },
+    {
+      "id": "bonkznft",
+      "name": "Bonkz",
+      "symbol": "BONKZ",
+      "thumb": "https://example.invalid/image.png"
+    },
+    {
+      "id": "bonkler",
+      "name": "Bonkler",
+      "symbol": "BNKLR",
+      "thumb": "https://example.invalid/image.png"
+    },
+    {
+      "id": "bonkz",
+      "name": "BONKz (Unrevealed)",
+      "symbol": "BONKZ",
+      "thumb": "https://example.invalid/image.png"
+    },
+    {
+      "id": "bonkers-bears",
+      "name": "Bonkers Bears",
+      "symbol": "BBEARS",
+      "thumb": "https://example.invalid/image.png"
+    }
+  ]
+}

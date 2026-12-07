@@ -1,0 +1,2287 @@
+{
+ "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+ "name": "Jupiter",
+ "symbol": "JUP",
+ "level": "High",
+ "signals": [
+  {
+   "id": "mint_authority",
+   "status": "ok",
+   "severity": "none",
+   "value": false,
+   "summary": "Mint authority is revoked",
+   "evidence": [
+    "E23"
+   ]
+  },
+  {
+   "id": "freeze_authority",
+   "status": "ok",
+   "severity": "none",
+   "value": false,
+   "summary": "Freeze authority is revoked",
+   "evidence": [
+    "E23"
+   ]
+  },
+  {
+   "id": "top10_share",
+   "status": "ok",
+   "severity": "medium",
+   "value": 64.67500000000001,
+   "summary": "Top 10 holders own 64.7% of supply",
+   "evidence": [
+    "E24",
+    "E29"
+   ]
+  },
+  {
+   "id": "liquidity",
+   "status": "ok",
+   "severity": "none",
+   "value": 3185862.318399999,
+   "summary": "Total liquidity is $3185862 across 20 pools",
+   "evidence": [
+    "E2",
+    "E3",
+    "E4",
+    "E5",
+    "E6",
+    "E7",
+    "E8",
+    "E9",
+    "E10",
+    "E11",
+    "E12",
+    "E13",
+    "E14",
+    "E15",
+    "E16",
+    "E17",
+    "E18",
+    "E19",
+    "E20",
+    "E21",
+    "E30"
+   ]
+  },
+  {
+   "id": "vol_liq_ratio",
+   "status": "ok",
+   "severity": "none",
+   "value": 1.3179717858798197,
+   "summary": "24h volume is 1.3x liquidity ($1853795 vs $1406551)",
+   "evidence": [
+    "E2",
+    "E31"
+   ]
+  },
+  {
+   "id": "buy_sell_imbalance",
+   "status": "ok",
+   "severity": "none",
+   "value": 1.380952380952381,
+   "summary": "24h sell volume is 1.4x buy volume",
+   "evidence": [
+    "E27",
+    "E32"
+   ]
+  },
+  {
+   "id": "pool_age",
+   "status": "ok",
+   "severity": "none",
+   "value": 992.4085300925926,
+   "summary": "Most liquid pool is 992.4 days old",
+   "evidence": [
+    "E2",
+    "E33"
+   ]
+  },
+  {
+   "id": "price_move",
+   "status": "ok",
+   "severity": "none",
+   "value": 16.73,
+   "summary": "Price moved 16.7% in 24h",
+   "evidence": [
+    "E2",
+    "E34"
+   ]
+  },
+  {
+   "id": "fdv_liq_ratio",
+   "status": "ok",
+   "severity": "medium",
+   "value": 445.92485086003035,
+   "summary": "FDV is 445.9x liquidity ($1420655179 vs $3185862)",
+   "evidence": [
+    "E2",
+    "E3",
+    "E4",
+    "E5",
+    "E6",
+    "E7",
+    "E8",
+    "E9",
+    "E10",
+    "E11",
+    "E12",
+    "E13",
+    "E14",
+    "E15",
+    "E16",
+    "E17",
+    "E18",
+    "E19",
+    "E20",
+    "E21",
+    "E35"
+   ]
+  },
+  {
+   "id": "gt_score",
+   "status": "ok",
+   "severity": "none",
+   "value": 89.6103896103896,
+   "summary": "GeckoTerminal score is 89.6 out of 100",
+   "evidence": [
+    "E22",
+    "E36"
+   ]
+  },
+  {
+   "id": "holder_trend",
+   "status": "unavailable",
+   "severity": "none",
+   "value": null,
+   "summary": "Holder trend: data unavailable",
+   "evidence": []
+  },
+  {
+   "id": "dev_holding",
+   "status": "ok",
+   "severity": "none",
+   "value": 3.5,
+   "summary": "Developer wallet holds 3.5% of supply",
+   "evidence": [
+    "E22",
+    "E37"
+   ]
+  },
+  {
+   "id": "lp_locked",
+   "status": "ok",
+   "severity": "none",
+   "value": 99.82,
+   "summary": "99.8% of liquidity is locked",
+   "evidence": [
+    "E27",
+    "E38"
+   ]
+  },
+  {
+   "id": "event_liquidity_drop",
+   "status": "ok",
+   "severity": "none",
+   "value": 0,
+   "summary": "No suspected liquidity pulls in hours with trade data (last 0.5 hours)",
+   "evidence": [
+    "E26",
+    "E25",
+    "E2"
+   ]
+  },
+  {
+   "id": "event_holder_drop",
+   "status": "unavailable",
+   "severity": "none",
+   "value": null,
+   "summary": "holder drops: data unavailable",
+   "evidence": []
+  },
+  {
+   "id": "event_holder_spike",
+   "status": "unavailable",
+   "severity": "none",
+   "value": null,
+   "summary": "holder spikes: data unavailable",
+   "evidence": []
+  },
+  {
+   "id": "event_large_sell",
+   "status": "ok",
+   "severity": "none",
+   "value": 0,
+   "summary": "No large sells in the last 0.5 hours of trades",
+   "evidence": [
+    "E25",
+    "E2"
+   ]
+  },
+  {
+   "id": "event_repeated_sells",
+   "status": "ok",
+   "severity": "none",
+   "value": 0,
+   "summary": "No repeated sells in the last 0.5 hours of trades",
+   "evidence": [
+    "E25",
+    "E2"
+   ]
+  },
+  {
+   "id": "event_volume_spike",
+   "status": "ok",
+   "severity": "medium",
+   "value": 1,
+   "summary": "Hourly volume $1,594,532 is 29.7x the 7d hourly median ($53,770)",
+   "evidence": [
+    "E26"
+   ]
+  },
+  {
+   "id": "event_pump_dump",
+   "status": "ok",
+   "severity": "none",
+   "value": 0,
+   "summary": "No pump and dumps in the hourly candles over 168 hours",
+   "evidence": [
+    "E26"
+   ]
+  },
+  {
+   "id": "event_new_pool_drain",
+   "status": "ok",
+   "severity": "none",
+   "value": 0,
+   "summary": "Pool older than 7 days; its first 72 hours are outside the checked window",
+   "evidence": [
+    "E2"
+   ]
+  },
+  {
+   "id": "event_dev_sell",
+   "status": "ok",
+   "severity": "none",
+   "value": 0,
+   "summary": "No developer sells in the developer trades of the last 7 days",
+   "evidence": [
+    "E28",
+    "E2"
+   ]
+  }
+ ],
+ "timeline": [
+  {
+   "at": "2026-12-04T22:00:00.000Z",
+   "kind": "volume_spike",
+   "magnitude": 29.65482745129861,
+   "summary": "Hourly volume $1,594,532 is 29.7x the 7d hourly median ($53,770)",
+   "evidence": [
+    "E26"
+   ],
+   "origin": "code"
+  },
+  {
+   "at": "2026-12-06T11:55:20Z",
+   "kind": "large_sell",
+   "magnitude": 3549.029676495257,
+   "summary": "Largest sell in the last day: $3,549 in one trade.",
+   "evidence": [
+    "E25"
+   ],
+   "origin": "agent"
+  }
+ ],
+ "report": {
+  "summary": "Top 10 holders own 64.7% of supply. Valuation is 445.9x the liquidity that backs it.",
+  "keyPoints": [
+   {
+    "text": "Top 10 holders own 64.7% of supply.",
+    "figures": [
+     {
+      "value": 64.67500000000001,
+      "evidence": "E29",
+      "path": "value",
+      "unit": "pct"
+     }
+    ]
+   },
+   {
+    "text": "FDV is 445.9x total liquidity, so a large valuation rests on thin pools.",
+    "figures": [
+     {
+      "value": 445.92485086003035,
+      "evidence": "E35",
+      "path": "value"
+     }
+    ]
+   },
+   {
+    "text": "Mint and freeze authority are both revoked: supply cannot be inflated and wallets cannot be frozen.",
+    "figures": []
+   }
+  ],
+  "findings": [
+   {
+    "text": "99.8% of liquidity in the top pool is locked.",
+    "figures": [
+     {
+      "value": 99.82,
+      "evidence": "E38",
+      "path": "value",
+      "unit": "pct"
+     }
+    ]
+   }
+  ],
+  "agentEvents": [
+   {
+    "at": "2026-12-06T11:55:20Z",
+    "kind": "large_sell",
+    "magnitude": 3549.029676495257,
+    "summary": "Largest sell in the last day: $3,549 in one trade.",
+    "evidence": [
+     "E25"
+    ],
+    "origin": "agent"
+   }
+  ],
+  "rejected": [
+   {
+    "claim": "The developer wallet holds 12% of supply.",
+    "reason": "value_mismatch"
+   },
+   {
+    "claim": "Liquidity fell 40% over the week.",
+    "reason": "unbacked_number"
+   }
+  ]
+ },
+ "trace": [
+  {
+   "tool": "get_top_holders",
+   "input": {
+    "limit": 10
+   },
+   "evidenceAdded": []
+  },
+  {
+   "tool": "get_trades",
+   "input": {
+    "pool": "POOL_001",
+    "minUsd": 1000
+   },
+   "evidenceAdded": []
+  },
+  {
+   "tool": "get_ohlcv",
+   "input": {
+    "pool": "POOL_001",
+    "timeframe": "hour"
+   },
+   "evidenceAdded": []
+  },
+  {
+   "tool": "get_pool_details",
+   "input": {
+    "pool": "POOL_001"
+   },
+   "evidenceAdded": []
+  },
+  {
+   "tool": "submit_report",
+   "input": {
+    "keyPoints": 3,
+    "findings": 3,
+    "agentEvents": 1
+   },
+   "evidenceAdded": []
+  }
+ ],
+ "evidence": [
+  {
+   "id": "E1",
+   "source": "coingecko:token_pools",
+   "label": "Pool list JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+   "fetchedAt": "2026-12-06T13:55:20.338Z",
+   "value": {
+    "items": [
+     {
+      "address": "POOL_001",
+      "name": "JUP / SOL",
+      "poolCreatedAt": "2024-03-19T03:11:43Z",
+      "reserveUsd": 1406551.1739,
+      "fdvUsd": 1420655179.19311,
+      "marketCapUsd": 687267959.041664,
+      "priceChange": {
+       "m5": 0,
+       "m15": 0.916,
+       "m30": -0.222,
+       "h1": 0.85,
+       "h6": 6.31,
+       "h24": 16.73
+      },
+      "volumeUsd": {
+       "m5": 69.1740819578,
+       "m15": 21020.2668515174,
+       "m30": 82930.5959798706,
+       "h1": 101497.272023052,
+       "h6": 396561.26010689,
+       "h24": 1853794.76259634
+      },
+      "tx24h": {
+       "buys": 1051,
+       "sells": 1068,
+       "buyers": 179,
+       "sellers": 140,
+       "unique_traders": 245
+      },
+      "dexId": "meteora"
+     },
+     {
+      "address": "POOL_002",
+      "name": "JUP / SOL",
+      "poolCreatedAt": "2026-05-01T00:00:03Z",
+      "reserveUsd": 418274.9039,
+      "fdvUsd": 1416428917.26158,
+      "marketCapUsd": 685223427.437799,
+      "priceChange": {
+       "m5": 0.52,
+       "m15": 0.714,
+       "m30": -0.273,
+       "h1": 1.5,
+       "h6": 6.56,
+       "h24": 15.19
+      },
+      "volumeUsd": {
+       "m5": 15312.7671567949,
+       "m15": 60157.5045202494,
+       "m30": 106077.238450328,
+       "h1": 206867.493155637,
+       "h6": 669111.048153728,
+       "h24": 2444539.95534617
+      },
+      "tx24h": {
+       "buys": 11932,
+       "sells": 11984,
+       "buyers": 1217,
+       "sellers": 1093,
+       "unique_traders": 1989
+      },
+      "dexId": "orca"
+     },
+     {
+      "address": "POOL_003",
+      "name": "JUP / USDC",
+      "poolCreatedAt": "2024-05-27T22:12:00Z",
+      "reserveUsd": 183796.9618,
+      "fdvUsd": 1411518180.99467,
+      "marketCapUsd": 682847768.839582,
+      "priceChange": {
+       "m5": 0,
+       "m15": 0.246,
+       "m30": -0.924,
+       "h1": 1.02,
+       "h6": 6.27,
+       "h24": 13.98
+      },
+      "volumeUsd": {
+       "m5": 0,
+       "m15": 1410.9027934392,
+       "m30": 4598.9642567463,
+       "h1": 14188.1174333741,
+       "h6": 54969.772574515,
+       "h24": 372730.9684443
+      },
+      "tx24h": {
+       "buys": 1040,
+       "sells": 913,
+       "buyers": 221,
+       "sellers": 193,
+       "unique_traders": 327
+      },
+      "dexId": "meteora"
+     },
+     {
+      "address": "POOL_004",
+      "name": "JUP / USDC",
+      "poolCreatedAt": "2026-06-16T00:25:35Z",
+      "reserveUsd": 67269.9812,
+      "fdvUsd": 1417985292.89464,
+      "marketCapUsd": 685976352.651814,
+      "priceChange": {
+       "m5": 0.01,
+       "m15": 0.816,
+       "m30": 0.586,
+       "h1": 1.72,
+       "h6": 7,
+       "h24": 14.97
+      },
+      "volumeUsd": {
+       "m5": 913.2614495068,
+       "m15": 7530.579020204,
+       "m30": 15183.0357651225,
+       "h1": 26687.8374869274,
+       "h6": 136037.792223962,
+       "h24": 659666.231562226
+      },
+      "tx24h": {
+       "buys": 2521,
+       "sells": 4743,
+       "buyers": 428,
+       "sellers": 634,
+       "unique_traders": 934
+      },
+      "dexId": "zerofi"
+     },
+     {
+      "address": "POOL_005",
+      "name": "JUP / JitoSOL",
+      "poolCreatedAt": "2024-03-19T03:11:43Z",
+      "reserveUsd": 303685.3652,
+      "fdvUsd": 1397160201.72335,
+      "marketCapUsd": 675901833.432959,
+      "priceChange": {
+       "m5": 0,
+       "m15": 0,
+       "m30": 0,
+       "h1": 0.03,
+       "h6": 5.14,
+       "h24": 13.88
+      },
+      "volumeUsd": {
+       "m5": 0,
+       "m15": 0,
+       "m30": 0,
+       "h1": 6110.7453915684,
+       "h6": 36416.5560327879,
+       "h24": 128490.786337916
+      },
+      "tx24h": {
+       "buys": 496,
+       "sells": 607,
+       "buyers": 71,
+       "sellers": 66,
+       "unique_traders": 96
+      },
+      "dexId": "meteora"
+     },
+     {
+      "address": "POOL_006",
+      "name": "JUP / SOL",
+      "poolCreatedAt": "2024-04-24T11:12:00Z",
+      "reserveUsd": 166200.299,
+      "fdvUsd": 1420606444.12091,
+      "marketCapUsd": 687244382.558017,
+      "priceChange": {
+       "m5": 0.34,
+       "m15": 0.854,
+       "m30": -0.219,
+       "h1": 1.96,
+       "h6": 6.77,
+       "h24": 15.87
+      },
+      "volumeUsd": {
+       "m5": 1091.1950553542,
+       "m15": 2904.5049442603,
+       "m30": 6303.9556765557,
+       "h1": 14292.7617235406,
+       "h6": 40302.751190723,
+       "h24": 128369.909541108
+      },
+      "tx24h": {
+       "buys": 558,
+       "sells": 555,
+       "buyers": 145,
+       "sellers": 152,
+       "unique_traders": 241
+      },
+      "dexId": "meteora"
+     },
+     {
+      "address": "POOL_007",
+      "name": "JUP / SOL 0.05%",
+      "poolCreatedAt": "2024-02-08T02:04:35Z",
+      "reserveUsd": 45575.7328,
+      "fdvUsd": 1417075212.92002,
+      "marketCapUsd": 685536084.798023,
+      "priceChange": {
+       "m5": 0.53,
+       "m15": 0.61,
+       "m30": -0.286,
+       "h1": 1.7,
+       "h6": 6.63,
+       "h24": 15.24
+      },
+      "volumeUsd": {
+       "m5": 342.1051218277,
+       "m15": 1433.9155953376,
+       "m30": 2921.7609677595,
+       "h1": 5675.6085415186,
+       "h6": 60824.8996072942,
+       "h24": 275643.979579349
+      },
+      "tx24h": {
+       "buys": 5740,
+       "sells": 5531,
+       "buyers": 828,
+       "sellers": 693,
+       "unique_traders": 1328
+      },
+      "dexId": "raydium-clmm"
+     },
+     {
+      "address": "POOL_008",
+      "name": "MET / JUP",
+      "poolCreatedAt": "2025-10-25T12:43:00Z",
+      "reserveUsd": 111454.5565,
+      "fdvUsd": 1420583910.34258,
+      "marketCapUsd": 687233481.430092,
+      "priceChange": {
+       "m5": -0.18,
+       "m15": 1.22,
+       "m30": 0.56,
+       "h1": 1.75,
+       "h6": 6.99,
+       "h24": 16.7
+      },
+      "volumeUsd": {
+       "m5": 1613.655627377,
+       "m15": 11482.9297048715,
+       "m30": 25348.6471556676,
+       "h1": 55494.6820993686,
+       "h6": 67035.6787204279,
+       "h24": 82972.4403622149
+      },
+      "tx24h": {
+       "buys": 149,
+       "sells": 149,
+       "buyers": 35,
+       "sellers": 24,
+       "unique_traders": 49
+      },
+      "dexId": "meteora"
+     },
+     {
+      "address": "POOL_009",
+      "name": "JUP / bSOL",
+      "poolCreatedAt": "2024-03-19T03:11:43Z",
+      "reserveUsd": 160916.3806,
+      "fdvUsd": 1421489015.7145,
+      "marketCapUsd": 687671342.72873,
+      "priceChange": {
+       "m5": 0,
+       "m15": 0,
+       "m30": -0.107,
+       "h1": 1.74,
+       "h6": 6.44,
+       "h24": 18.26
+      },
+      "volumeUsd": {
+       "m5": 0,
+       "m15": 0,
+       "m30": 6620.3865894064,
+       "h1": 6620.3883506872,
+       "h6": 19549.8774084737,
+       "h24": 53800.3734483534
+      },
+      "tx24h": {
+       "buys": 294,
+       "sells": 323,
+       "buyers": 55,
+       "sellers": 55,
+       "unique_traders": 82
+      },
+      "dexId": "meteora"
+     },
+     {
+      "address": "POOL_010",
+      "name": "JUP / USDC",
+      "poolCreatedAt": "2026-05-01T00:00:03Z",
+      "reserveUsd": 46250.8712,
+      "fdvUsd": 1417915960.32949,
+      "marketCapUsd": 685942811.753751,
+      "priceChange": {
+       "m5": 0.18,
+       "m15": 0.949,
+       "m30": 0.685,
+       "h1": 1.83,
+       "h6": 7.03,
+       "h24": 15.08
+      },
+      "volumeUsd": {
+       "m5": 645.7896452079,
+       "m15": 2733.7940212646,
+       "m30": 4740.9893317881,
+       "h1": 9674.3755911462,
+       "h6": 33674.2639021494,
+       "h24": 95104.1312479893
+      },
+      "tx24h": {
+       "buys": 9515,
+       "sells": 10788,
+       "buyers": 1488,
+       "sellers": 1568,
+       "unique_traders": 2749
+      },
+      "dexId": "orca"
+     },
+     {
+      "address": "POOL_011",
+      "name": "JUP / SOL",
+      "poolCreatedAt": "2026-05-01T00:00:03Z",
+      "reserveUsd": 16454.1178,
+      "fdvUsd": 1419652478.77196,
+      "marketCapUsd": 686782884.350732,
+      "priceChange": {
+       "m5": 0.28,
+       "m15": 1.055,
+       "m30": -0.178,
+       "h1": 1.75,
+       "h6": 6.53,
+       "h24": 15.16
+      },
+      "volumeUsd": {
+       "m5": 518.4907569754,
+       "m15": 2137.1365817321,
+       "m30": 3928.9987033179,
+       "h1": 6254.2251546616,
+       "h6": 30598.8267045424,
+       "h24": 110273.318874023
+      },
+      "tx24h": {
+       "buys": 3829,
+       "sells": 3771,
+       "buyers": 555,
+       "sellers": 573,
+       "unique_traders": 952
+      },
+      "dexId": "meteora"
+     },
+     {
+      "address": "POOL_012",
+      "name": "MET / JUP",
+      "poolCreatedAt": "2025-10-28T04:02:00Z",
+      "reserveUsd": 25653.6982,
+      "fdvUsd": 1420552432.22212,
+      "marketCapUsd": 687218253.312869,
+      "priceChange": {
+       "m5": -0.19,
+       "m15": -0.19,
+       "m30": -0.19,
+       "h1": 1.79,
+       "h6": 7.21,
+       "h24": 14.82
+      },
+      "volumeUsd": {
+       "m5": 997.9810208178,
+       "m15": 997.9810208178,
+       "m30": 997.9810208178,
+       "h1": 19646.8250999596,
+       "h6": 23989.2446026578,
+       "h24": 32805.2395401917
+      },
+      "tx24h": {
+       "buys": 1166,
+       "sells": 823,
+       "buyers": 166,
+       "sellers": 120,
+       "unique_traders": 227
+      },
+      "dexId": "meteora"
+     },
+     "(8 more items trimmed for the fixture)"
+    ]
+   }
+  },
+  {
+   "id": "E2",
+   "source": "coingecko:token_pools",
+   "label": "Pool JUP / SOL (POOL_001)",
+   "fetchedAt": "2026-12-06T13:55:20.338Z",
+   "value": {
+    "address": "POOL_001",
+    "name": "JUP / SOL",
+    "poolCreatedAt": "2024-03-19T03:11:43Z",
+    "reserveUsd": 1406551.1739,
+    "fdvUsd": 1420655179.19311,
+    "marketCapUsd": 687267959.041664,
+    "priceChange": {
+     "m5": 0,
+     "m15": 0.916,
+     "m30": -0.222,
+     "h1": 0.85,
+     "h6": 6.31,
+     "h24": 16.73
+    },
+    "volumeUsd": {
+     "m5": 69.1740819578,
+     "m15": 21020.2668515174,
+     "m30": 82930.5959798706,
+     "h1": 101497.272023052,
+     "h6": 396561.26010689,
+     "h24": 1853794.76259634
+    },
+    "tx24h": {
+     "buys": 1051,
+     "sells": 1068,
+     "buyers": 179,
+     "sellers": 140,
+     "unique_traders": 245
+    },
+    "dexId": "meteora"
+   }
+  },
+  {
+   "id": "E3",
+   "source": "coingecko:token_pools",
+   "label": "Pool JUP / SOL (POOL_002)",
+   "fetchedAt": "2026-12-06T13:55:20.338Z",
+   "value": {
+    "address": "POOL_002",
+    "name": "JUP / SOL",
+    "poolCreatedAt": "2026-05-01T00:00:03Z",
+    "reserveUsd": 418274.9039,
+    "fdvUsd": 1416428917.26158,
+    "marketCapUsd": 685223427.437799,
+    "priceChange": {
+     "m5": 0.52,
+     "m15": 0.714,
+     "m30": -0.273,
+     "h1": 1.5,
+     "h6": 6.56,
+     "h24": 15.19
+    },
+    "volumeUsd": {
+     "m5": 15312.7671567949,
+     "m15": 60157.5045202494,
+     "m30": 106077.238450328,
+     "h1": 206867.493155637,
+     "h6": 669111.048153728,
+     "h24": 2444539.95534617
+    },
+    "tx24h": {
+     "buys": 11932,
+     "sells": 11984,
+     "buyers": 1217,
+     "sellers": 1093,
+     "unique_traders": 1989
+    },
+    "dexId": "orca"
+   }
+  },
+  {
+   "id": "E4",
+   "source": "coingecko:token_pools",
+   "label": "Pool JUP / USDC (POOL_003)",
+   "fetchedAt": "2026-12-06T13:55:20.338Z",
+   "value": {
+    "address": "POOL_003",
+    "name": "JUP / USDC",
+    "poolCreatedAt": "2024-05-27T22:12:00Z",
+    "reserveUsd": 183796.9618,
+    "fdvUsd": 1411518180.99467,
+    "marketCapUsd": 682847768.839582,
+    "priceChange": {
+     "m5": 0,
+     "m15": 0.246,
+     "m30": -0.924,
+     "h1": 1.02,
+     "h6": 6.27,
+     "h24": 13.98
+    },
+    "volumeUsd": {
+     "m5": 0,
+     "m15": 1410.9027934392,
+     "m30": 4598.9642567463,
+     "h1": 14188.1174333741,
+     "h6": 54969.772574515,
+     "h24": 372730.9684443
+    },
+    "tx24h": {
+     "buys": 1040,
+     "sells": 913,
+     "buyers": 221,
+     "sellers": 193,
+     "unique_traders": 327
+    },
+    "dexId": "meteora"
+   }
+  },
+  {
+   "id": "E5",
+   "source": "coingecko:token_pools",
+   "label": "Pool JUP / USDC (POOL_004)",
+   "fetchedAt": "2026-12-06T13:55:20.338Z",
+   "value": {
+    "address": "POOL_004",
+    "name": "JUP / USDC",
+    "poolCreatedAt": "2026-06-16T00:25:35Z",
+    "reserveUsd": 67269.9812,
+    "fdvUsd": 1417985292.89464,
+    "marketCapUsd": 685976352.651814,
+    "priceChange": {
+     "m5": 0.01,
+     "m15": 0.816,
+     "m30": 0.586,
+     "h1": 1.72,
+     "h6": 7,
+     "h24": 14.97
+    },
+    "volumeUsd": {
+     "m5": 913.2614495068,
+     "m15": 7530.579020204,
+     "m30": 15183.0357651225,
+     "h1": 26687.8374869274,
+     "h6": 136037.792223962,
+     "h24": 659666.231562226
+    },
+    "tx24h": {
+     "buys": 2521,
+     "sells": 4743,
+     "buyers": 428,
+     "sellers": 634,
+     "unique_traders": 934
+    },
+    "dexId": "zerofi"
+   }
+  },
+  {
+   "id": "E6",
+   "source": "coingecko:token_pools",
+   "label": "Pool JUP / JitoSOL (POOL_005)",
+   "fetchedAt": "2026-12-06T13:55:20.338Z",
+   "value": {
+    "address": "POOL_005",
+    "name": "JUP / JitoSOL",
+    "poolCreatedAt": "2024-03-19T03:11:43Z",
+    "reserveUsd": 303685.3652,
+    "fdvUsd": 1397160201.72335,
+    "marketCapUsd": 675901833.432959,
+    "priceChange": {
+     "m5": 0,
+     "m15": 0,
+     "m30": 0,
+     "h1": 0.03,
+     "h6": 5.14,
+     "h24": 13.88
+    },
+    "volumeUsd": {
+     "m5": 0,
+     "m15": 0,
+     "m30": 0,
+     "h1": 6110.7453915684,
+     "h6": 36416.5560327879,
+     "h24": 128490.786337916
+    },
+    "tx24h": {
+     "buys": 496,
+     "sells": 607,
+     "buyers": 71,
+     "sellers": 66,
+     "unique_traders": 96
+    },
+    "dexId": "meteora"
+   }
+  },
+  {
+   "id": "E7",
+   "source": "coingecko:token_pools",
+   "label": "Pool JUP / SOL (POOL_006)",
+   "fetchedAt": "2026-12-06T13:55:20.338Z",
+   "value": {
+    "address": "POOL_006",
+    "name": "JUP / SOL",
+    "poolCreatedAt": "2024-04-24T11:12:00Z",
+    "reserveUsd": 166200.299,
+    "fdvUsd": 1420606444.12091,
+    "marketCapUsd": 687244382.558017,
+    "priceChange": {
+     "m5": 0.34,
+     "m15": 0.854,
+     "m30": -0.219,
+     "h1": 1.96,
+     "h6": 6.77,
+     "h24": 15.87
+    },
+    "volumeUsd": {
+     "m5": 1091.1950553542,
+     "m15": 2904.5049442603,
+     "m30": 6303.9556765557,
+     "h1": 14292.7617235406,
+     "h6": 40302.751190723,
+     "h24": 128369.909541108
+    },
+    "tx24h": {
+     "buys": 558,
+     "sells": 555,
+     "buyers": 145,
+     "sellers": 152,
+     "unique_traders": 241
+    },
+    "dexId": "meteora"
+   }
+  },
+  {
+   "id": "E8",
+   "source": "coingecko:token_pools",
+   "label": "Pool JUP / SOL 0.05% (POOL_007)",
+   "fetchedAt": "2026-12-06T13:55:20.338Z",
+   "value": {
+    "address": "POOL_007",
+    "name": "JUP / SOL 0.05%",
+    "poolCreatedAt": "2024-02-08T02:04:35Z",
+    "reserveUsd": 45575.7328,
+    "fdvUsd": 1417075212.92002,
+    "marketCapUsd": 685536084.798023,
+    "priceChange": {
+     "m5": 0.53,
+     "m15": 0.61,
+     "m30": -0.286,
+     "h1": 1.7,
+     "h6": 6.63,
+     "h24": 15.24
+    },
+    "volumeUsd": {
+     "m5": 342.1051218277,
+     "m15": 1433.9155953376,
+     "m30": 2921.7609677595,
+     "h1": 5675.6085415186,
+     "h6": 60824.8996072942,
+     "h24": 275643.979579349
+    },
+    "tx24h": {
+     "buys": 5740,
+     "sells": 5531,
+     "buyers": 828,
+     "sellers": 693,
+     "unique_traders": 1328
+    },
+    "dexId": "raydium-clmm"
+   }
+  },
+  {
+   "id": "E9",
+   "source": "coingecko:token_pools",
+   "label": "Pool MET / JUP (POOL_008)",
+   "fetchedAt": "2026-12-06T13:55:20.338Z",
+   "value": {
+    "address": "POOL_008",
+    "name": "MET / JUP",
+    "poolCreatedAt": "2025-10-25T12:43:00Z",
+    "reserveUsd": 111454.5565,
+    "fdvUsd": 1420583910.34258,
+    "marketCapUsd": 687233481.430092,
+    "priceChange": {
+     "m5": -0.18,
+     "m15": 1.22,
+     "m30": 0.56,
+     "h1": 1.75,
+     "h6": 6.99,
+     "h24": 16.7
+    },
+    "volumeUsd": {
+     "m5": 1613.655627377,
+     "m15": 11482.9297048715,
+     "m30": 25348.6471556676,
+     "h1": 55494.6820993686,
+     "h6": 67035.6787204279,
+     "h24": 82972.4403622149
+    },
+    "tx24h": {
+     "buys": 149,
+     "sells": 149,
+     "buyers": 35,
+     "sellers": 24,
+     "unique_traders": 49
+    },
+    "dexId": "meteora"
+   }
+  },
+  {
+   "id": "E10",
+   "source": "coingecko:token_pools",
+   "label": "Pool JUP / bSOL (POOL_009)",
+   "fetchedAt": "2026-12-06T13:55:20.338Z",
+   "value": {
+    "address": "POOL_009",
+    "name": "JUP / bSOL",
+    "poolCreatedAt": "2024-03-19T03:11:43Z",
+    "reserveUsd": 160916.3806,
+    "fdvUsd": 1421489015.7145,
+    "marketCapUsd": 687671342.72873,
+    "priceChange": {
+     "m5": 0,
+     "m15": 0,
+     "m30": -0.107,
+     "h1": 1.74,
+     "h6": 6.44,
+     "h24": 18.26
+    },
+    "volumeUsd": {
+     "m5": 0,
+     "m15": 0,
+     "m30": 6620.3865894064,
+     "h1": 6620.3883506872,
+     "h6": 19549.8774084737,
+     "h24": 53800.3734483534
+    },
+    "tx24h": {
+     "buys": 294,
+     "sells": 323,
+     "buyers": 55,
+     "sellers": 55,
+     "unique_traders": 82
+    },
+    "dexId": "meteora"
+   }
+  },
+  {
+   "id": "E11",
+   "source": "coingecko:token_pools",
+   "label": "Pool JUP / USDC (POOL_010)",
+   "fetchedAt": "2026-12-06T13:55:20.338Z",
+   "value": {
+    "address": "POOL_010",
+    "name": "JUP / USDC",
+    "poolCreatedAt": "2026-05-01T00:00:03Z",
+    "reserveUsd": 46250.8712,
+    "fdvUsd": 1417915960.32949,
+    "marketCapUsd": 685942811.753751,
+    "priceChange": {
+     "m5": 0.18,
+     "m15": 0.949,
+     "m30": 0.685,
+     "h1": 1.83,
+     "h6": 7.03,
+     "h24": 15.08
+    },
+    "volumeUsd": {
+     "m5": 645.7896452079,
+     "m15": 2733.7940212646,
+     "m30": 4740.9893317881,
+     "h1": 9674.3755911462,
+     "h6": 33674.2639021494,
+     "h24": 95104.1312479893
+    },
+    "tx24h": {
+     "buys": 9515,
+     "sells": 10788,
+     "buyers": 1488,
+     "sellers": 1568,
+     "unique_traders": 2749
+    },
+    "dexId": "orca"
+   }
+  },
+  {
+   "id": "E12",
+   "source": "coingecko:token_pools",
+   "label": "Pool JUP / SOL (POOL_011)",
+   "fetchedAt": "2026-12-06T13:55:20.338Z",
+   "value": {
+    "address": "POOL_011",
+    "name": "JUP / SOL",
+    "poolCreatedAt": "2026-05-01T00:00:03Z",
+    "reserveUsd": 16454.1178,
+    "fdvUsd": 1419652478.77196,
+    "marketCapUsd": 686782884.350732,
+    "priceChange": {
+     "m5": 0.28,
+     "m15": 1.055,
+     "m30": -0.178,
+     "h1": 1.75,
+     "h6": 6.53,
+     "h24": 15.16
+    },
+    "volumeUsd": {
+     "m5": 518.4907569754,
+     "m15": 2137.1365817321,
+     "m30": 3928.9987033179,
+     "h1": 6254.2251546616,
+     "h6": 30598.8267045424,
+     "h24": 110273.318874023
+    },
+    "tx24h": {
+     "buys": 3829,
+     "sells": 3771,
+     "buyers": 555,
+     "sellers": 573,
+     "unique_traders": 952
+    },
+    "dexId": "meteora"
+   }
+  },
+  {
+   "id": "E13",
+   "source": "coingecko:token_pools",
+   "label": "Pool MET / JUP (POOL_012)",
+   "fetchedAt": "2026-12-06T13:55:20.338Z",
+   "value": {
+    "address": "POOL_012",
+    "name": "MET / JUP",
+    "poolCreatedAt": "2025-10-28T04:02:00Z",
+    "reserveUsd": 25653.6982,
+    "fdvUsd": 1420552432.22212,
+    "marketCapUsd": 687218253.312869,
+    "priceChange": {
+     "m5": -0.19,
+     "m15": -0.19,
+     "m30": -0.19,
+     "h1": 1.79,
+     "h6": 7.21,
+     "h24": 14.82
+    },
+    "volumeUsd": {
+     "m5": 997.9810208178,
+     "m15": 997.9810208178,
+     "m30": 997.9810208178,
+     "h1": 19646.8250999596,
+     "h6": 23989.2446026578,
+     "h24": 32805.2395401917
+    },
+    "tx24h": {
+     "buys": 1166,
+     "sells": 823,
+     "buyers": 166,
+     "sellers": 120,
+     "unique_traders": 227
+    },
+    "dexId": "meteora"
+   }
+  },
+  {
+   "id": "E14",
+   "source": "coingecko:token_pools",
+   "label": "Pool JUP / RAY 0.25% (POOL_013)",
+   "fetchedAt": "2026-12-06T13:55:20.338Z",
+   "value": {
+    "address": "POOL_013",
+    "name": "JUP / RAY 0.25%",
+    "poolCreatedAt": "2024-02-23T20:00:01Z",
+    "reserveUsd": 14420.2397,
+    "fdvUsd": 1417626361.04688,
+    "marketCapUsd": 685802712.797427,
+    "priceChange": {
+     "m5": 0.04,
+     "m15": 0.928,
+     "m30": 0.662,
+     "h1": 1.81,
+     "h6": 7.12,
+     "h24": 15.81
+    },
+    "volumeUsd": {
+     "m5": 464.8416162462,
+     "m15": 1597.4351620198,
+     "m30": 3258.2024902286,
+     "h1": 5397.8068228306,
+     "h6": 9798.7802806133,
+     "h24": 20631.9860373401
+    },
+    "tx24h": {
+     "buys": 1216,
+     "sells": 1267,
+     "buyers": 176,
+     "sellers": 189,
+     "unique_traders": 290
+    },
+    "dexId": "raydium-clmm"
+   }
+  },
+  {
+   "id": "E15",
+   "source": "coingecko:token_pools",
+   "label": "Pool JUP / USDC (POOL_014)",
+   "fetchedAt": "2026-12-06T13:55:20.338Z",
+   "value": {
+    "address": "POOL_014",
+    "name": "JUP / USDC",
+    "poolCreatedAt": "2024-03-19T03:11:43Z",
+    "reserveUsd": 79706.1299,
+    "fdvUsd": 1411553636.34806,
+    "marketCapUsd": 682864921.016071,
+    "priceChange": {
+     "m5": 0,
+     "m15": 0,
+     "m30": -0.805,
+     "h1": 1.03,
+     "h6": 5.04,
+     "h24": 14.16
+    },
+    "volumeUsd": {
+     "m5": 0,
+     "m15": 5.009282283e-05,
+     "m30": 194.9208644183,
+     "h1": 194.9210360838,
+     "h6": 691.4017229397,
+     "h24": 2329.6613236768
+    },
+    "tx24h": {
+     "buys": 44,
+     "sells": 22,
+     "buyers": 36,
+     "sellers": 18,
+     "unique_traders": 49
+    },
+    "dexId": "meteora"
+   }
+  },
+  {
+   "id": "E16",
+   "source": "coingecko:token_pools",
+   "label": "Pool USDC / JUP (POOL_015)",
+   "fetchedAt": "2026-12-06T13:55:20.338Z",
+   "value": {
+    "address": "POOL_015",
+    "name": "USDC / JUP",
+    "poolCreatedAt": "2024-07-06T18:03:51Z",
+    "reserveUsd": 8003.3783,
+    "fdvUsd": 1411612827.83058,
+    "marketCapUsd": 682893555.979696,
+    "priceChange": {
+     "m5": 0,
+     "m15": 0.01,
+     "m30": -0.58,
+     "h1": 1.02,
+     "h6": 6.3,
+     "h24": 14.82
+    },
+    "volumeUsd": {
+     "m5": 0,
+     "m15": 131.8274086812,
+     "m30": 263.7865757583,
+     "h1": 527.6481939566,
+     "h6": 2678.7192923688,
+     "h24": 14809.3227305603
+    },
+    "tx24h": {
+     "buys": 167,
+     "sells": 156,
+     "buyers": 68,
+     "sellers": 61,
+     "unique_traders": 116
+    },
+    "dexId": "meteora"
+   }
+  },
+  {
+   "id": "E17",
+   "source": "coingecko:token_pools",
+   "label": "Pool JUPCAT / JUP (POOL_016)",
+   "fetchedAt": "2026-12-06T13:55:20.338Z",
+   "value": {
+    "address": "POOL_016",
+    "name": "JUPCAT / JUP",
+    "poolCreatedAt": "2026-09-06T10:16:53Z",
+    "reserveUsd": 29128.329,
+    "fdvUsd": 1414209439.28401,
+    "marketCapUsd": 684149714.3214,
+    "priceChange": {
+     "m5": 0,
+     "m15": 0,
+     "m30": 0,
+     "h1": 1.33,
+     "h6": 6.1,
+     "h24": 14.67
+    },
+    "volumeUsd": {
+     "m5": 0,
+     "m15": 0,
+     "m30": 0,
+     "h1": 529.3345182051,
+     "h6": 1525.0921244515,
+     "h24": 3764.7158088553
+    },
+    "tx24h": {
+     "buys": 29,
+     "sells": 40,
+     "buyers": 21,
+     "sellers": 23,
+     "unique_traders": 41
+    },
+    "dexId": "raydium"
+   }
+  },
+  {
+   "id": "E18",
+   "source": "coingecko:token_pools",
+   "label": "Pool MET / JUP (POOL_017)",
+   "fetchedAt": "2026-12-06T13:55:20.338Z",
+   "value": {
+    "address": "POOL_017",
+    "name": "MET / JUP",
+    "poolCreatedAt": "2025-10-22T20:18:34Z",
+    "reserveUsd": 16233.4885,
+    "fdvUsd": 1421731315.81535,
+    "marketCapUsd": 687788559.8397,
+    "priceChange": {
+     "m5": 0.1,
+     "m15": 1.01,
+     "m30": 0.65,
+     "h1": 1.86,
+     "h6": 6.89,
+     "h24": 19.94
+    },
+    "volumeUsd": {
+     "m5": 168.2501705729,
+     "m15": 1037.6113154378,
+     "m30": 2230.3676990166,
+     "h1": 4697.2931936778,
+     "h6": 5586.6242086156,
+     "h24": 6597.0549744556
+    },
+    "tx24h": {
+     "buys": 104,
+     "sells": 100,
+     "buyers": 45,
+     "sellers": 34,
+     "unique_traders": 62
+    },
+    "dexId": "meteora"
+   }
+  },
+  {
+   "id": "E19",
+   "source": "coingecko:token_pools",
+   "label": "Pool SHACK / JUP (POOL_018)",
+   "fetchedAt": "2026-12-06T13:55:20.338Z",
+   "value": {
+    "address": "POOL_018",
+    "name": "SHACK / JUP",
+    "poolCreatedAt": "2025-07-21T19:43:03Z",
+    "reserveUsd": 45735.0755,
+    "fdvUsd": 1423009979.42021,
+    "marketCapUsd": 688407136.774402,
+    "priceChange": {
+     "m5": 0,
+     "m15": 0,
+     "m30": 0.69,
+     "h1": 1.83,
+     "h6": 6.06,
+     "h24": 15.65
+    },
+    "volumeUsd": {
+     "m5": 0,
+     "m15": 0,
+     "m30": 7.941814372,
+     "h1": 28.890745303,
+     "h6": 97.9105781063,
+     "h24": 1666.307911019
+    },
+    "tx24h": {
+     "buys": 184,
+     "sells": 71,
+     "buyers": 28,
+     "sellers": 26,
+     "unique_traders": 39
+    },
+    "dexId": "meteora-damm-v2"
+   }
+  },
+  {
+   "id": "E20",
+   "source": "coingecko:token_pools",
+   "label": "Pool JUP / SOL (POOL_019)",
+   "fetchedAt": "2026-12-06T13:55:20.338Z",
+   "value": {
+    "address": "POOL_019",
+    "name": "JUP / SOL",
+    "poolCreatedAt": "2026-05-01T00:01:12Z",
+    "reserveUsd": 9712.5936,
+    "fdvUsd": 1419419895.0021,
+    "marketCapUsd": 686670367.692811,
+    "priceChange": {
+     "m5": 0.29,
+     "m15": 0.909,
+     "m30": -0.195,
+     "h1": 1.78,
+     "h6": 6.42,
+     "h24": 15.18
+    },
+    "volumeUsd": {
+     "m5": 1.4100349885,
+     "m15": 7.0914458326,
+     "m30": 13.8677671343,
+     "h1": 34.287233688,
+     "h6": 1156.1632468733,
+     "h24": 6854.9798545544
+    },
+    "tx24h": {
+     "buys": 1690,
+     "sells": 1675,
+     "buyers": 469,
+     "sellers": 493,
+     "unique_traders": 857
+    },
+    "dexId": "meteora"
+   }
+  },
+  {
+   "id": "E21",
+   "source": "coingecko:token_pools",
+   "label": "Pool JUP / PYTH 1% (POOL_020)",
+   "fetchedAt": "2026-12-06T13:55:20.338Z",
+   "value": {
+    "address": "POOL_020",
+    "name": "JUP / PYTH 1%",
+    "poolCreatedAt": "2024-02-08T02:04:35Z",
+    "reserveUsd": 30839.0418,
+    "fdvUsd": 1417098877.49694,
+    "marketCapUsd": 685547532.970472,
+    "priceChange": {
+     "m5": 0.13,
+     "m15": 0.717,
+     "m30": 0.893,
+     "h1": 1.55,
+     "h6": 6.99,
+     "h24": 16.62
+    },
+    "volumeUsd": {
+     "m5": 51.7932429311,
+     "m15": 114.2556074504,
+     "m30": 167.097101762,
+     "h1": 271.691598167,
+     "h6": 728.596897012,
+     "h24": 1970.6989382164
+    },
+    "tx24h": {
+     "buys": 280,
+     "sells": 121,
+     "buyers": 52,
+     "sellers": 45,
+     "unique_traders": 75
+    },
+    "dexId": "raydium-clmm"
+   }
+  },
+  {
+   "id": "E22",
+   "source": "coingecko:token_info",
+   "label": "Token info JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+   "fetchedAt": "2026-12-06T13:55:20.338Z",
+   "value": {
+    "address": "MINT_JUP",
+    "name": "Jupiter",
+    "symbol": "JUP",
+    "decimals": 6,
+    "description": "\nJupiter is a cryptocurrency exchange platform on the Solana blockchain, offering features such as token swapping, limit orders, dollar-cost averaging, and a bridge for asset transfers to Solana. It provides users with tools to find the best trading prices and includes a beta version for perpetual futures trading. Jupiter finds the best price route for your swap by aggregating all the major liquidity sources on Solana.",
+    "websites": [],
+    "coingeckoCoinId": "jupiter-exchange-solana",
+    "gtScore": 89.6103896103896,
+    "gtVerified": true,
+    "mintAuthority": "no",
+    "freezeAuthority": "no",
+    "isHoneypot": "unknown",
+    "developerAddress": "WALLET_DEV",
+    "developerHoldingPercent": 3.5,
+    "categories": [
+     "Perpetuals Platforms"
+    ],
+    "holders": {
+     "count": 825143,
+     "distribution": {
+      "top10": 64.675,
+      "top11to20": 6.4435,
+      "top21to40": 5.5692,
+      "rest": 23.3123
+     },
+     "lastUpdated": "2026-12-06T12:14:51Z"
+    },
+    "launchpadDetails": null
+   }
+  },
+  {
+   "id": "E23",
+   "source": "solana-rpc:getAccountInfo",
+   "label": "Mint account JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+   "fetchedAt": "2026-12-06T13:55:20.338Z",
+   "value": {
+    "mintAuthority": null,
+    "freezeAuthority": null,
+    "decimals": 6,
+    "supply": "1000",
+    "program": "spl-token"
+   }
+  },
+  {
+   "id": "E24",
+   "source": "coingecko:top_holders",
+   "label": "Top holders JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+   "fetchedAt": "2026-12-06T13:55:20.338Z",
+   "value": {
+    "items": [
+     {
+      "rank": 1,
+      "address": "WALLET_037",
+      "label": null,
+      "amount": 1700000000.10888,
+      "percentage": 24.776,
+      "value": 351981192.39,
+      "averageBuyPriceUsd": null,
+      "totalBuyCount": null,
+      "totalSellCount": null,
+      "realizedPnlUsd": null,
+      "unrealizedPnlUsd": null
+     },
+     {
+      "rank": 2,
+      "address": "WALLET_038",
+      "label": null,
+      "amount": 1682700001.58308,
+      "percentage": 24.5238,
+      "value": 348399266.44,
+      "averageBuyPriceUsd": null,
+      "totalBuyCount": null,
+      "totalSellCount": null,
+      "realizedPnlUsd": null,
+      "unrealizedPnlUsd": null
+     },
+     {
+      "rank": 3,
+      "address": "WALLET_039",
+      "label": null,
+      "amount": 199425729.288672,
+      "percentage": 2.9065,
+      "value": 41290650.58,
+      "averageBuyPriceUsd": null,
+      "totalBuyCount": null,
+      "totalSellCount": null,
+      "realizedPnlUsd": null,
+      "unrealizedPnlUsd": null
+     },
+     {
+      "rank": 4,
+      "address": "WALLET_040",
+      "label": null,
+      "amount": 173404950.752821,
+      "percentage": 2.5272,
+      "value": 35903106.66,
+      "averageBuyPriceUsd": null,
+      "totalBuyCount": null,
+      "totalSellCount": null,
+      "realizedPnlUsd": null,
+      "unrealizedPnlUsd": null
+     },
+     {
+      "rank": 5,
+      "address": "WALLET_041",
+      "label": null,
+      "amount": 159890361,
+      "percentage": 2.3303,
+      "value": 33104941.13,
+      "averageBuyPriceUsd": null,
+      "totalBuyCount": null,
+      "totalSellCount": null,
+      "realizedPnlUsd": null,
+      "unrealizedPnlUsd": null
+     },
+     {
+      "rank": 6,
+      "address": "WALLET_042",
+      "label": null,
+      "amount": 130282971.024728,
+      "percentage": 1.8988,
+      "value": 26974797.34,
+      "averageBuyPriceUsd": null,
+      "totalBuyCount": null,
+      "totalSellCount": null,
+      "realizedPnlUsd": null,
+      "unrealizedPnlUsd": null
+     },
+     {
+      "rank": 7,
+      "address": "WALLET_043",
+      "label": null,
+      "amount": 126376933.041118,
+      "percentage": 1.8418,
+      "value": 26166060.93,
+      "averageBuyPriceUsd": null,
+      "totalBuyCount": null,
+      "totalSellCount": null,
+      "realizedPnlUsd": null,
+      "unrealizedPnlUsd": null
+     },
+     {
+      "rank": 8,
+      "address": "WALLET_044",
+      "label": null,
+      "amount": 103869516.852063,
+      "percentage": 1.5138,
+      "value": 21505950.82,
+      "averageBuyPriceUsd": null,
+      "totalBuyCount": null,
+      "totalSellCount": null,
+      "realizedPnlUsd": null,
+      "unrealizedPnlUsd": null
+     },
+     {
+      "rank": 9,
+      "address": "WALLET_045",
+      "label": null,
+      "amount": 94414767.978779,
+      "percentage": 1.376,
+      "value": 19548366.24,
+      "averageBuyPriceUsd": null,
+      "totalBuyCount": null,
+      "totalSellCount": null,
+      "realizedPnlUsd": null,
+      "unrealizedPnlUsd": null
+     },
+     {
+      "rank": 10,
+      "address": "WALLET_046",
+      "label": null,
+      "amount": 67300002,
+      "percentage": 0.9808,
+      "value": 13934314.68,
+      "averageBuyPriceUsd": null,
+      "totalBuyCount": null,
+      "totalSellCount": null,
+      "realizedPnlUsd": null,
+      "unrealizedPnlUsd": null
+     },
+     {
+      "rank": 11,
+      "address": "WALLET_047",
+      "label": null,
+      "amount": 64578271.503179,
+      "percentage": 0.9412,
+      "value": 13370786.47,
+      "averageBuyPriceUsd": null,
+      "totalBuyCount": null,
+      "totalSellCount": null,
+      "realizedPnlUsd": null,
+      "unrealizedPnlUsd": null
+     },
+     {
+      "rank": 12,
+      "address": "WALLET_048",
+      "label": "Wallet 3",
+      "amount": 60000000,
+      "percentage": 0.8744,
+      "value": 12422865.61,
+      "averageBuyPriceUsd": null,
+      "totalBuyCount": null,
+      "totalSellCount": null,
+      "realizedPnlUsd": null,
+      "unrealizedPnlUsd": null
+     },
+     "(28 more items trimmed for the fixture)"
+    ]
+   }
+  },
+  {
+   "id": "E25",
+   "source": "coingecko:pool_trades",
+   "label": "Trades of top pool POOL_001 (1d)",
+   "fetchedAt": "2026-12-06T13:55:20.343Z",
+   "value": {
+    "items": [
+     {
+      "t": 1796559189000,
+      "txHash": "redacted-tx-00002",
+      "wallet": "WALLET_087",
+      "kind": "sell",
+      "fromToken": "MINT_JUP",
+      "toToken": "MINT_WSOL",
+      "fromAmount": 333.868851,
+      "toAmount": 1.146318083,
+      "priceFromUsd": 0.20704788496804633,
+      "priceToUsd": 60.30336647516865,
+      "volumeUsd": 69.12683945626179,
+      "isAnomalous": false,
+      "poolAddress": null,
+      "poolDex": null
+     },
+     {
+      "t": 1796559189000,
+      "txHash": "redacted-tx-00004",
+      "wallet": "WALLET_088",
+      "kind": "sell",
+      "fromToken": "MINT_JUP",
+      "toToken": "MINT_WSOL",
+      "fromAmount": 0.228172,
+      "toAmount": 0.000783414,
+      "priceFromUsd": 0.20704776021500343,
+      "priceToUsd": 60.30336647516865,
+      "volumeUsd": 0.047242501543777765,
+      "isAnomalous": false,
+      "poolAddress": null,
+      "poolDex": null
+     },
+     {
+      "t": 1796558797000,
+      "txHash": "redacted-tx-00006",
+      "wallet": "WALLET_089",
+      "kind": "sell",
+      "fromToken": "MINT_JUP",
+      "toToken": "MINT_WSOL",
+      "fromAmount": 238.81134,
+      "toAmount": 0.819907036,
+      "priceFromUsd": 0.20658954976923555,
+      "priceToUsd": 60.17258670089987,
+      "volumeUsd": 49.33592721038784,
+      "isAnomalous": false,
+      "poolAddress": null,
+      "poolDex": null
+     },
+     {
+      "t": 1796558797000,
+      "txHash": "redacted-tx-00008",
+      "wallet": "WALLET_088",
+      "kind": "sell",
+      "fromToken": "MINT_JUP",
+      "toToken": "MINT_WSOL",
+      "fromAmount": 0.030261,
+      "toAmount": 0.000103894,
+      "priceFromUsd": 0.2065883719210631,
+      "priceToUsd": 60.17258670089987,
+      "volumeUsd": 0.006251570722703291,
+      "isAnomalous": false,
+      "poolAddress": null,
+      "poolDex": null
+     },
+     {
+      "t": 1796558796000,
+      "txHash": "redacted-tx-00010",
+      "wallet": "WALLET_031",
+      "kind": "buy",
+      "fromToken": "MINT_WSOL",
+      "toToken": "MINT_JUP",
+      "fromAmount": 1.0484e-05,
+      "toAmount": 0.003067,
+      "priceFromUsd": 60.17258670089987,
+      "priceToUsd": 0.20568940299062088,
+      "volumeUsd": 0.0006308493989722342,
+      "isAnomalous": false,
+      "poolAddress": null,
+      "poolDex": null
+     },
+     {
+      "t": 1796558488000,
+      "txHash": "redacted-tx-00012",
+      "wallet": "WALLET_030",
+      "kind": "buy",
+      "fromToken": "MINT_WSOL",
+      "toToken": "MINT_JUP",
+      "fromAmount": 0.035407205,
+      "toAmount": 10.36377,
+      "priceFromUsd": 60.08263674652737,
+      "priceToUsd": 0.20526876187186976,
+      "volumeUsd": 2.127358236224828,
+      "isAnomalous": false,
+      "poolAddress": null,
+      "poolDex": null
+     },
+     {
+      "t": 1796558487000,
+      "txHash": "redacted-tx-00014",
+      "wallet": "WALLET_090",
+      "kind": "buy",
+      "fromToken": "MINT_WSOL",
+      "toToken": "MINT_JUP",
+      "fromAmount": 0.168380061,
+      "toAmount": 49.285229,
+      "priceFromUsd": 60.06561125522732,
+      "priceToUsd": 0.20521059742174402,
+      "volumeUsd": 10.113851287157463,
+      "isAnomalous": false,
+      "poolAddress": null,
+      "poolDex": null
+     },
+     {
+      "t": 1796558487000,
+      "txHash": "redacted-tx-00016",
+      "wallet": "WALLET_090",
+      "kind": "buy",
+      "fromToken": "MINT_WSOL",
+      "toToken": "MINT_JUP",
+      "fromAmount": 1.220560289,
+      "toAmount": 357.260794,
+      "priceFromUsd": 60.06561125522732,
+      "priceToUsd": 0.20521059423229604,
+      "volumeUsd": 73.31369983264192,
+      "isAnomalous": false,
+      "poolAddress": null,
+      "poolDex": null
+     },
+     {
+      "t": 1796558487000,
+      "txHash": "redacted-tx-00018",
+      "wallet": "WALLET_091",
+      "kind": "buy",
+      "fromToken": "MINT_WSOL",
+      "toToken": "MINT_JUP",
+      "fromAmount": 1.664526456,
+      "toAmount": 487.210709,
+      "priceFromUsd": 60.082620473283406,
+      "priceToUsd": 0.20526870505136507,
+      "volumeUsd": 100.00911132358748,
+      "isAnomalous": false,
+      "poolAddress": null,
+      "poolDex": null
+     },
+     {
+      "t": 1796558487000,
+      "txHash": "redacted-tx-00020",
+      "wallet": "WALLET_092",
+      "kind": "buy",
+      "fromToken": "MINT_WSOL",
+      "toToken": "MINT_JUP",
+      "fromAmount": 0.502521949,
+      "toAmount": 147.089326,
+      "priceFromUsd": 60.082620473283406,
+      "priceToUsd": 0.205268705502544,
+      "volumeUsd": 30.19283554126168,
+      "isAnomalous": false,
+      "poolAddress": null,
+      "poolDex": null
+     },
+     {
+      "t": 1796558487000,
+      "txHash": "redacted-tx-00022",
+      "wallet": "WALLET_093",
+      "kind": "buy",
+      "fromToken": "MINT_WSOL",
+      "toToken": "MINT_JUP",
+      "fromAmount": 0.147367531,
+      "toAmount": 43.134813,
+      "priceFromUsd": 60.082620473283406,
+      "priceToUsd": 0.2052687103374675,
+      "volumeUsd": 8.854227435157828,
+      "isAnomalous": false,
+      "poolAddress": null,
+      "poolDex": null
+     },
+     {
+      "t": 1796558487000,
+      "txHash": "redacted-tx-00024",
+      "wallet": "WALLET_092",
+      "kind": "buy",
+      "fromToken": "MINT_WSOL",
+      "toToken": "MINT_JUP",
+      "fromAmount": 0.84891,
+      "toAmount": 248.477903,
+      "priceFromUsd": 60.082620473283406,
+      "priceToUsd": 0.2052687049036108,
+      "volumeUsd": 51.00473734597502,
+      "isAnomalous": false,
+      "poolAddress": null,
+      "poolDex": null
+     },
+     "(88 more items trimmed for the fixture)"
+    ]
+   }
+  },
+  {
+   "id": "E26",
+   "source": "coingecko:pool_ohlcv",
+   "label": "Hourly OHLCV of top pool POOL_001",
+   "fetchedAt": "2026-12-06T13:55:20.343Z",
+   "value": {
+    "items": [
+     {
+      "t": 1796558400000,
+      "open": 0.2045685619416088,
+      "high": 0.2070478849680463,
+      "low": 0.2045685619416088,
+      "close": 0.2070478849680463,
+      "volumeUsd": 21020.26685151744
+     },
+     {
+      "t": 1796554800000,
+      "open": 0.20156730637284764,
+      "high": 0.20753735358928022,
+      "low": 0.20156730637284764,
+      "close": 0.2045685619416088,
+      "volumeUsd": 101433.78200463534
+     },
+     {
+      "t": 1796551200000,
+      "open": 0.19543650395743475,
+      "high": 0.20423629644194424,
+      "low": 0.19543650395743475,
+      "close": 0.20156730637284764,
+      "volumeUsd": 144403.65771615657
+     },
+     {
+      "t": 1796547600000,
+      "open": 0.19251196307933094,
+      "high": 0.19543650395743475,
+      "low": 0.19251196307933094,
+      "close": 0.19543650395743475,
+      "volumeUsd": 25048.5131078943
+     },
+     {
+      "t": 1796544000000,
+      "open": 0.1945482533767585,
+      "high": 0.1952630226072617,
+      "low": 0.19242676575662207,
+      "close": 0.19251196307933094,
+      "volumeUsd": 20702.05752393529
+     },
+     {
+      "t": 1796540400000,
+      "open": 0.19379891096111296,
+      "high": 0.1957498023308679,
+      "low": 0.19379891096111296,
+      "close": 0.1945482533767585,
+      "volumeUsd": 22402.745534044036
+     },
+     {
+      "t": 1796536800000,
+      "open": 0.1932073654925911,
+      "high": 0.1957956342029686,
+      "low": 0.1932073654925911,
+      "close": 0.19379891096111296,
+      "volumeUsd": 61550.241430031085
+     },
+     {
+      "t": 1796533200000,
+      "open": 0.19348727835534363,
+      "high": 0.19531894440294373,
+      "low": 0.19261018141370656,
+      "close": 0.1932073654925911,
+      "volumeUsd": 82139.7350474107
+     },
+     {
+      "t": 1796529600000,
+      "open": 0.19357085126164408,
+      "high": 0.19371284692429894,
+      "low": 0.19173070876895762,
+      "close": 0.19348727835534363,
+      "volumeUsd": 86763.78506273252
+     },
+     {
+      "t": 1796522400000,
+      "open": 0.19271752514487536,
+      "high": 0.1935708534230558,
+      "low": 0.19258932771262813,
+      "close": 0.19357085126164408,
+      "volumeUsd": 81580.12997778444
+     },
+     {
+      "t": 1796518800000,
+      "open": 0.19167532988953243,
+      "high": 0.19376871694211603,
+      "low": 0.1912438138873058,
+      "close": 0.19271752514487536,
+      "volumeUsd": 60610.473039716526
+     },
+     {
+      "t": 1796515200000,
+      "open": 0.1938107969019334,
+      "high": 0.1946073786632064,
+      "low": 0.19165342089822854,
+      "close": 0.19167532988953243,
+      "volumeUsd": 62453.57330508948
+     },
+     "(988 more items trimmed for the fixture)"
+    ]
+   }
+  },
+  {
+   "id": "E27",
+   "source": "coingecko:pool_details",
+   "label": "Pool details POOL_001",
+   "fetchedAt": "2026-12-06T13:55:20.343Z",
+   "value": {
+    "buyVolumeUsd": {
+     "m5": 60,
+     "m15": 150,
+     "m30": 300,
+     "h1": 700,
+     "h6": 4000,
+     "h24": 21000
+    },
+    "sellVolumeUsd": {
+     "m5": 40,
+     "m15": 150,
+     "m30": 300,
+     "h1": 500,
+     "h6": 5000,
+     "h24": 29000
+    },
+    "netBuyVolumeUsd": {
+     "m5": 20,
+     "m15": 0,
+     "m30": 0,
+     "h1": 200,
+     "h6": -1000,
+     "h24": -8000
+    },
+    "lockedLiquidityPct": 99.82,
+    "baseTokenLiquidityUsd": 700000.25,
+    "quoteTokenLiquidityUsd": 800000.25
+   }
+  },
+  {
+   "id": "E28",
+   "source": "coingecko:wallet_trades",
+   "label": "Developer WALLET_DEV trades of JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN (7d)",
+   "fetchedAt": "2026-12-06T13:55:20.343Z",
+   "value": {
+    "items": []
+   }
+  },
+  {
+   "id": "E29",
+   "source": "derived:top10_share",
+   "label": "Top 10 holders own 64.7% of supply",
+   "fetchedAt": "2026-12-06T13:55:20.343Z",
+   "value": {
+    "value": 64.67500000000001,
+    "inputs": [
+     "E24"
+    ]
+   }
+  },
+  {
+   "id": "E30",
+   "source": "derived:liquidity",
+   "label": "Total liquidity is $3185862 across 20 pools",
+   "fetchedAt": "2026-12-06T13:55:20.343Z",
+   "value": {
+    "value": 3185862.318399999,
+    "inputs": [
+     "E2",
+     "E3",
+     "E4",
+     "E5",
+     "E6",
+     "E7",
+     "E8",
+     "E9",
+     "E10",
+     "E11",
+     "E12",
+     "E13",
+     "(8 more items trimmed for the fixture)"
+    ]
+   }
+  },
+  {
+   "id": "E31",
+   "source": "derived:vol_liq_ratio",
+   "label": "24h volume is 1.3x liquidity ($1853795 vs $1406551)",
+   "fetchedAt": "2026-12-06T13:55:20.343Z",
+   "value": {
+    "value": 1.3179717858798197,
+    "inputs": [
+     "E2"
+    ]
+   }
+  },
+  {
+   "id": "E32",
+   "source": "derived:buy_sell_imbalance",
+   "label": "24h sell volume is 1.4x buy volume",
+   "fetchedAt": "2026-12-06T13:55:20.343Z",
+   "value": {
+    "value": 1.380952380952381,
+    "inputs": [
+     "E27"
+    ]
+   }
+  },
+  {
+   "id": "E33",
+   "source": "derived:pool_age",
+   "label": "Most liquid pool is 992.4 days old",
+   "fetchedAt": "2026-12-06T13:55:20.343Z",
+   "value": {
+    "value": 992.4085300925926,
+    "inputs": [
+     "E2"
+    ]
+   }
+  },
+  {
+   "id": "E34",
+   "source": "derived:price_move",
+   "label": "Price moved 16.7% in 24h",
+   "fetchedAt": "2026-12-06T13:55:20.343Z",
+   "value": {
+    "value": 16.73,
+    "inputs": [
+     "E2"
+    ]
+   }
+  },
+  {
+   "id": "E35",
+   "source": "derived:fdv_liq_ratio",
+   "label": "FDV is 445.9x liquidity ($1420655179 vs $3185862)",
+   "fetchedAt": "2026-12-06T13:55:20.343Z",
+   "value": {
+    "value": 445.92485086003035,
+    "inputs": [
+     "E2",
+     "E3",
+     "E4",
+     "E5",
+     "E6",
+     "E7",
+     "E8",
+     "E9",
+     "E10",
+     "E11",
+     "E12",
+     "E13",
+     "(8 more items trimmed for the fixture)"
+    ]
+   }
+  },
+  {
+   "id": "E36",
+   "source": "derived:gt_score",
+   "label": "GeckoTerminal score is 89.6 out of 100",
+   "fetchedAt": "2026-12-06T13:55:20.343Z",
+   "value": {
+    "value": 89.6103896103896,
+    "inputs": [
+     "E22"
+    ]
+   }
+  },
+  {
+   "id": "E37",
+   "source": "derived:dev_holding",
+   "label": "Developer wallet holds 3.5% of supply",
+   "fetchedAt": "2026-12-06T13:55:20.343Z",
+   "value": {
+    "value": 3.5,
+    "inputs": [
+     "E22"
+    ]
+   }
+  },
+  {
+   "id": "E38",
+   "source": "derived:lp_locked",
+   "label": "99.8% of liquidity is locked",
+   "fetchedAt": "2026-12-06T13:55:20.343Z",
+   "value": {
+    "value": 99.82,
+    "inputs": [
+     "E27"
+    ]
+   }
+  }
+ ],
+ "availability": {
+  "pools": "ok",
+  "info": "ok",
+  "topHolders": "ok",
+  "holdersHistory": "plan",
+  "trades": "ok",
+  "ohlcv": "ok",
+  "mintInfo": "ok",
+  "poolDetails": "ok",
+  "devTrades": "ok"
+ },
+ "generatedAt": "2026-12-06T13:00:00.000Z",
+ "cached": false
+}

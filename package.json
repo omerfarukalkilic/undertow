@@ -1,5 +1,5 @@
 {
-  "name": "coingecko",
+  "name": "undertow",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -10,12 +10,22 @@
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit",
     "secrets": "gitleaks git --redact --no-banner",
-    "probe": "node --env-file-if-exists=.env.local scripts/probe.mjs"
+    "probe": "node --env-file-if-exists=.env.local scripts/probe.mjs",
+    "probe:depth": "node --env-file-if-exists=.env.local scripts/probe-depth.mjs",
+    "fixtures:sanitize": "node scripts/sanitize-fixtures.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@solana-program/token": "^0.18.0",
+    "@solana/kit": "^8.6.0",
+    "@solana/kit-plugin-wallet": "^0.23.0",
+    "@solana/react": "^8.6.0",
+    "@upstash/redis": "^1.41.1",
+    "jose": "^6.3.0",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
