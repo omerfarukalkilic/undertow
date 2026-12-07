@@ -3,7 +3,7 @@ import { timingSafeEqual } from 'node:crypto';
 import type { Baseline } from '@/lib/revisit/diff';
 import type { KV } from '@/lib/store/kv';
 import { getPlan } from '@/lib/store/limits';
-import { cachedCheck } from './check';
+import { cachedCheck, type WatchBase } from './check';
 import { baseKey, getInbox, getWatch, healIndex, type InboxItem, markInboxRead, touchWatch, unreadCount, WATCH_LIMITS, type WatchEntry } from './store';
 
 export interface WatchedToken extends WatchEntry {
@@ -24,9 +24,9 @@ export async function watchView(kv: KV, wallet: string, now: number): Promise<Wa
   if (list.mints.length) await touchWatch(kv, wallet);
   const tokens = await Promise.all(
     list.mints.map(async (m) => {
-      const base = await kv.get<Baseline>(baseKey(wallet, m.mint));
+      const base = await kv.get<WatchBase>(baseKey(wallet, m.mint));
       const fresh = await cachedCheck(kv, m.mint);
-      return { ...m, name: m.name ?? fresh?.name ?? null, symbol: m.symbol ?? fresh?.symbol ?? null, level: base?.level ?? null, checkedAt: base?.at ?? null };
+      return { ...m, name: m.name ?? fresh?.name ?? null, symbol: m.symbol ?? fresh?.symbol ?? null, level: base ? (base.shown ?? base.level) : null, checkedAt: base?.at ?? null };
     }),
   );
   await markInboxRead(kv, wallet, now);

@@ -15,7 +15,7 @@ const T0 = Date.parse('2026-12-07T00:00:00.000Z');
 const HOUR = 3_600_000;
 const sig = (id: string, severity: Signal['severity']): Signal => ({ id, status: 'ok', severity, value: null, summary: `${id} ${severity}`, evidence: [] }) as unknown as Signal;
 
-type State = { level: RiskLevel; liq?: Signal['severity']; events?: TimelineEvent[] };
+type State = { level: RiskLevel; liq?: Signal['severity']; mint?: Signal['severity'] | 'missing'; events?: TimelineEvent[] };
 function fakeCompute(state: Record<string, State>, calls: string[] = []) {
   return (async (mint: string) => {
     calls.push(mint);
@@ -24,7 +24,11 @@ function fakeCompute(state: Record<string, State>, calls: string[] = []) {
     return {
       snapshot: { name: `N-${mint}`, symbol: mint },
       level: s.level,
-      signals: [sig('mint_authority', 'none'), sig('freeze_authority', 'none'), sig('liquidity', s.liq ?? 'none')],
+      signals: [
+        s.mint === 'missing' ? { ...sig('mint_authority', 'none'), status: 'unavailable' } : sig('mint_authority', s.mint ?? 'none'),
+        sig('freeze_authority', 'none'),
+        sig('liquidity', s.liq ?? 'none'),
+      ],
       events: s.events ?? [],
     };
   }) as unknown as typeof computeSignals;
@@ -276,6 +280,24 @@ describe('runDailyCheck, one wallet failing', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await runDailyCheck(kv, { compute: fakeCompute(state), now: () => clock })).toMatchObject({ wallets: 2, failedWallets: 1, notified: 1 });
     expect((await getInbox(kv, 'P2')).items).toHaveLength(1);
+  });
+});
+
+describe('Not rated in between', () => {
+  it('Low, then Not rated (mint data missing), then Critical: the rise is reported', async () => {
+    await addWatch(kv, 'W', 'free', entry('A'), clock);
+    const state: Record<string, State> = { A: { level: 'Low' } };
+    const run = () => refreshWallet(kv, 'W', { compute: fakeCompute(state), now: () => clock });
+    await run();
+    clock += 20 * 60_000;
+    state.A = { level: 'Low', mint: 'missing' };
+    expect((await run()).notified).toBe(0);
+    expect((await watchView(kv, 'W', clock)).tokens[0].level).toBe('Not rated'); // what the last check showed
+    clock += 20 * 60_000;
+    state.A = { level: 'Critical', mint: 'critical' };
+    expect((await run()).notified).toBe(1);
+    const kinds = (await getInbox(kv, 'W')).items[0].changes.map((c) => (c.kind === 'level' ? `level ${c.from}->${c.to}` : c.kind === 'signal' ? `signal ${c.id}` : c.kind));
+    expect(kinds).toEqual(['level Low->Critical', 'signal mint_authority']);
   });
 });
 

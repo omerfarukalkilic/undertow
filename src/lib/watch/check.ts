@@ -1,7 +1,7 @@
 import 'server-only';
 import { computeSignals } from '@/lib/analyze';
 import { mapLimit } from '@/lib/map-limit';
-import { type Baseline, type Change, diffBaselines, toBaseline } from '@/lib/revisit/diff';
+import { type Baseline, type Change, diffBaselines, type ShownLevel, toBaseline } from '@/lib/revisit/diff';
 import type { KV } from '@/lib/store/kv';
 import { recordsForChanges, recordsForCheck, type SavedRecord } from './records';
 import { baseKey, getWatch, type InboxItem, pushInbox, type WatchEntry } from './store';
@@ -62,10 +62,24 @@ export function meaningful(c: Change): boolean {
   return NOTIFY_EVENTS.has(c.event.kind);
 }
 
+/**
+ * A wallet's stored baseline for one token: what the next check is compared with. `shown` is what this check showed
+ * (the watchlist's level column); `level` and `signals` keep the last rated level and the last checked severity of
+ * anything this check could not see, so a rise that passes through "Not rated" is still a rise.
+ */
+export type WatchBase = Baseline & { shown?: ShownLevel };
+
+/** The comparison basis to store after `cur`: missing data carries the previous value forward, never resets it. */
+export function carryForward(prev: WatchBase | null, cur: Baseline): WatchBase {
+  if (!prev) return { ...cur, shown: cur.level };
+  const level = cur.level === 'Not rated' ? prev.level : cur.level;
+  return { ...cur, level, signals: { ...prev.signals, ...cur.signals }, shown: cur.level };
+}
+
 interface Compared {
   item: InboxItem | null;
   /** the baseline to store once the item is safely in the inbox; null when this check was already compared */
-  advance: { key: string; cur: Baseline } | null;
+  advance: { key: string; cur: WatchBase } | null;
 }
 
 /** Compare the token's current check with this wallet's previous one. Writes nothing: see commit(). */
@@ -73,7 +87,7 @@ async function compareMint(kv: KV, wallet: string, entry: WatchEntry, deps: Chec
   const check = await checkMint(kv, entry.mint, deps);
   const cur = check.baseline;
   const key = baseKey(wallet, entry.mint);
-  const prev = await kv.get<Baseline>(key);
+  const prev = await kv.get<WatchBase>(key);
   if (prev?.at === cur.at) return { item: null, advance: null }; // this check was already compared
   const changes = prev ? diffBaselines(prev, cur).filter(meaningful) : [];
   const item = changes.length
@@ -88,7 +102,7 @@ async function compareMint(kv: KV, wallet: string, entry: WatchEntry, deps: Chec
         records: recordsForChanges(changes, check.records),
       }
     : null;
-  return { item, advance: { key, cur } };
+  return { item, advance: { key, cur: carryForward(prev, cur) } };
 }
 
 /**
