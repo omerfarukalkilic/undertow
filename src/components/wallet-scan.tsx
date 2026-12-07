@@ -126,7 +126,7 @@ function ScanList({ wallet, items, truncated }: ScanResult) {
             <div className="hold-head"><span>Token</span><span>Holding</span><span>Quick check</span></div>
             {items.map(it => <button type="button" key={it.mint} aria-pressed={selected?.mint===it.mint} onClick={()=>setSelectedMint(it.mint)}>
               <b>{it.name ?? it.symbol ?? shortAddress(it.mint)}</b><span>{formatAmount(it.uiAmount)}</span>
-              <span>{it.error?'Unavailable':it.noMarketData?'No market data':it.partial||!it.level?'Partial':it.level}</span>
+              <span>{it.error?'Unavailable':it.noMarketData?'No market data':it.partial||!it.level?'Partial':it.level==='Low'?'No flags yet':it.level}</span>
             </button>)}
           </div>
           {selected && <aside className="studio-paper"><span className="paper-kicker">◆　Selected holding</span><ScanItem it={selected}/></aside>}
@@ -182,5 +182,19 @@ function QuickLevel({ it }: { it: QuickItem }) {
     );
   }
   if (it.partial || !it.level) return <span className="text-sm font-medium">Partial data, no level shown</span>;
-  return <LevelBadge level={it.level} size="sm" />;
+  // the quick check skips holders, trades and price history: finding nothing is not a Low rating
+  if (it.level === 'Low') {
+    return (
+      <span className="text-sm sm:text-right">
+        <span className="block font-medium">No flags in the quick check</span>
+        <span className="block text-xs text-muted">Not a Low rating: run the full analysis for holders, trades and price history.</span>
+      </span>
+    );
+  }
+  return (
+    <span className="text-sm sm:text-right">
+      <LevelBadge level={it.level} size="sm" />
+      <span className="block text-xs text-muted">Quick check: the full analysis can only rate it the same or higher.</span>
+    </span>
+  );
 }

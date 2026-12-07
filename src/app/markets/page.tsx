@@ -8,7 +8,7 @@ import { Notice } from '@/components/notice';
 import { COINGECKO_API_URL } from '@/lib/site';
 import { utcLong } from '@/lib/format';
 import { marketList, type MarketKind } from '@/lib/markets';
-import { quickResults } from '@/lib/wallet-scan';
+import { marketRisk } from '@/lib/market-risk';
 
 export const metadata: Metadata = {
   title: 'Markets',
@@ -63,12 +63,13 @@ async function Markets({ searchParams }: Pick<PageProps<'/markets'>, 'searchPara
           rows={list.rows}
           fetchedAt={list.fetchedAt}
           caption={kind === 'trending' ? 'Trending Solana tokens' : 'Newest Solana pools'}
-          quick={quickResults(list.rows.map((r) => r.mint)).catch(() => new Map())}
+          quick={marketRisk(list.rows.map((r) => r.mint)).catch(() => new Map())}
         />
       )}
       <p className="text-xs text-muted">
-        Updated <time dateTime={list?.fetchedAt}>{list ? utcLong(list.fetchedAt) : '—'}</time>, refreshes every minute. Quick check levels are
-        computed by Undertow, not CoinGecko ratings, and are not the full analysis. Not financial advice. Data by{' '}
+        Updated <time dateTime={list?.fetchedAt}>{list ? utcLong(list.fetchedAt) : '—'}</time>, refreshes every minute. Risk levels are computed by
+        Undertow, not CoinGecko. &ldquo;analysed&rdquo; is a full analysis; &ldquo;quick&rdquo; reads only authorities and market data, so it shows a
+        level only when it finds one (the full analysis can only rate it the same or higher), and &ldquo;No flags yet&rdquo; is not a Low rating. Not financial advice. Data by{' '}
         <a href={COINGECKO_API_URL} className="text-accent underline underline-offset-2" target="_blank" rel="noopener noreferrer">
           CoinGecko API
         </a>

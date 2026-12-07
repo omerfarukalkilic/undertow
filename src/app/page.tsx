@@ -8,7 +8,7 @@ import { SearchBox } from '@/components/search-box';
 import { CASES } from '@/fixtures/cases';
 import { exampleReport } from '@/fixtures/example-report';
 import { marketList } from '@/lib/markets';
-import { quickResults } from '@/lib/wallet-scan';
+import { marketRisk } from '@/lib/market-risk';
 
 export default function Home() {
   return <>
@@ -62,5 +62,5 @@ async function TrendingPreview() {
     );
   }
   const rows = list.rows.slice(0, 5);
-  return <MarketsTable rows={rows} fetchedAt={list.fetchedAt} caption="Top trending Solana tokens" quick={quickResults(rows.map((r) => r.mint)).catch(() => new Map())} />;
+  return <MarketsTable rows={rows} fetchedAt={list.fetchedAt} caption="Top trending Solana tokens" quick={marketRisk(rows.map((r) => r.mint)).catch(() => new Map())} />;
 }

@@ -1,14 +1,15 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { LevelBadge } from '@/components/level-badge';
+import { LevelBadge, NotRatedBadge } from '@/components/level-badge';
 import { TokenIcon } from '@/components/token-icon';
 import { formatAge, formatNum, formatPrice, formatUsd } from '@/lib/format';
 import type { MarketRow } from '@/lib/markets';
-import type { QuickResult } from '@/lib/wallet-scan';
+import type { MarketRisk } from '@/lib/market-risk';
 
 /*
- * Rows render at once; the quick check column streams in (each check is cached 15 min per token, so most loads are
- * instant). The quick check is code-only: authorities and market signals, not the full analysis.
+ * Rows render at once; the risk column streams in. A token with a cached full analysis shows that level (the same
+ * one its page shows). Otherwise the quick check (cached 15 min per token), which reads only authorities and market
+ * data: it shows a level only when it found something (a floor, labelled "quick"), never a quick Low.
  */
 export function MarketsTable({
   rows,
@@ -18,7 +19,7 @@ export function MarketsTable({
 }: {
   rows: MarketRow[];
   fetchedAt: string;
-  quick: Promise<Map<string, QuickResult>>;
+  quick: Promise<Map<string, MarketRisk>>;
   caption: string;
 }) {
   const at = Date.parse(fetchedAt);
@@ -35,7 +36,7 @@ export function MarketsTable({
             <th scope="col" className="num">Liquidity</th>
             <th scope="col" className="num">Pool age</th>
             <th scope="col" className="num">Buys / sells 24h</th>
-            <th scope="col">Quick check</th>
+            <th scope="col">Risk</th>
           </tr>
         </thead>
         <tbody>
@@ -78,10 +79,34 @@ export function Change({ v }: { v: number | null }) {
   return <span className={tone}>{`${v > 0 ? '+' : ''}${formatNum(v, 1)}%`}</span>;
 }
 
-async function QuickCell({ quick, mint }: { quick: Promise<Map<string, QuickResult>>; mint: string }) {
-  const it = (await quick).get(mint);
+async function QuickCell({ quick, mint }: { quick: Promise<Map<string, MarketRisk>>; mint: string }) {
+  const r = (await quick).get(mint);
+  if (r?.kind === 'full') {
+    return (
+      <span className="markets-risk">
+        {r.level ? <LevelBadge level={r.level} size="sm" /> : <NotRatedBadge size="sm" />}
+        <span className="markets-risk-src">analysed</span>
+      </span>
+    );
+  }
+  const it = r?.item;
   if (!it || it.error) return <span className="text-sm text-muted">Check failed</span>;
   if (it.noMarketData) return <span className="text-sm text-muted">No market data</span>;
   if (it.partial || !it.level) return <span className="text-sm text-muted">Not rated</span>;
-  return <LevelBadge level={it.level} size="sm" />;
+  // holders, trades and price history are not read here: finding nothing is not a Low rating
+  if (it.level === 'Low') {
+    return (
+      <span className="text-sm text-muted">
+        No flags yet<span className="sr-only">: the quick check found nothing, which is not a Low rating</span>
+      </span>
+    );
+  }
+  return (
+    <span className="markets-risk">
+      <LevelBadge level={it.level} size="sm" />
+      <span className="markets-risk-src">
+        quick<span className="sr-only"> check, at least this level</span>
+      </span>
+    </span>
+  );
 }
