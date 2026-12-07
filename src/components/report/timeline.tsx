@@ -73,7 +73,7 @@ export function Timeline({ events, signals, evidence, generatedAt, archived }: {
   </>;
   return <div className="studio-grid"><div className="studio-left">{chart}
     <section className="event-list"><h2>Event timeline</h2><ol>{events.map((e,i)=><li key={i}><button type="button" aria-pressed={index===i} onClick={()=>select(i)}>
-      <i/><time dateTime={e.at}>{utcShort(e.at)}</time><b>{titles[e.kind]}</b><small>{e.evidence[0]}</small></button></li>)}</ol></section>
+      <i data-sev={severity(e)}/><time dateTime={e.at}>{utcShort(e.at)}</time><span className="event-what"><b>{titles[e.kind]}</b><span>{e.summary}</span></span><small>{e.evidence[0]}</small></button></li>)}</ol></section>
     </div>
     <aside className="studio-paper">{inspector}
       {sources.length>0 && <button type="button" className="paper-action" onClick={()=>dialog.current?.showModal()}>Inspect evidence ↗</button>}
