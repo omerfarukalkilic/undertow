@@ -149,7 +149,22 @@ async function PriceChart({ mint, pool, range, showChange, gate }: { mint: strin
         <p className="price-chart-empty text-sm text-muted">No trades in this range.</p>
       ) : (
         <>
-          <svg viewBox={`0 0 ${g.box.width} ${g.box.height}`} role="img" aria-labelledby={capId} className="price-chart-svg">
+          <svg
+            viewBox={`0 0 ${g.box.width} ${g.box.height}`}
+            role="img"
+            aria-labelledby={capId}
+            className="price-chart-svg"
+            data-dir={g.changePct < 0 ? 'down' : 'up'}
+          >
+            <defs>
+              <linearGradient id={`${capId}-area`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" className="price-chart-stop" stopOpacity=".24" />
+                <stop offset="1" className="price-chart-stop" stopOpacity="0" />
+              </linearGradient>
+              <filter id={`${capId}-glow`} x="-5%" y="-20%" width="110%" height="140%">
+                <feGaussianBlur stdDeviation="5" />
+              </filter>
+            </defs>
             {g.ticks.map((t) => (
               <g key={t.y} className="price-chart-grid">
                 <line x1={0} x2={g.box.width - g.box.axis} y1={t.y} y2={t.y} />
@@ -158,21 +173,41 @@ async function PriceChart({ mint, pool, range, showChange, gate }: { mint: strin
                 </text>
               </g>
             ))}
+            {g.volume && <path className="price-chart-volume" d={g.volume} />}
+            <path d={g.area} fill={`url(#${capId}-area)`} />
+            <path className="price-chart-glow" d={g.line} filter={`url(#${capId}-glow)`} />
+            <path className="price-chart-line" d={g.line} />
             {g.bars.map((b) => {
               const c = b.candle;
               const cx = b.x + b.w / 2;
+              const slot = g.bars.length > 1 ? g.bars[1].x - g.bars[0].x : b.w;
               return (
-                <g key={c.t} className={b.up ? 'candle-up' : 'candle-down'}>
+                <g key={c.t} className="price-chart-hover">
                   <title>{`${utcShort(new Date(c.t).toISOString())} UTC · O ${formatPrice(c.open)} H ${formatPrice(c.high)} L ${formatPrice(c.low)} C ${formatPrice(c.close)} · Vol ${formatUsd(c.volumeUsd)}`}</title>
-                  {b.volHeight > 0 && <rect className="candle-vol" x={b.x} y={b.volTop} width={b.w} height={b.volHeight} />}
-                  <line x1={cx} x2={cx} y1={b.wickTop} y2={b.wickBottom} />
-                  <rect x={b.x} y={b.bodyTop} width={b.w} height={b.bodyHeight} />
+                  <rect x={cx - slot / 2} y={0} width={slot} height={g.box.height} />
+                  <line x1={cx} x2={cx} y1={0} y2={g.box.height} />
                 </g>
               );
             })}
+            {g.peak.x !== g.end.x && (
+              <g className="price-chart-mark">
+                <circle cx={g.peak.x} cy={g.peak.y} r="4" />
+                <text x={g.peak.x} y={g.peak.y - 10} textAnchor={g.peak.x > (g.box.width - g.box.axis) * 0.8 ? 'end' : g.peak.x < 60 ? 'start' : 'middle'}>
+                  High close {formatPrice(g.peak.price)}
+                </text>
+              </g>
+            )}
+            <circle className="price-chart-end-ring" cx={g.end.x} cy={g.end.y} r="9" />
+            <circle className="price-chart-end" cx={g.end.x} cy={g.end.y} r="4.5" />
+            <g className="price-chart-last">
+              <rect x={g.box.width - g.box.axis + 2} y={g.end.y - 11} width={g.box.axis - 4} height={22} rx="5" />
+              <text x={g.box.width - g.box.axis + 8} y={g.end.y} dominantBaseline="middle">
+                {formatPrice(g.end.price)}
+              </text>
+            </g>
           </svg>
           <figcaption id={capId} className="price-chart-cap">
-            {r.unit} candles in USD, {utcShort(new Date(g.first.t).toISOString())} to {utcShort(new Date(g.last.t).toISOString())} UTC. Low{' '}
+            {r.unit} closes in USD, {utcShort(new Date(g.first.t).toISOString())} to {utcShort(new Date(g.last.t).toISOString())} UTC. Low{' '}
             {formatPrice(g.low)}, high {formatPrice(g.high)}, last {formatPrice(g.last.close)}.
           </figcaption>
         </>

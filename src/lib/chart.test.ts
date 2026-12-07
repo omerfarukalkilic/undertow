@@ -37,4 +37,17 @@ describe('chartGeometry', () => {
     const g = chartGeometry([c(1, 1, 1.1, 0.9, 1, 0), c(2, 1, 1.1, 0.9, 1, 0)])!;
     expect(g.bars.every((b) => b.volHeight === 0)).toBe(true);
   });
+
+  it('draws the closes as one line ending at the last close, and marks the highest close', () => {
+    const g = chartGeometry([c(1, 1, 1.2, 0.9, 1.1), c(2, 1.1, 3, 1, 2.5), c(3, 2.5, 2.6, 1.4, 1.5, 0)])!;
+    expect(g.line.startsWith('M')).toBe(true);
+    expect(g.area.endsWith('Z')).toBe(true);
+    expect(g.peak.price).toBe(2.5);
+    expect(g.peak.t).toBe(2);
+    expect(g.end.price).toBe(1.5);
+    expect(g.end.x).toBeCloseTo(g.bars[2].x + g.bars[2].w / 2);
+    expect(g.volume.endsWith('Z')).toBe(true);
+    // no volume anywhere draws no band
+    expect(chartGeometry([c(1, 1, 1.1, 0.9, 1, 0), c(2, 1, 1.1, 0.9, 1, 0)])!.volume).toBe('');
+  });
 });

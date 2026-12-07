@@ -1,8 +1,10 @@
 import type { Candle } from '@/lib/coingecko/schemas';
+import { smoothPath } from '@/lib/smooth-path';
 
 /*
- * Candlestick geometry for a static SVG (no chart library, no client script). Prices on a linear scale; volume as
- * bars under the candles. Coordinates are in viewBox units; the SVG scales to its container.
+ * Price chart geometry for a static SVG (no chart library, no client script). Prices on a linear scale. The close of
+ * each candle is drawn as one smooth line (lib/smooth-path: never past the data's own high or low) over a filled
+ * area; volume as a faint band under it. Candle boxes are kept for hover targets and their OHLC titles. Coordinates are in viewBox units; the SVG scales to its container.
  */
 
 export interface ChartBox {
@@ -38,6 +40,16 @@ export interface ChartGeometry {
   last: Candle;
   /** close of the last candle against the open of the first, in percent */
   changePct: number;
+  /** smooth line through each candle's close, and the area under it down to the price area's bottom */
+  line: string;
+  area: string;
+  /** volume as a closed band rising from the chart's bottom edge; '' when there is no volume */
+  volume: string;
+  /** the highest close and the last close on the line */
+  peak: { x: number; y: number; price: number; t: number };
+  end: { x: number; y: number; price: number };
+  /** bottom of the price area */
+  priceBottom: number;
 }
 
 const PAD_TOP = 8;
@@ -87,5 +99,29 @@ export function chartGeometry(candles: Candle[], box: ChartBox = DEFAULT_BOX, ti
     const price = high - ((high - low) * i) / (tickCount - 1);
     return { y: y(price), price };
   });
-  return { box, bars, ticks, low, high, first, last, changePct: ((last.close - first.open) / first.open) * 100 };
+  const pts = bars.map((b) => [b.x + b.w / 2, y(b.candle.close)] as const);
+  const line = smoothPath(pts);
+  const area = `${line}L${pts.at(-1)![0]} ${priceBottom}L${pts[0][0]} ${priceBottom}Z`;
+  const vol = bars.map((b) => [b.x + b.w / 2, b.volTop] as const);
+  const volume = maxVol > 0 ? `${smoothPath(vol)}L${vol.at(-1)![0]} ${box.height}L${vol[0][0]} ${box.height}Z` : '';
+  let pi = 0;
+  cs.forEach((c, i) => {
+    if (c.close > cs[pi].close) pi = i;
+  });
+  return {
+    box,
+    bars,
+    ticks,
+    low,
+    high,
+    first,
+    last,
+    changePct: ((last.close - first.open) / first.open) * 100,
+    line,
+    area,
+    volume,
+    peak: { x: pts[pi][0], y: pts[pi][1], price: cs[pi].close, t: cs[pi].t },
+    end: { x: pts.at(-1)![0], y: pts.at(-1)![1], price: last.close },
+    priceBottom,
+  };
 }

@@ -1,6 +1,7 @@
 import type { AnalysisResult } from '@/lib/analyze';
 import type { EventKind, TimelineEvent } from '@/lib/signals/events';
 import type { RiskLevel, Severity } from '@/lib/signals/types';
+import { smoothPath } from '@/lib/smooth-path';
 
 /*
  * The home page's "surface and depth" scene, built from one archived case. Pure: no I/O, no clock.
@@ -81,17 +82,6 @@ function hourly(result: AnalysisResult): Hour[] {
 }
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
-
-/** Catmull-Rom through the points, as cubic Bézier segments (the line passes through every hour). */
-export function smoothPath(pts: ReadonlyArray<readonly [number, number]>): string {
-  if (!pts.length) return '';
-  let d = `M${r1(pts[0][0])} ${r1(pts[0][1])}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
-    d += `C${r1(p1[0] + (p2[0] - p0[0]) / 6)} ${r1(p1[1] + (p2[1] - p0[1]) / 6)} ${r1(p2[0] - (p3[0] - p1[0]) / 6)} ${r1(p2[1] - (p3[1] - p1[1]) / 6)} ${r1(p2[0])} ${r1(p2[1])}`;
-  }
-  return d;
-}
 
 /**
  * The worst code event of each kind, severity medium and above, in time order. pump_dump is left out: the surface itself

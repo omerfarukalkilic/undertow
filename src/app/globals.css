@@ -298,13 +298,23 @@ main:has(.token-state) {max-width:100%;padding:0;}
 .price-chart-ranges a:hover {color:var(--foreground);border-color:var(--border);}
 .price-chart-ranges a[aria-current="page"] {color:var(--foreground);border-color:var(--accent);}
 .price-chart-svg {width:100%;height:auto;display:block;}
-.price-chart-grid line {stroke:var(--rule);stroke-width:1;}
+.price-chart-grid line {stroke:var(--rule);stroke-width:1;stroke-dasharray:2 5;stroke-opacity:.8;}
 .price-chart-grid text {fill:var(--muted);font-size:11px;font-family:var(--font-mono, ui-monospace, monospace);}
-.candle-up {fill:var(--low);stroke:var(--low);}
-.candle-down {fill:var(--critical);stroke:var(--critical);}
-.candle-up line, .candle-down line {stroke-width:1;}
-.candle-up rect, .candle-down rect {stroke:none;}
-.candle-vol {opacity:.3;}
+.price-chart-svg {--line:var(--accent);overflow:visible;}
+.price-chart-svg[data-dir="down"] {--line:var(--critical-bar);}
+.price-chart-stop {stop-color:var(--line);}
+.price-chart-line {fill:none;stroke:var(--line);stroke-width:2.2;stroke-linejoin:round;}
+.price-chart-glow {fill:none;stroke:var(--line);stroke-width:7;opacity:.3;}
+.price-chart-volume {fill:var(--aqua);opacity:.1;}
+.price-chart-hover rect {fill:transparent;}
+.price-chart-hover line {stroke:var(--foreground);stroke-opacity:0;stroke-dasharray:2 3;}
+.price-chart-hover:hover line {stroke-opacity:.4;}
+.price-chart-mark circle {fill:var(--background);stroke:var(--line);stroke-width:2;}
+.price-chart-mark text {fill:var(--foreground);font-size:11px;font-family:var(--font-mono, ui-monospace, monospace);}
+.price-chart-end {fill:var(--line);}
+.price-chart-end-ring {fill:none;stroke:var(--line);stroke-opacity:.35;}
+.price-chart-last rect {fill:var(--line);}
+.price-chart-last text {fill:var(--accent-foreground);font-size:11px;font-weight:600;font-family:var(--font-mono, ui-monospace, monospace);}
 .price-chart-cap {font-size:.8125rem;color:var(--muted);}
 .price-chart-empty {min-height:120px;display:flex;align-items:center;justify-content:center;border:1px dashed var(--rule);border-radius:8px;}
 
