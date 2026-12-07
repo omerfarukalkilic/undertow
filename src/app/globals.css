@@ -407,7 +407,7 @@ main:has(.token-state) {max-width:100%;padding:0;}
 .depth-teaser {z-index:2;position:absolute;left:4%;top:calc(330 / 720 * 100% + 2.2rem);font:500 .85rem var(--font-mono);color:var(--aqua);display:flex;align-items:center;gap:.6rem;transition:opacity .4s;}
 .depth-teaser span {width:8px;height:8px;border-radius:50%;background:var(--aqua);animation:depth-ping 2s infinite;}
 @keyframes depth-ping {from{box-shadow:0 0 0 0 color-mix(in oklab,var(--aqua) 50%,transparent)}to{box-shadow:0 0 0 14px transparent}}
-.depth-fog {z-index:1;position:absolute;top:-8px;bottom:-8px;right:-8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:1rem;
+.depth-fog {z-index:1;position:absolute;top:-8px;bottom:-8px;right:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:1rem;
   background:linear-gradient(90deg,color-mix(in oklab,var(--background) 0%,transparent),color-mix(in oklab,var(--background) 94%,transparent) 14%);backdrop-filter:blur(6px);transition:opacity .6s,translate .7s ease-out;}
 .depth-fog p {font:800 clamp(1.8rem,3.2vw,2.9rem)/1 var(--font-display);letter-spacing:-.03em;}
 .depth-fog small {display:block;color:var(--muted);margin:.8rem 0 1.3rem;font-size:.95rem;max-width:24ch;}
@@ -429,7 +429,7 @@ main:has(.token-state) {max-width:100%;padding:0;}
 .depth-hero[data-open] .depth-below, .depth-hero[data-open] .depth-cards, .depth-hero[data-open] .depth-water {opacity:1;}
 .depth-hero[data-open] .depth-line {stroke-opacity:.9;}
 .depth-hero[data-open] .depth-teaser {opacity:0;}
-.depth-hero[data-open] .depth-fog {opacity:0;translate:30% 0;pointer-events:none;}
+.depth-hero[data-open] .depth-fog {opacity:0;pointer-events:none;}
 @media (max-width:1023px){.depth-hero:not([data-open]) .depth-cards{display:none;}}
 @media (prefers-reduced-motion:reduce){.depth-hero *{transition:none!important;animation:none!important;}}
 
@@ -455,3 +455,6 @@ main:has(.token-state) {max-width:100%;padding:0;}
   .depth-copy h1{font-size:clamp(2.2rem,3.3vw,3.6rem);max-width:17ch;}
   .depth-search,.depth-verdict{max-width:34rem;}
 }
+
+/* nothing decorative may widen the page: glows and the hero scene stay inside the viewport */
+.depth-hero, .token-state, .report-workspace {overflow-x:clip;}
