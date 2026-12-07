@@ -269,7 +269,14 @@ main:has(.markets-page) {max-width:100%;padding-inline:clamp(16px,3vw,44px);}
 
 /* token page before a report exists: its own padding, since main's padding depends on whether a (possibly hidden) skeleton is present */
 main:has(.token-state) {max-width:100%;padding:0;}
-.token-state {padding:clamp(18px,3vw,44px);max-width:1200px;margin-inline:auto;}
+.token-state {padding:clamp(18px,3vw,44px);max-width:76rem;margin-inline:auto;position:relative;isolation:isolate;}
+/* the page's atmosphere: a faint aqua glow from above, the same water as the home hero */
+.token-state::before {content:"";position:absolute;z-index:-1;inset:0 -10vw auto;height:520px;pointer-events:none;
+  background:radial-gradient(60% 70% at 30% 0%,color-mix(in oklab,var(--aqua) 9%,transparent),transparent 70%),radial-gradient(40% 50% at 85% 10%,color-mix(in oklab,var(--accent) 5%,transparent),transparent 70%);}
+.token-bar {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;}
+.token-kicker {font:500 .8rem var(--font-mono);color:var(--muted);letter-spacing:.02em;}
+.token-grid-side > div[role] {border-radius:14px;padding:20px;background:linear-gradient(180deg,color-mix(in oklab,var(--aqua) 6%,var(--surface)),var(--surface) 60%);border-color:color-mix(in oklab,var(--aqua) 22%,var(--rule));box-shadow:0 20px 50px -30px color-mix(in oklab,var(--aqua) 40%,transparent);}
+.token-grid-side > div[role] > p:first-child {font:700 1.15rem/1.2 var(--font-display);letter-spacing:-.01em;}
 .token-grid {display:grid;gap:20px;}
 .stepper-card {border:1px solid var(--rule);border-radius:10px;padding:16px;background:var(--surface);}
 /* narrow screens: progress first while an analysis runs (the chart is below it) */
@@ -280,23 +287,28 @@ main:has(.token-state) {max-width:100%;padding:0;}
 }
 
 /* token page market overview (before any analysis) */
-.overview {display:flex;flex-direction:column;gap:16px;border:1px solid var(--rule);border-radius:10px;padding:18px;background:var(--surface);}
-.overview-head {display:flex;align-items:center;gap:14px;}
-.overview-name {font-size:1.25rem;font-weight:700;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0;overflow-wrap:anywhere;}
-.overview-symbol {font-size:.875rem;font-weight:500;color:var(--muted);}
-.overview-price {font-family:var(--font-mono, ui-monospace, monospace);font-variant-numeric:tabular-nums;font-size:1.5rem;font-weight:600;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;}
-.overview-change {font-size:.9375rem;font-weight:500;}
-.overview-stats {display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px 20px;margin:0;}
-.overview-stats dt {font-size:.8125rem;color:var(--muted);}
-.overview-stats dd {margin:2px 0 0;white-space:nowrap;font-family:var(--font-mono, ui-monospace, monospace);font-variant-numeric:tabular-nums;}
+.overview {display:flex;flex-direction:column;gap:22px;}
+.overview-head {display:flex;align-items:center;gap:18px;}
+.overview-head img, .overview-head > span:first-child {box-shadow:0 0 0 1px var(--rule),0 0 40px -6px color-mix(in oklab,var(--aqua) 45%,transparent);border-radius:999px;}
+.overview-name {font:800 clamp(1.8rem,3.2vw,2.6rem)/1 var(--font-display);letter-spacing:-.035em;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-width:0;overflow-wrap:anywhere;}
+.overview-symbol {font:500 .95rem var(--font-mono);letter-spacing:0;color:var(--muted);}
+.overview-price {margin-top:6px;font:700 clamp(1.6rem,2.6vw,2.1rem)/1 var(--font-mono, ui-monospace, monospace);letter-spacing:-.03em;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;}
+.overview-change {font-size:.95rem;font-weight:500;letter-spacing:0;padding:3px 8px;border-radius:999px;background:color-mix(in oklab,var(--foreground) 6%,transparent);}
+.overview-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;border-block:1px solid var(--rule);}
+.overview-stats > div {padding:14px 16px;border-left:1px solid var(--rule);min-width:0;}
+.overview-stats > div:nth-child(3n+1) {border-left:0;padding-left:0;}
+.overview-stats > div:nth-child(n+4) {border-top:1px solid var(--rule);}
+.overview-stats dt {font-size:.75rem;color:var(--muted);}
+.overview-stats dd {margin:4px 0 0;white-space:nowrap;font:600 1.1rem var(--font-mono, ui-monospace, monospace);font-variant-numeric:tabular-nums;}
+@media (max-width:640px){.overview-stats{grid-template-columns:repeat(2,minmax(0,1fr));}.overview-stats > div{border-left:0;padding-left:0;}.overview-stats > div:nth-child(n+3){border-top:1px solid var(--rule);}}
 .overview-foot {font-size:.8125rem;color:var(--muted);}
-.price-chart {margin:0;display:flex;flex-direction:column;gap:8px;}
+.price-chart {margin:0;display:flex;flex-direction:column;gap:12px;position:relative;}
 .price-chart-loading {min-height:220px;border-radius:8px;background:var(--highlight);}
 .price-chart-head {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
-.price-chart-ranges {display:flex;gap:4px;}
-.price-chart-ranges a {min-height:32px;min-width:44px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--rule);border-radius:6px;font-size:.8125rem;color:var(--muted);font-family:var(--font-mono, ui-monospace, monospace);}
+.price-chart-ranges {display:flex;gap:2px;padding:3px;border:1px solid var(--rule);border-radius:999px;background:color-mix(in oklab,var(--surface) 70%,transparent);}
+.price-chart-ranges a {min-height:32px;min-width:48px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;font-size:.8125rem;color:var(--muted);font-family:var(--font-mono, ui-monospace, monospace);}
 .price-chart-ranges a:hover {color:var(--foreground);border-color:var(--border);}
-.price-chart-ranges a[aria-current="page"] {color:var(--foreground);border-color:var(--accent);}
+.price-chart-ranges a[aria-current="page"] {color:var(--accent-foreground);background:var(--accent);font-weight:600;}
 .price-chart-svg {width:100%;height:auto;display:block;}
 .price-chart-grid line {stroke:var(--rule);stroke-width:1;stroke-dasharray:2 5;stroke-opacity:.8;}
 .price-chart-grid text {fill:var(--muted);font-size:11px;font-family:var(--font-mono, ui-monospace, monospace);}

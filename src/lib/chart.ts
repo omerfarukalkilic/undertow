@@ -15,7 +15,7 @@ export interface ChartBox {
   /** share of the height kept for volume bars */
   volumeShare: number;
 }
-export const DEFAULT_BOX: ChartBox = { width: 800, height: 320, axis: 96, volumeShare: 0.18 };
+export const DEFAULT_BOX: ChartBox = { width: 800, height: 340, axis: 96, volumeShare: 0.16 };
 
 export interface CandleBar {
   x: number;

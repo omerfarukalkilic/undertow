@@ -66,7 +66,7 @@ export async function TokenOverview({ mint, range }: { mint: string; range: Char
   return (
     <section className="overview" aria-labelledby="overview-h">
       <div className="overview-head">
-        <TokenIcon url={header.imageUrl} symbol={header.symbol ?? header.name} size={40} />
+        <TokenIcon url={header.imageUrl} symbol={header.symbol ?? header.name} size={56} />
         <div className="min-w-0">
           <h2 id="overview-h" className="overview-name">
             {header.name ?? 'Unnamed token'}

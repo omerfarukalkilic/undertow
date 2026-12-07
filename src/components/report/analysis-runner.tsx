@@ -131,9 +131,9 @@ export function AnalysisRunner({ mint, overview }: { mint: string; overview?: Re
 
   return (
     <div className="token-state space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Token analysis</h1>
-        <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="token-bar">
+        <h1 className="token-kicker">Token analysis</h1>
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Address value={mint} label="mint address" />
           {/* watching needs no analysis: the watchlist runs its own code-only checks */}
           <WatchButton mint={mint} />
