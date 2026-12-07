@@ -5,7 +5,7 @@ import type { EvidenceId, EvidenceStore } from '@/lib/evidence';
 import type { TimelineEvent } from '@/lib/signals/events';
 import type { RiskLevel } from '@/lib/signals/types';
 import { MAX_ANALYSIS_COST_USD, priceCard, usageCostUsd } from '@/lib/store/limits';
-import { verifyReport } from '@/lib/verify';
+import { SUMMARY_WITHHELD, verifyReport } from '@/lib/verify';
 import { buildSystemPrompt, buildUserMessage, escapeUntrusted, MAX_TOOL_CALLS, type UserMessageSignal } from './prompt';
 import { reportDraftSchema, type RejectReason, type ReportDraft, type VerifiedReport } from './report-schema';
 import { agentTools, runTool } from './tools';
@@ -203,6 +203,11 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
   let sinceChars = JSON.stringify({ system, tools, messages }).length;
   const totals: AgentUsage = { apiCalls: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
 
+  // how much of a draft survives verification (claims, findings, events, and the summary)
+  const kept = (d: ReportDraft): number => {
+    const r = verifyReport(d, store, undefined, now(), shownLevel);
+    return r.keyPoints.length + r.findings.length + r.agentEvents.length + (r.summary === SUMMARY_WITHHELD ? 0 : 1);
+  };
   const done = (draft: ReportDraft | null, error?: AgentError): AgentResult => {
     // after a feedback round the result is never worse than the first draft: any failure returns it without an error
     if (!draft && firstDraft) {
@@ -304,8 +309,9 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
       for (const s of submits) {
         const parsed = reportDraftSchema.safeParse(s.input);
         if (!parsed.success) continue;
-        // the second submission goes back as it is; analyze verifies it again
-        if (feedbackUsed) return done(parsed.data);
+        // the second submission is kept only if it is not worse than the first: a rewrite that loses more than it
+        // fixes would otherwise replace a better report (analyze verifies the chosen one again)
+        if (feedbackUsed) return done(firstDraft && kept(firstDraft) > kept(parsed.data) ? firstDraft : parsed.data);
         const { rejected } = verifyReport(parsed.data, store, undefined, now(), shownLevel);
         // no room for another call: return now, the loop would only stop on its next check
         const room = now() - startedAt <= DEADLINE_MS && costUsd + worst() <= budgetUsd;

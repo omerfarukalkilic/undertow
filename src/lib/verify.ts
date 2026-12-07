@@ -51,8 +51,10 @@ export type { Figure, Claim, ReportDraft, VerifiedReport } from '@/lib/agent/rep
  *  - ISO dates (2026-12-01, with optional time) stripped; month-day forms ("Dec 31") are NOT exempt, dates must be ISO.
  *  - times HH:MM (HH 0-23, MM 0-59) stripped only when followed by UTC/GMT/am/pm or preceded by "at " (any case);
  *    otherwise both parts are extracted ("Split at 60:40" is rejected).
- * Agent events additionally (after the claim checks): `at` must be an ISO date in [now - 30d, now + 1h] and `magnitude`
- * must equal one of the event's figure values within tol; an event without figures is rejected ('invalid_event').
+ * Agent events additionally (after the claim checks): `at` must be an ISO date in [now - 30d, now + 1h], within a day of a
+ * time recorded in the evidence it cites (an ISO string or epoch ms under a key t/at/time/timestamp/block_timestamp),
+ * and `magnitude` must equal one of the event's figure values within tol; an event without figures is rejected
+ * ('invalid_event').
  * Summary has no figures of its own: its numbers may match figures of claims/events that were themselves verified.
  *
  * Known limits: spelled-out numbers ("half", "twelve") are NOT caught; the Task 9 prompt must require digits.
@@ -229,10 +231,29 @@ const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2
 const EVENT_PAST_MS = 30 * 86_400_000;
 const EVENT_FUTURE_MS = 3_600_000;
 
-function eventValid(e: ReportDraft['agentEvents'][number], tol: number, now: number): boolean {
+// an event's time must be near a time in what it cites: candles are daily at most, so a day either way
+const EVENT_ANCHOR_MS = 86_400_000;
+const STAMP_KEY_RE = /^(?:t|at|time|timestamp|block_timestamp)$/i;
+
+/** Times recorded in an evidence value: ISO strings or epoch ms under time-like keys (`t`, `at`, ...), any depth. */
+function evidenceTimes(v: unknown, out: number[] = [], depth = 0): number[] {
+  if (depth > 6 || v === null || typeof v !== 'object') return out;
+  for (const [k, x] of Object.entries(v)) {
+    if (STAMP_KEY_RE.test(k) && !Array.isArray(v)) {
+      const t = typeof x === 'string' ? Date.parse(x) : typeof x === 'number' ? x : NaN;
+      if (Number.isFinite(t)) out.push(t);
+    } else evidenceTimes(x, out, depth + 1);
+  }
+  return out;
+}
+
+function eventValid(e: ReportDraft['agentEvents'][number], store: EvidenceStore, tol: number, now: number): boolean {
   const t = ISO_RE.test(e.at) ? Date.parse(e.at) : NaN;
   if (Number.isNaN(t) || t < now - EVENT_PAST_MS || t > now + EVENT_FUTURE_MS) return false;
-  return e.figures.some((f) => (f.value === 0 ? e.magnitude === 0 : Math.abs(e.magnitude - f.value) <= tol * Math.abs(f.value)));
+  if (!e.figures.some((f) => (f.value === 0 ? e.magnitude === 0 : Math.abs(e.magnitude - f.value) <= tol * Math.abs(f.value)))) return false;
+  // the date must come from the data, not be made up: a recorded time within a day in the cited evidence
+  const cited = new Set<string>([...e.figures.map((f) => f.evidence), ...e.evidence]);
+  return [...cited].some((id) => evidenceTimes(store.get(id)?.value).some((x) => Math.abs(x - t) <= EVENT_ANCHOR_MS));
 }
 
 /** `level`: the computed level ('Not rated' when critical data is missing); with it, stated levels must agree. */
@@ -263,7 +284,7 @@ export function verifyReport(draft: ReportDraft, store: EvidenceStore, tol = 0.0
       rejected.push({ claim: summary, reason: r.reason, ...(r.detail ? { detail: r.detail } : {}) });
       continue;
     }
-    if (!eventValid(e, tol, now)) {
+    if (!eventValid(e, store, tol, now)) {
       rejected.push({ claim: summary, reason: 'invalid_event' });
       continue;
     }

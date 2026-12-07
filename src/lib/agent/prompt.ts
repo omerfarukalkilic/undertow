@@ -45,7 +45,7 @@ export function buildSystemPrompt(): string {
 - summary: up to 3 sentences, whose numbers match figures of your claims or events.
 - keyPoints: exactly 3 claims { text, figures }.
 - findings: expert claims { text, figures }, each about one verifiable observation.
-- agentEvents: notable events you found with tools: { at (ISO), kind, magnitude, summary, evidence (ids), figures }.
+- agentEvents: notable events you found with tools: { at (ISO), kind, magnitude, summary, evidence (ids), figures }. Take "at" from a record's at field, and list that record's evidence id: an event whose time is not within a day of a time in its cited evidence is rejected.
   - at must be a full ISO datetime ending in Z (example 2026-12-05T14:00:00Z), taken from an evidence timestamp within the last 30 days.
   - magnitude must equal one of the event's figure values.
   - Every event needs at least one figure; events that break these rules are dropped.

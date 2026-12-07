@@ -532,6 +532,15 @@ describe('runAgent verifier feedback', () => {
     expect(r.trace).toHaveLength(1);
   });
 
+  it('a second draft that keeps less than the first → first draft returned', async () => {
+    // the rewrite fixes the bad finding but breaks all three key points (unknown evidence) and the summary
+    const worse = { ...goodFixed, summary: 'Sold $9M.', keyPoints: validDraft.keyPoints.map((k) => ({ ...k, text: k.text.replace('E1', 'E99') })) };
+    const { client } = fakeClient([msg([toolUse('submit_report', badDraft)]), msg([toolUse('submit_report', worse)])]);
+    const r = await runAgent({ ...base(), client });
+    expect(r.feedback).toBe(true);
+    expect(r.draft).toEqual(badDraft);
+  });
+
   it('deadline passing after feedback → first draft', async () => {
     let t = 0;
     const { client, requests } = fakeClient([msg([toolUse('submit_report', badDraft)]), msg([toolUse('submit_report', goodFixed)])]);

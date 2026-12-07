@@ -292,7 +292,7 @@ describe('analyzeToken', () => {
       const value = d.keyPoints[0].figures[0].value;
       return {
         ...d,
-        agentEvents: [{ at: OLD_AT, kind: 'large_sell', magnitude: value, summary: 'Old sell.', evidence: [ev], figures: [{ value, evidence: ev, path: 'value' }] }],
+        agentEvents: [{ at: OLD_AT, kind: 'large_sell', magnitude: value, summary: 'Old sell.', evidence: [ev, input.store.add('tool', 'trades', { items: [{ at: OLD_AT }] })], figures: [{ value, evidence: ev, path: 'value' }] }],
       };
     });
     const r = await run({ agent });

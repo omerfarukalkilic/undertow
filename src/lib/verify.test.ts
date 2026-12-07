@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EvidenceStore } from '@/lib/evidence';
+import { EvidenceStore, type EvidenceId } from '@/lib/evidence';
 import type { ReportDraft } from '@/lib/agent/report-schema';
 import { reportDraftSchema } from '@/lib/agent/report-schema';
 import { extractNumbers, isEmptyReport, SUMMARY_WITHHELD, verifyReport, type Figure } from './verify';
@@ -141,7 +141,8 @@ describe('verifyReport', () => {
 
   it('agent event with mismatching figure is dropped and listed in rejected', () => {
     const { store, e1 } = setup();
-    const base = { at: '2026-12-01T00:00:00Z', kind: 'liquidity_drop' as const, magnitude: 1_200_000, evidence: [] };
+    const trades = store.add('t', 'trades', { items: [{ at: '2026-12-01T00:00:00Z' }] });
+    const base = { at: '2026-12-01T00:00:00Z', kind: 'liquidity_drop' as const, magnitude: 1_200_000, evidence: [trades] };
     const r = verifyReport(
       draft({
         agentEvents: [
@@ -155,7 +156,7 @@ describe('verifyReport', () => {
     );
     expect(r.rejected).toMatchObject([{ claim: 'Liquidity fell to $5M.', reason: 'value_mismatch' }]);
     expect(r.agentEvents).toHaveLength(1);
-    expect(r.agentEvents[0]).toMatchObject({ origin: 'agent', evidence: [e1] });
+    expect(r.agentEvents[0]).toMatchObject({ origin: 'agent', evidence: [e1] }); // the figures' evidence
     expect(r.agentEvents[0]).not.toHaveProperty('figures');
   });
 
@@ -414,12 +415,15 @@ describe('reportDraftSchema', () => {
 describe('agent event time and magnitude', () => {
   const ev = (over: Record<string, unknown> = {}) => {
     const { store, e1 } = setup();
+    // a recorded time at the event's own time: these tests are about the window and the magnitude
+    const at = typeof over.at === 'string' ? over.at : '2026-12-05T10:00:00Z';
+    const times = store.add('t', 'trades', { items: [{ at }] });
     const e = {
       at: '2026-12-05T10:00:00Z',
       kind: 'large_sell' as const,
       magnitude: 1_200_000,
       summary: 'Big sell.',
-      evidence: [e1],
+      evidence: [e1, times],
       figures: [{ value: 1_200_000, evidence: e1, path: 'usd' }],
       ...over,
     };
@@ -509,5 +513,35 @@ describe('years vs quantities', () => {
     expect(bare('Holders rose from 2050.').rejected[0]?.reason).toBe('unbacked_number');
     expect(bare('Active since 2021.').rejected).toEqual([]);
     expect(bare('In 2024, the pool grew.').rejected).toEqual([]);
+  });
+});
+
+describe('agent event dates come from the data', () => {
+  const at = '2026-12-05T10:00:00Z';
+  const event = (evidence: EvidenceId[], figureEv: EvidenceId) => ({
+    at,
+    kind: 'large_sell' as const,
+    magnitude: 50_000,
+    summary: 'A large sell (E1).',
+    evidence,
+    figures: [{ value: 50_000, evidence: figureEv, path: 'usd' }],
+  });
+  const run = (value: unknown, cite: 'figure' | 'evidence' = 'figure') => {
+    const store = new EvidenceStore();
+    const amount = store.add('t', 'sell', { usd: 50_000 });
+    const record = store.add('t', 'trades', value);
+    const e = cite === 'figure' ? event([], amount) : event([record], amount);
+    if (cite === 'figure') e.figures.push({ value: 50_000, evidence: record, path: 'usd' });
+    return verifyReport(draft({ agentEvents: [e] }), store, undefined, NOW);
+  };
+
+  it('kept when a cited record has a time within a day (ISO "at" or epoch ms "t")', () => {
+    expect(run({ usd: 50_000, items: [{ at: '2026-12-05T02:00:00Z' }] }).agentEvents).toHaveLength(1);
+    expect(run({ items: [{ t: Date.parse('2026-12-04T12:00:00Z') }] }, 'evidence').agentEvents).toHaveLength(1);
+  });
+
+  it('dropped when the cited data has no time near it, or no time at all', () => {
+    expect(run({ usd: 50_000, items: [{ at: '2026-11-20T10:00:00Z' }] }).rejected[0]?.reason).toBe('invalid_event');
+    expect(run({ usd: 50_000 }).rejected[0]?.reason).toBe('invalid_event');
   });
 });
