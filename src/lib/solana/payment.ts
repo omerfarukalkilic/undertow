@@ -4,6 +4,7 @@ import { getEnv, type Env } from '@/lib/env';
 import { UpstreamError } from '@/lib/http';
 import type { KV } from '@/lib/store/kv';
 import { grantPro } from '@/lib/store/limits';
+import { acquireLock } from '@/lib/store/lock';
 
 /*
  * Pro pass paid in USDC, verified on-chain. The browser builds and sends the transfer; the server trusts nothing
@@ -204,23 +205,8 @@ function tokenDeltas(meta: Record<string, unknown>): Delta[] {
   return out;
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
 /** Per-wallet mutex around grantPro's read-modify-write. Returns a release function, or null if not acquired. */
-async function lockWallet(kv: KV, wallet: string): Promise<(() => Promise<void>) | null> {
-  const key = `prolock:${wallet}`;
-  const token = crypto.randomUUID();
-  for (let attempt = 0; ; attempt++) {
-    if (await kv.set(key, token, { nx: true, ttlSec: PROLOCK_TTL_SEC })) {
-      return async () => {
-        // only release our own lock (it may have expired and been taken by another request)
-        if ((await kv.get(key)) === token) await kv.del(key);
-      };
-    }
-    if (attempt >= PROLOCK_BACKOFF_MS.length) return null;
-    await sleep(PROLOCK_BACKOFF_MS[attempt]);
-  }
-}
+const lockWallet = (kv: KV, wallet: string) => acquireLock(kv, `prolock:${wallet}`, PROLOCK_TTL_SEC, PROLOCK_BACKOFF_MS);
 
 /** Static account keys (jsonParsed objects or plain strings) plus v0 lookup-table addresses. */
 function accountKeys(tx: Record<string, unknown>, meta: Record<string, unknown>): string[] {

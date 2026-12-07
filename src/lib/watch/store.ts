@@ -1,6 +1,7 @@
 import 'server-only';
 import type { Change } from '@/lib/revisit/diff';
 import type { KV } from '@/lib/store/kv';
+import { acquireLock } from '@/lib/store/lock';
 
 // Watchlist, per-mint baseline and inbox records. Per-wallet JSON values (KV has get/set/del only).
 
@@ -57,29 +58,51 @@ export async function healIndex(kv: KV, wallet: string, include: boolean): Promi
   else await kv.srem(INDEX_KEY, wallet);
 }
 
-export type AddOutcome = { ok: true; list: WatchList } | { ok: false; error: 'limit'; limit: number };
+// the list is one JSON value: add and remove read-modify-write it under a per-wallet lock, limit check included
+const LOCK_TTL_SEC = 10;
+const lockList = (kv: KV, wallet: string) => acquireLock(kv, `watchlock:${wallet}`, LOCK_TTL_SEC);
 
-/** Add a token (no-op when already watched); refused past the plan's limit. */
-export async function addWatch(kv: KV, wallet: string, plan: Plan, entry: Omit<WatchEntry, 'addedAt'>, now: number): Promise<AddOutcome> {
-  const list = await getWatch(kv, wallet);
-  if (list.mints.some((m) => m.mint === entry.mint)) return { ok: true, list };
-  const limit = WATCH_LIMITS[plan];
-  if (list.mints.length >= limit) return { ok: false, error: 'limit', limit };
-  const next = { mints: [...list.mints, { ...entry, addedAt: new Date(now).toISOString() }] };
-  await kv.set(listKey(wallet), next, { ttlSec: WATCH_TTL_SEC });
-  await healIndex(kv, wallet, plan === 'pro');
-  return { ok: true, list: next };
+async function locked<T>(kv: KV, wallet: string, fn: () => Promise<T>): Promise<T | 'busy'> {
+  const release = await lockList(kv, wallet);
+  if (!release) return 'busy';
+  try {
+    return await fn();
+  } finally {
+    await release();
+  }
 }
 
-export async function removeWatch(kv: KV, wallet: string, mint: string): Promise<WatchList> {
-  const list = await getWatch(kv, wallet);
-  const next = { mints: list.mints.filter((m) => m.mint !== mint) };
-  if (next.mints.length === list.mints.length) return list;
-  if (next.mints.length) await kv.set(listKey(wallet), next, { ttlSec: WATCH_TTL_SEC });
-  else await kv.del(listKey(wallet));
-  await kv.del(baseKey(wallet, mint));
-  if (!next.mints.length) await healIndex(kv, wallet, false);
-  return next;
+export type AddOutcome = { ok: true; list: WatchList } | { ok: false; error: 'limit'; limit: number } | { ok: false; error: 'busy' };
+
+/** Add a token (no-op when already watched); refused past the plan's limit, or 'busy' when another edit holds the list. */
+export async function addWatch(kv: KV, wallet: string, plan: Plan, entry: Omit<WatchEntry, 'addedAt'>, now: number): Promise<AddOutcome> {
+  const out = await locked(kv, wallet, async (): Promise<AddOutcome> => {
+    const list = await getWatch(kv, wallet);
+    if (list.mints.some((m) => m.mint === entry.mint)) return { ok: true, list };
+    const limit = WATCH_LIMITS[plan];
+    if (list.mints.length >= limit) return { ok: false, error: 'limit', limit };
+    const next = { mints: [...list.mints, { ...entry, addedAt: new Date(now).toISOString() }] };
+    await kv.set(listKey(wallet), next, { ttlSec: WATCH_TTL_SEC });
+    return { ok: true, list: next };
+  });
+  if (out === 'busy') return { ok: false, error: 'busy' };
+  if (out.ok) await healIndex(kv, wallet, plan === 'pro');
+  return out;
+}
+
+/** Remove a token; 'busy' when another edit holds the list. */
+export async function removeWatch(kv: KV, wallet: string, mint: string): Promise<WatchList | 'busy'> {
+  const out = await locked(kv, wallet, async () => {
+    const list = await getWatch(kv, wallet);
+    const next = { mints: list.mints.filter((m) => m.mint !== mint) };
+    if (next.mints.length === list.mints.length) return list;
+    if (next.mints.length) await kv.set(listKey(wallet), next, { ttlSec: WATCH_TTL_SEC });
+    else await kv.del(listKey(wallet));
+    await kv.del(baseKey(wallet, mint));
+    return next;
+  });
+  if (out !== 'busy' && !out.mints.length) await healIndex(kv, wallet, false);
+  return out;
 }
 
 export const baseKey = (wallet: string, mint: string) => `watchbase:${wallet}:${mint}`;

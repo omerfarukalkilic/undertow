@@ -34,7 +34,7 @@ export async function GET(req: Request) {
   }
 }
 
-/** Watch a token. 403 { error: 'limit', limit } past the plan's limit. The first check sets its baseline. */
+/** Watch a token. 403 { error: 'limit', limit } past the plan's limit, 409 busy while another edit holds the list. The first check sets its baseline. */
 export async function POST(req: Request) {
   const s = await session(req, 'watch-write', 20);
   if ('error' in s) return s.error;
@@ -47,7 +47,7 @@ export async function POST(req: Request) {
     // name and symbol from the first check; a failed check still adds the token (it is checked again later)
     const check = await checkMint(kv, mint).catch(() => null);
     const out = await addWatch(kv, s.wallet, plan, { mint, name: check?.name ?? null, symbol: check?.symbol ?? null }, Date.now());
-    if (!out.ok) return json({ error: out.error, limit: out.limit }, 403);
+    if (!out.ok) return out.error === 'busy' ? json({ error: 'busy' }, 409) : json({ error: out.error, limit: out.limit }, 403);
     const entry = out.list.mints.find((m) => m.mint === mint);
     if (check && entry) await refreshMint(kv, s.wallet, entry).catch(() => null);
     return json({ watching: out.list.mints.map((m) => m.mint) });
@@ -64,6 +64,7 @@ export async function DELETE(req: Request) {
   if (!parsed.success) return json({ error: 'invalid request' }, 400);
   try {
     const list = await removeWatch(getKV(), s.wallet, parsed.data.mint);
+    if (list === 'busy') return json({ error: 'busy' }, 409);
     return json({ watching: list.mints.map((m) => m.mint) });
   } catch (err) {
     console.error('[api/watch DELETE]', err instanceof Error ? err.message : '');

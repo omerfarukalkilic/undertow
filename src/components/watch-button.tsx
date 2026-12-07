@@ -18,6 +18,7 @@ export function WatchButton({ mint }: { mint: string }) {
     setMsg(null);
     const r = await setWatched(mint, !on);
     if (r.kind === 'limit') setMsg(`Your watchlist is full (${r.limit} tokens). Remove one on the watchlist${info?.plan === 'pro' ? '' : ', or go Pro for 12'}.`);
+    else if (r.kind === 'in_progress') setMsg('Your watchlist is being changed in another tab. Try again in a moment.');
     else if (r.kind !== 'ok') setMsg('That did not go through. Try again.');
     await refreshSession();
     setBusy(false);

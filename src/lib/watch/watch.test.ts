@@ -68,6 +68,35 @@ describe('watch store', () => {
   });
 });
 
+describe('concurrent list edits', () => {
+  it('two adds at once from two tabs: both kept', async () => {
+    const get = kv.get.bind(kv);
+    // a network-like gap between read and write, as with Upstash
+    vi.spyOn(kv, 'get').mockImplementation(async (k) => {
+      const v = await get(k);
+      await new Promise((r) => setTimeout(r, 5));
+      return v;
+    });
+    const out = await Promise.all([addWatch(kv, 'W', 'pro', entry('A'), clock), addWatch(kv, 'W', 'pro', entry('B'), clock)]);
+    expect(out.every((o) => o.ok)).toBe(true);
+    expect((await getWatch(kv, 'W')).mints.map((m) => m.mint).sort()).toEqual(['A', 'B']);
+  });
+
+  it('the limit holds under concurrent adds', async () => {
+    await addWatch(kv, 'W', 'free', entry('A'), clock);
+    await addWatch(kv, 'W', 'free', entry('B'), clock);
+    const out = await Promise.all([addWatch(kv, 'W', 'free', entry('C'), clock), addWatch(kv, 'W', 'free', entry('D'), clock)]);
+    expect(out.filter((o) => o.ok)).toHaveLength(1);
+    expect((await getWatch(kv, 'W')).mints).toHaveLength(3);
+  });
+
+  it('busy when the list stays locked', async () => {
+    await kv.set('watchlock:W', 'other', { ttlSec: 10 });
+    expect(await addWatch(kv, 'W', 'pro', entry('A'), clock)).toEqual({ ok: false, error: 'busy' });
+    expect(await removeWatch(kv, 'W', 'A')).toBe('busy');
+  });
+});
+
 describe('index', () => {
   it('concurrent Pro adds from many wallets all land in the index', async () => {
     await Promise.all(Array.from({ length: 20 }, (_, i) => addWatch(kv, `P${i}`, 'pro', entry('A'), clock)));
