@@ -13,7 +13,7 @@ import { isTradedPool, rankPools } from '@/lib/coingecko/top-pool';
 
 /** The one SDK method the loop needs; injected in tests. */
 export interface AnthropicLike {
-  messages: { create(params: Anthropic.MessageCreateParamsNonStreaming): Promise<Anthropic.Message> };
+  messages: { create(params: Anthropic.MessageCreateParamsNonStreaming, options?: { timeout?: number; maxRetries?: number }): Promise<Anthropic.Message> };
 }
 
 export type AgentError = 'no_report' | 'invalid_report' | 'tool_limit' | 'api_error' | 'budget_limit' | 'deadline';
@@ -54,13 +54,18 @@ export interface RunAgentInput {
   maxToolCalls?: number;
   budgetUsd?: number;
   now?: () => number; // injected in tests
+  /** when the request started (before data collection): deadlines count from here, not from the agent's start */
+  startedAt?: number;
 }
 
 const MAX_TOKENS = 6000;
-// no new API call after this much wall-clock time ('deadline' error), so the last call (90 s client timeout) and settle/refund in
-// analyze's finally normally fit inside the route's 300 s maxDuration. A call that times out AND is retried right at
-// the deadline can still overrun; that needs a hung API, and the reservation then stays booked (conservative).
-const DEADLINE_MS = 120_000;
+// Times count from the request's start (collection included), against the route's 300 s maxDuration: no new API call
+// after DEADLINE_MS ('deadline' error), and every call's timeout (retry included) ends by HARD_STOP_MS, which leaves
+// time for analyze's finally to settle the budget and refund the quota. A run Vercel kills would skip both.
+const DEADLINE_MS = 150_000;
+const HARD_STOP_MS = 255_000;
+const CALL_TIMEOUT_MS = 90_000;
+const MIN_CALL_MS = 20_000;
 const MAX_PAUSES = 2;
 const CHARS_PER_TOKEN = 3;
 const MIN_TYPICAL_OUTPUT = 1500;
@@ -166,7 +171,7 @@ const usageOf = (u: Anthropic.Usage) => ({
 
 export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
   const { snapshot, signals, level, criticalMissing = [], events, store, maxToolCalls = MAX_TOOL_CALLS, budgetUsd = MAX_ANALYSIS_COST_USD, now = Date.now } = input;
-  const startedAt = now();
+  const startedAt = input.startedAt ?? now();
   // what the reader sees: a level only when the critical checks ran (stated levels in the text must agree with it)
   const shownLevel = criticalMissing.length ? ('Not rated' as const) : level;
   const client = input.client ?? getClient();
@@ -229,7 +234,13 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
   };
 
   for (;;) {
-    if (now() - startedAt > DEADLINE_MS) return done(null, 'deadline');
+    const elapsed = now() - startedAt;
+    if (elapsed > DEADLINE_MS) return done(null, 'deadline');
+    // the call (and its retry, if both fit) must end before the hard stop
+    const left = HARD_STOP_MS - elapsed;
+    if (left < MIN_CALL_MS) return done(null, 'deadline');
+    const callTimeout = Math.min(CALL_TIMEOUT_MS, left);
+    const callOptions = { timeout: callTimeout, maxRetries: left >= 2 * callTimeout ? 1 : 0 };
     if (costUsd + worst() > budgetUsd) return done(null, 'budget_limit');
     // no room for a typical call after this one: make this the last one and ask for the report now
     const last = messages.at(-1)!;
@@ -254,7 +265,7 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
         system,
         tools,
         messages,
-      });
+      }, callOptions);
     } catch (err) {
       return fail(err);
     }

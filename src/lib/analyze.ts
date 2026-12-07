@@ -279,6 +279,7 @@ async function analyzeLocked(mint: string, deps: AnalyzeDeps, log: RunLog): Prom
 
 async function analyzeUnlocked(mint: string, deps: AnalyzeDeps, log: RunLog): Promise<AnalyzeOutcome> {
   const { kv, wallet, plan, agent = runAgent, collect = defaultCollect, now = Date.now } = deps;
+  const requestStart = now(); // the agent's deadlines count from here: collection time is part of the 300 s
 
   const reservation = await reserveBudget(kv, MAX_ANALYSIS_COST_USD, getEnv().LLM_DAILY_BUDGET_USD);
   if (!reservation.ok) {
@@ -317,7 +318,7 @@ async function analyzeUnlocked(mint: string, deps: AnalyzeDeps, log: RunLog): Pr
     spentUsd = MAX_ANALYSIS_COST_USD;
     let agentRes: Awaited<ReturnType<typeof runAgent>> | null = null;
     try {
-      agentRes = await agent({ snapshot: p.snapshot, signals: p.signals, level: p.level, criticalMissing: checkCoverage(p.signals).criticalMissing, events: p.events, store, budgetUsd: MAX_ANALYSIS_COST_USD });
+      agentRes = await agent({ snapshot: p.snapshot, signals: p.signals, level: p.level, criticalMissing: checkCoverage(p.signals).criticalMissing, events: p.events, store, budgetUsd: MAX_ANALYSIS_COST_USD, startedAt: requestStart });
       spentUsd = agentRes.costUsd;
       log.agent = agentRes;
     } catch (err) {

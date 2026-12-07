@@ -153,6 +153,25 @@ describe('runAgent', () => {
     expect(requests).toHaveLength(1);
   });
 
+  it('deadlines count from the request start: slow data collection leaves no time → deadline, no API call', async () => {
+    const { client, requests } = fakeClient([msg([toolUse('submit_report', validDraft)])]);
+    const r = await runAgent({ ...base(), client, now: () => 300_000, startedAt: 60_000 });
+    expect(r.error).toBe('deadline');
+    expect(requests).toHaveLength(0);
+  });
+
+  it('a late call gets a timeout that ends before the hard stop, and no retry when two would not fit', async () => {
+    const options: Array<{ timeout?: number; maxRetries?: number } | undefined> = [];
+    const { client: inner } = fakeClient([msg([toolUse('submit_report', validDraft)])]);
+    const client: AnthropicLike = { messages: { create: (p, o) => (options.push(o), inner.messages.create(p)) } };
+    await runAgent({ ...base(), client, now: () => 140_000, startedAt: 0 }); // 115 s left before the hard stop
+    expect(options[0]).toEqual({ timeout: 90_000, maxRetries: 0 });
+    options.length = 0;
+    const { client: inner2 } = fakeClient([msg([toolUse('submit_report', validDraft)])]);
+    await runAgent({ ...base(), client: { messages: { create: (p, o) => (options.push(o), inner2.messages.create(p)) } }, now: () => 10_000, startedAt: 0 });
+    expect(options[0]).toEqual({ timeout: 90_000, maxRetries: 1 });
+  });
+
   it('7 non-submit tool calls → error tool_limit', async () => {
     const steps = Array.from({ length: 7 }, () => msg([toolUse('get_top_holders', {})]));
     const { client, requests } = fakeClient(steps);
