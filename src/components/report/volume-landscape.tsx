@@ -52,7 +52,7 @@ export function VolumeLandscape({ evidence, generatedAt, archived, onPeak }: {
       archived && range === '7D' ? <><div className="archive-wave" role="group" aria-label="Illustrated profile of the archived Jupiter volume spike">
         <button disabled={!onPeak} onClick={onPeak} aria-label="Inspect volume spike">{formatUsd(peak)}</button></div>
         <small className="chart-note">Illustration of the recorded volume. The peak figure comes from the hourly data; switch to 24H for the recorded bars.</small></> :
-      range==='24H' ? <div className="recorded-bars" aria-label="Hourly trade volume in USD">
+      range==='24H' ? <div className="recorded-bars" role="group" aria-label="Hourly trade volume in USD">
         {shown.map((h,i)=><button key={h.t} type="button" aria-pressed={i===active} onClick={()=>setHour(i)}
           aria-label={utcLong(new Date(h.t).toISOString())+' · '+formatUsd(h.volumeUsd)}
           style={{left:Math.min(96,Math.max(0,(h.t-start-HOUR/2)/(24*HOUR)*100))+'%',height:Math.max(1,90*h.volumeUsd/(peak||1))+'%'}}/>)}

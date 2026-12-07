@@ -220,10 +220,10 @@ export function WatchList() {
                 <span className="text-sm text-muted">{t.checkedAt ? <>Checked <time dateTime={t.checkedAt}>{utcShort(t.checkedAt)}</time></> : ''}</span>
                 <span className="watch-token-actions">
                   <Button disabled={busy === t.mint} onClick={() => void check(t.mint)}>
-                    Check now
+                    Check now<span className="sr-only"> {tokenName(t)}</span>
                   </Button>
                   <Button variant="quiet" disabled={busy === t.mint} onClick={() => void remove(t.mint)}>
-                    Remove
+                    Remove<span className="sr-only"> {tokenName(t)}</span>
                   </Button>
                 </span>
                 <span role="status" className="watch-note text-sm text-muted empty:hidden">

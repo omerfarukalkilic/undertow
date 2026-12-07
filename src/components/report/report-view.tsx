@@ -164,7 +164,7 @@ export function ReportView({ result, noReportAction, actions, archived = false, 
 
       <footer className="space-y-3 text-sm text-muted">
         <p>This report describes risk signals. It does not tell you to buy, sell or hold.</p>
-        <LinkButton href="/">Check another token</LinkButton>
+        {!preview && <LinkButton href="/">Check another token</LinkButton>}
       </footer>
     </article>
   );
