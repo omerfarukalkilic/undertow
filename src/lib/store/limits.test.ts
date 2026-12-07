@@ -71,6 +71,17 @@ describe('quota', () => {
 });
 
 describe('budget', () => {
+  it('Free analyses stop at 60% of the cap; Pro can still use the rest', async () => {
+    const kv = new MemoryKV();
+    const free = await Promise.all(Array.from({ length: 10 }, () => reserveBudget(kv, 0.5, 5, undefined, { free: true })));
+    expect(free.filter((r) => r.ok)).toHaveLength(6);
+    const pro = await Promise.all(Array.from({ length: 10 }, () => reserveBudget(kv, 0.5, 5)));
+    expect(pro.filter((r) => r.ok)).toHaveLength(4);
+    // settling a Free run at its real cost frees room in both counters
+    await settleBudget(kv, free[0], 0.1);
+    expect((await reserveBudget(kv, 0.4, 5, undefined, { free: true })).ok).toBe(true);
+  });
+
   it('concurrent 20 reserveBudget(0.5) with cap 5 → exactly 10 ok', async () => {
     const kv = new MemoryKV();
     const rs = await Promise.all(Array.from({ length: 20 }, () => reserveBudget(kv, MAX_ANALYSIS_COST_USD, 5)));

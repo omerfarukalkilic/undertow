@@ -54,7 +54,7 @@ Names only. Keys are read on the server only; there are no `NEXT_PUBLIC_` secret
 | `PRO_PRICE_USDC` | `5` | Pro pass price (30 days) |
 | `SESSION_SECRET` | required in production, 32+ characters | HS256 key for the session cookie |
 | `APP_DOMAIN` | required in production | Expected SIWS domain (`host[:port]`). Outside production the request Host is the fallback |
-| `LLM_DAILY_BUDGET_USD` | `5` | Global daily LLM spend cap |
+| `LLM_DAILY_BUDGET_USD` | `5` | Global daily LLM spend cap (Free analyses may use 60% of it) |
 | `UPSTASH_REDIS_REST_URL` | required in production | Upstash KV (quota, budget, cache, locks, sign-in nonces) |
 | `UPSTASH_REDIS_REST_TOKEN` | required in production | Upstash KV token |
 | `CRON_SECRET` | needed for the daily watchlist check | Bearer token Vercel Cron sends to `/api/cron/watch` (`vercel.json`, 06:00 UTC); without it only that route answers 503 |
@@ -119,7 +119,7 @@ Order for a paid analysis (`src/lib/analyze.ts`): cache, per-mint lock, cache re
 
 - **Explicit start only.** A paid analysis starts only when the user clicks. Opening a token page only reads the cache. **Cached reports are free** (no quota, no budget, no LLM call).
 - **Quota per wallet per day:** Free 3, Pro 10. Wallet scan and cached reads do not count.
-- **Global daily LLM cap:** `LLM_DAILY_BUDGET_USD` (default 5), reserved before each run and settled from real token usage. When it is used up, the app still returns the code-computed signals and level, says clearly that today's AI capacity is full, and does not consume quota. Each analysis also has a per-analysis cost cap of $0.50 (enforced from token-usage estimates).
+- **Global daily LLM cap:** `LLM_DAILY_BUDGET_USD` (default 5), reserved before each run and settled from real token usage. Free analyses may use at most 60% of it, so free sign-ins cannot use up what Pro users paid for. When it is used up, the app still returns the code-computed signals and level, says clearly that today's AI capacity is full, and does not consume quota. Each analysis also has a per-analysis cost cap of $0.50 (enforced from token-usage estimates).
 - **Cost per analysis:** about $0.01-0.015 on the default Haiku model (measured 2026-12-06 with the feedback round: JUP $0.011, a small token $0.015; Sonnet about 10x and Opus about 30x more, see `docs/probe-results.md`). When the verifier rejects claims, the agent gets one feedback round to fix them (one extra API call). Every analysis writes one JSON log line (`"evt":"analysis"`) with `costUsd`, API calls, token totals, tool calls, agent error, kept/rejected claim counts, whether a feedback round ran (`feedback`, `rejectedFirst`), duration and result size; the wallet is shortened.
 - **IP rate limits** on every API route (per minute).
 - **Per-mint lock:** one analysis per mint at a time (lock TTL 300 s, equal to the route's `maxDuration`).

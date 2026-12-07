@@ -82,31 +82,51 @@ const budgetKey = (day: string) => `budget:${day}`;
 /** Per-analysis cost estimate callers reserve up front (a ceiling, settled to actual afterwards). */
 export const MAX_ANALYSIS_COST_USD = 0.5;
 
-export type BudgetReservation = { ok: boolean; reservationMicro: number; dayKey: string };
+export type BudgetReservation = { ok: boolean; reservationMicro: number; dayKey: string; freeKey?: string };
 
-/** Atomically reserve estUsd against the daily cap: incrBy first, roll back if over. */
+/** Share of the daily cap Free analyses may use: free sign-ins cannot spend what paying users need. */
+export const FREE_BUDGET_SHARE = 0.6;
+const freeBudgetKey = (day: string) => `budget:free:${day}`;
+
+/**
+ * Atomically reserve estUsd against the daily cap: incrBy first, roll back if over. With `free`, the reservation also
+ * counts against the Free share (FREE_BUDGET_SHARE of the cap), and is refused when that share is used up.
+ */
 export async function reserveBudget(
   kv: KV,
   estUsd: number,
   capUsd: number,
   now: Clock = sysNow,
+  opts: { free?: boolean } = {},
 ): Promise<BudgetReservation> {
   if (!Number.isFinite(estUsd) || estUsd < 0) throw new Error('reserveBudget: estUsd must be a finite non-negative number');
-  const key = budgetKey(dayKey(now));
+  const day = dayKey(now);
+  const key = budgetKey(day);
   const reservationMicro = Math.ceil(estUsd * 1e6);
+  const freeKey = opts.free ? freeBudgetKey(day) : undefined;
+  if (freeKey) {
+    const freeTotal = await kv.incrBy(freeKey, reservationMicro, 48 * 3600);
+    if (freeTotal > Math.round(capUsd * FREE_BUDGET_SHARE * 1e6)) {
+      await kv.incrBy(freeKey, -reservationMicro);
+      return { ok: false, reservationMicro, dayKey: key };
+    }
+  }
   const total = await kv.incrBy(key, reservationMicro, 48 * 3600);
   if (total > Math.round(capUsd * 1e6)) {
     await kv.incrBy(key, -reservationMicro);
+    if (freeKey) await kv.incrBy(freeKey, -reservationMicro);
     return { ok: false, reservationMicro, dayKey: key };
   }
-  return { ok: true, reservationMicro, dayKey: key };
+  return { ok: true, reservationMicro, dayKey: key, ...(freeKey ? { freeKey } : {}) };
 }
 
-/** Adjust the reservation to actual spend on the same day key it was made on. */
+/** Adjust the reservation to actual spend on the same day key(s) it was made on. */
 export async function settleBudget(kv: KV, reservation: BudgetReservation, actualUsd: number): Promise<void> {
   if (!Number.isFinite(actualUsd) || actualUsd < 0) return; // keep the full reservation
   const delta = Math.ceil(actualUsd * 1e6) - reservation.reservationMicro;
-  if (delta !== 0) await kv.incrBy(reservation.dayKey, delta);
+  if (delta === 0) return;
+  await kv.incrBy(reservation.dayKey, delta);
+  if (reservation.freeKey) await kv.incrBy(reservation.freeKey, delta);
 }
 
 /** Read-only, for UI ("capacity left"); not a gate (use reserveBudget). */

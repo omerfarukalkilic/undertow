@@ -281,7 +281,7 @@ async function analyzeUnlocked(mint: string, deps: AnalyzeDeps, log: RunLog): Pr
   const { kv, wallet, plan, agent = runAgent, collect = defaultCollect, now = Date.now } = deps;
   const requestStart = now(); // the agent's deadlines count from here: collection time is part of the 300 s
 
-  const reservation = await reserveBudget(kv, MAX_ANALYSIS_COST_USD, getEnv().LLM_DAILY_BUDGET_USD);
+  const reservation = await reserveBudget(kv, MAX_ANALYSIS_COST_USD, getEnv().LLM_DAILY_BUDGET_USD, undefined, { free: plan !== 'pro' });
   if (!reservation.ok) {
     // no AI: deterministic signals only, no quota consumed; cached briefly so it cannot drain upstream credits
     const prev = await getCachedSignals<Omit<AnalysisResult, 'cached'>>(kv, mint);
