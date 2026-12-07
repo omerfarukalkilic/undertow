@@ -9,7 +9,8 @@ import { ChangeLine } from '@/components/report/revisit-card';
 import { SignInPanel } from '@/components/wallet-connect';
 import { refreshSession, useWalletContext } from '@/components/wallet-provider';
 import { checkNow, type Failure, fetchWatch, sendInboxFeedback, setWatched, type WatchView } from '@/lib/api-client';
-import { shortAddress, utcLong, utcShort } from '@/lib/format';
+import { evidenceJson, shortAddress, utcLong, utcShort } from '@/lib/format';
+import { changeKey, type SavedRecord, txHashOf } from '@/lib/watch/records';
 import type { InboxItem } from '@/lib/watch/store';
 
 const tokenName = (t: { name: string | null; symbol: string | null; mint: string }) => t.name ?? t.symbol ?? shortAddress(t.mint);
@@ -31,7 +32,42 @@ function Feedback({ id }: { id: string }) {
   );
 }
 
-function InboxEntry({ item, fresh }: { item: InboxItem; fresh: boolean }) {
+/** What the check saw when it found the change: kept with the notification, so it does not depend on a later report. */
+function RecordsAtDetection({ records }: { records: SavedRecord[] }) {
+  return (
+    <details className="watch-records">
+      <summary>Records at detection ({records.length})</summary>
+      {records.map((r) => {
+        const rows = r.items ?? [];
+        const txs = rows.map(txHashOf).filter((h): h is string => !!h);
+        const raw = evidenceJson(r.items ?? r.value ?? null);
+        return (
+          <section key={r.id} className="space-y-1">
+            <h4 className="text-sm font-medium">
+              {r.label} <span className="font-mono text-xs text-muted">{r.source}</span>
+            </h4>
+            <p className="text-xs text-muted">
+              Collected <time dateTime={r.fetchedAt}>{utcLong(r.fetchedAt)}</time>
+              {r.omitted ? ` · ${r.omitted} more ${r.items ? 'rows' : 'record'} not kept` : ''}
+            </p>
+            {txs.length > 0 && (
+              <p className="flex flex-wrap gap-x-3 text-sm">
+                {txs.map((h) => (
+                  <a key={h} href={`https://solscan.io/tx/${h}`} target="_blank" rel="noopener noreferrer" className="font-mono text-accent underline underline-offset-2">
+                    tx {shortAddress(h, 6, 6)} ↗
+                  </a>
+                ))}
+              </p>
+            )}
+            {(r.items || r.value !== undefined) && <pre>{raw.text}</pre>}
+          </section>
+        );
+      })}
+    </details>
+  );
+}
+
+export function InboxEntry({ item, fresh }: { item: InboxItem; fresh: boolean }) {
   return (
     <li className="watch-item">
       <div className="watch-item-head">
@@ -45,13 +81,18 @@ function InboxEntry({ item, fresh }: { item: InboxItem; fresh: boolean }) {
         </span>
       </div>
       <ul className="studio-revisit-lines">
-        {item.changes.map((c, i) => (
-          <ChangeLine key={i} c={c} />
-        ))}
+        {item.changes.map((c, i) => {
+          const recs = item.records?.[changeKey(c) ?? ''];
+          return (
+            <ChangeLine key={i} c={c}>
+              {recs?.length ? <RecordsAtDetection records={recs} /> : null}
+            </ChangeLine>
+          );
+        })}
       </ul>
       <div className="watch-item-foot">
         <Link href={`/token/${item.mint}`} className="text-sm text-accent underline underline-offset-2">
-          Open the report for the evidence →
+          Open the token&apos;s current report →
         </Link>
         <Feedback id={item.id} />
       </div>

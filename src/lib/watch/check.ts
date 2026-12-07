@@ -3,6 +3,7 @@ import { computeSignals } from '@/lib/analyze';
 import { mapLimit } from '@/lib/map-limit';
 import { type Baseline, type Change, diffBaselines, toBaseline } from '@/lib/revisit/diff';
 import type { KV } from '@/lib/store/kv';
+import { recordsForChanges, recordsForCheck, type SavedRecord } from './records';
 import { baseKey, getWatch, type InboxItem, pushInbox, type WatchEntry } from './store';
 
 // The watchlist check: code-only signals per token (collect + rules, no LLM), compared with the wallet's previous
@@ -16,6 +17,8 @@ export interface MintCheck {
   baseline: Baseline;
   name: string | null;
   symbol: string | null;
+  /** evidence of each event and signal at this check, cut to size (records.ts) */
+  records?: Record<string, SavedRecord[]>;
 }
 type Compute = typeof computeSignals;
 export interface CheckDeps {
@@ -35,10 +38,12 @@ export async function checkMint(kv: KV, mint: string, deps: CheckDeps = {}): Pro
   if (hit) return hit;
   const now = (deps.now ?? Date.now)();
   const p = await (deps.compute ?? computeSignals)(mint, undefined, now);
+  const baseline = toBaseline({ generatedAt: new Date(now).toISOString(), level: p.level, signals: p.signals, timeline: p.events });
   const check: MintCheck = {
-    baseline: toBaseline({ generatedAt: new Date(now).toISOString(), level: p.level, signals: p.signals, timeline: p.events }),
+    baseline,
     name: p.snapshot.name,
     symbol: p.snapshot.symbol,
+    records: recordsForCheck(baseline.events, baseline.signals as Record<string, { evidence: string[] }>, (id) => p.store?.get(id)),
   };
   await kv.set(snapKey(mint), check, { ttlSec: CHECK_TTL_SEC });
   return check;
@@ -72,7 +77,16 @@ async function compareMint(kv: KV, wallet: string, entry: WatchEntry, deps: Chec
   if (prev?.at === cur.at) return { item: null, advance: null }; // this check was already compared
   const changes = prev ? diffBaselines(prev, cur).filter(meaningful) : [];
   const item = changes.length
-    ? { id: `${entry.mint}:${cur.at}`, mint: entry.mint, name: check.name ?? entry.name, symbol: check.symbol ?? entry.symbol, at: cur.at, since: prev!.at, changes }
+    ? {
+        id: `${entry.mint}:${cur.at}`,
+        mint: entry.mint,
+        name: check.name ?? entry.name,
+        symbol: check.symbol ?? entry.symbol,
+        at: cur.at,
+        since: prev!.at,
+        changes,
+        records: recordsForChanges(changes, check.records),
+      }
     : null;
   return { item, advance: { key, cur } };
 }

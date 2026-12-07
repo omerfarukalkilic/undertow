@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { EvidenceTags } from '@/components/evidence-tag';
 import { ProseWithEvidence } from '@/components/report/prose';
 import { formatDuration, utcLong, utcShort } from '@/lib/format';
@@ -23,7 +24,7 @@ function showEvent(detail: SelectEventDetail) {
 }
 
 /** One change. Without `evidenceIds` (the watchlist page, where this report's evidence is not loaded) it is plain text. */
-export function ChangeLine({ c, evidenceIds }: { c: Change; evidenceIds?: ReadonlySet<string> }) {
+export function ChangeLine({ c, evidenceIds, children }: { c: Change; evidenceIds?: ReadonlySet<string>; children?: ReactNode }) {
   const prose = (text: string) => (evidenceIds ? <ProseWithEvidence text={text} evidenceIds={evidenceIds} /> : text.replace(/\s*\(E\d+(?:,\s*E\d+)*\)/g, ''));
   const tags = (ids: readonly string[]) => (evidenceIds ? <EvidenceTags ids={ids} max={3} /> : null);
   const mark = <span aria-hidden="true" className={`revisit-mark ${c.kind === 'event' || c.worse ? 'worse' : 'better'}`} />;
@@ -35,6 +36,7 @@ export function ChangeLine({ c, evidenceIds }: { c: Change; evidenceIds?: Readon
           Risk level <b>{c.from}</b> → <b>{c.to}</b>
           <span className="sr-only">{c.worse ? ' (higher)' : ' (lower)'}</span>
         </span>
+        {children}
       </li>
     );
   if (c.kind === 'signal')
@@ -44,6 +46,7 @@ export function ChangeLine({ c, evidenceIds }: { c: Change; evidenceIds?: Readon
         <span>
           <b>{signalLabel(c.id).label}</b> {SEVERITY_LABEL[c.from]} → {SEVERITY_LABEL[c.to]}: {prose(c.summary)} {tags(c.evidence)}
         </span>
+        {children}
       </li>
     );
   const e = c.event;
@@ -63,6 +66,7 @@ export function ChangeLine({ c, evidenceIds }: { c: Change; evidenceIds?: Readon
         )}
         : {prose(e.summary)} {tags(e.evidence)}
       </span>
+      {children}
     </li>
   );
 }

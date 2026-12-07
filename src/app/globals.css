@@ -175,7 +175,11 @@ main:has(.report-workspace),main:has(.wallet-workspace) { max-width:100%;padding
 .watch-item-foot {justify-content:space-between;}
 .watch-new {font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);}
 .studio-revisit-lines {display:grid;gap:8px;}
-.studio-revisit-lines li {display:flex;gap:10px;align-items:baseline;overflow-wrap:anywhere;}
+.studio-revisit-lines li {display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;overflow-wrap:anywhere;}
+.studio-revisit-lines li>span:not(.revisit-mark) {flex:1 1 0;min-width:0;}
+.watch-records {flex-basis:100%;margin-left:18px;display:grid;gap:10px;}
+.watch-records summary {cursor:pointer;color:var(--accent);font-size:.875rem;min-height:24px;}
+.watch-records pre {max-height:30vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:var(--surface);padding:10px;}
 .watch-tokens {display:grid;border-top:1px solid var(--rule);}
 .watch-tokens li {display:grid;grid-template-columns:minmax(0,1.4fr) auto minmax(0,1fr) auto;align-items:center;gap:8px 16px;padding:10px 0;border-bottom:1px solid var(--rule);}
 .watch-tokens .watch-note {grid-column:1/-1;}

@@ -3,6 +3,7 @@ import type { computeSignals } from '@/lib/analyze';
 import type { Change } from '@/lib/revisit/diff';
 import type { TimelineEvent } from '@/lib/signals/events';
 import type { RiskLevel, Signal } from '@/lib/signals/types';
+import { EvidenceStore } from '@/lib/evidence';
 import { MemoryKV } from '@/lib/store/kv';
 import { grantPro } from '@/lib/store/limits';
 import { cronAuthorized } from './api';
@@ -158,6 +159,27 @@ describe('refreshWallet', () => {
     await addWatch(kv, 'W', 'free', entry('BROKEN'), clock);
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await refreshWallet(kv, 'W', { compute: fakeCompute({ A: { level: 'Low' } }), now: () => clock })).toEqual({ checked: 1, failed: 1, notified: 0 });
+  });
+});
+
+describe('records at detection', () => {
+  it('a notification carries the records its event was detected from, as they were then', async () => {
+    await addWatch(kv, 'W', 'free', entry('A'), clock);
+    const quiet = fakeCompute({ A: { level: 'Low' } });
+    await refreshWallet(kv, 'W', { compute: quiet, now: () => clock });
+    clock += 20 * 60_000;
+    const at = new Date(clock - HOUR).toISOString();
+    const store = new EvidenceStore();
+    const tx = '4'.repeat(88);
+    const trades = store.add('coingecko:pool_trades', 'Trades of top pool P', { items: [{ t: Date.parse(at), kind: 'sell', volumeUsd: 9000, txHash: tx }] });
+    const derived = store.add('derived:event:large_sell', 'large sell', { value: 12, usd: 9000 });
+    const ev: TimelineEvent = { at, kind: 'large_sell', magnitude: 12, summary: 'Sold $9,000', evidence: [trades, derived], origin: 'code', severity: 'high' };
+    const withSale = (async () => ({ ...(await quiet('A')), events: [ev], store })) as unknown as typeof computeSignals;
+    expect((await refreshWallet(kv, 'W', { compute: withSale, now: () => clock })).notified).toBe(1);
+    const item = (await getInbox(kv, 'W')).items[0];
+    const recs = item.records![`event:large_sell@${at}`];
+    expect(recs.map((r) => r.source)).toEqual(['derived:event:large_sell', 'coingecko:pool_trades']);
+    expect(recs[1].items).toEqual([{ t: Date.parse(at), kind: 'sell', volumeUsd: 9000, txHash: tx }]);
   });
 });
 

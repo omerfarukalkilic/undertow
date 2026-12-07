@@ -1,5 +1,6 @@
 import 'server-only';
 import type { Change } from '@/lib/revisit/diff';
+import type { SavedRecord } from './records';
 import type { KV } from '@/lib/store/kv';
 import { acquireLock } from '@/lib/store/lock';
 
@@ -31,6 +32,8 @@ export interface InboxItem {
   at: string; // when the check found it
   since: string; // the earlier check it was compared with
   changes: Change[];
+  /** the records each change was detected from, as they were at that check (keyed by changeKey) */
+  records?: Record<string, SavedRecord[]>;
 }
 export interface Inbox {
   items: InboxItem[]; // newest first

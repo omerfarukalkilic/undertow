@@ -5,6 +5,7 @@ import { AnalysisFailure, AnalysisStepper } from '@/components/report/analysis-s
 import { ReportView } from '@/components/report/report-view';
 import { SearchBox } from '@/components/search-box';
 import { WalletScan } from '@/components/wallet-scan';
+import { InboxEntry } from '@/components/watch-list';
 import type { FailureKind, ScanResult } from '@/lib/api-client';
 import type { AnalysisResult } from '@/lib/analyze';
 import type { SearchResult } from '@/lib/search';
@@ -15,6 +16,7 @@ const VIEWS = [
   'budget_exhausted',
   'not_rated',
   'revisit',
+  'inbox',
   'loading',
   'unauthorized',
   'quota',
@@ -74,6 +76,41 @@ export function DevStates(p: { analysis: AnalysisResult; noAi: AnalysisResult; s
           }}
         />
       )}
+      {view === 'inbox' && (
+        <ol className="max-w-3xl space-y-4">
+          <InboxEntry
+            fresh
+            item={{
+              id: 'fixture',
+              mint: p.analysis.mint,
+              name: p.analysis.name,
+              symbol: p.analysis.symbol,
+              at: p.analysis.generatedAt,
+              since: new Date(Date.parse(p.analysis.generatedAt) - 86_400_000).toISOString(),
+              changes: [
+                { kind: 'level', from: 'Medium', to: 'High', worse: true },
+                {
+                  kind: 'event',
+                  event: { at: p.analysis.generatedAt, kind: 'large_sell', severity: 'high', summary: 'A single sell of $9,000, 12% of main-pool liquidity', evidence: [] },
+                },
+              ],
+              records: {
+                [`event:large_sell@${p.analysis.generatedAt}`]: [
+                  { id: 'E9', source: 'derived:event:large_sell', label: 'large_sell magnitude 12', fetchedAt: p.analysis.generatedAt, value: { value: 12, usd: 9000, liquidityUsd: 75000 } },
+                  {
+                    id: 'E4',
+                    source: 'coingecko:pool_trades',
+                    label: 'Trades of top pool (sample)',
+                    fetchedAt: p.analysis.generatedAt,
+                    items: [{ t: Date.parse(p.analysis.generatedAt), kind: 'sell', volumeUsd: 9000, wallet: 'SAMPLEwa11et', txHash: '5'.repeat(88) }],
+                    omitted: 812,
+                  },
+                ],
+              },
+            }}
+          />
+        </ol>
+      )}
       {view === 'not_rated' && (
         <ReportView
           result={{
@@ -85,7 +122,7 @@ export function DevStates(p: { analysis: AnalysisResult; noAi: AnalysisResult; s
       {view === 'loading' && <AnalysisStepper />}
       {view === 'search' && <SearchBox initial={p.search} />}
       {view === 'scan' && <WalletScan initial={p.scan} />}
-      {!['report', 'ai_unavailable', 'budget_exhausted', 'not_rated', 'revisit', 'loading', 'search', 'scan'].includes(view) && (
+      {!['report', 'ai_unavailable', 'budget_exhausted', 'not_rated', 'revisit', 'inbox', 'loading', 'search', 'scan'].includes(view) && (
         <AnalysisFailure kind={view as FailureKind} onRetry={noop} onSignedIn={noop} />
       )}
     </div>

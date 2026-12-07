@@ -116,9 +116,14 @@ async function prepare(mint: string, store: EvidenceStore, collect: NonNullable<
   return { snapshot, signals, events, level: computeLevel(signals) };
 }
 
-/** Code-only signals, events and level for a token: no agent, quota, budget or cache. The watchlist's check. */
-export function computeSignals(mint: string, collect: NonNullable<AnalyzeDeps['collect']> = defaultCollect, now: number = Date.now()): Promise<Prepared> {
-  return prepare(mint, new EvidenceStore(), collect, now);
+/** Code-only signals, events and level for a token, with the evidence they cite: no agent, quota, budget or cache. The watchlist's check. */
+export async function computeSignals(
+  mint: string,
+  collect: NonNullable<AnalyzeDeps['collect']> = defaultCollect,
+  now: number = Date.now(),
+): Promise<Prepared & { store: EvidenceStore }> {
+  const store = new EvidenceStore();
+  return { ...(await prepare(mint, store, collect, now)), store };
 }
 
 const collectFailure = (err: unknown): AnalyzeOutcome =>
