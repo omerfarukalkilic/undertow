@@ -9,7 +9,7 @@ export default function WalletPage() {
       <div className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight">Wallet scan</h1>
         <p className="max-w-prose text-muted">
-          A free quick check of up to 50 tokens: mint and freeze authority, holder share and liquidity, without the AI agent. It does not
+          A free quick check of up to 50 tokens: mint and freeze authority, liquidity and market signals, without the AI agent. Holders and trades are read only by the full analysis. It does not
           use your daily analyses.
         </p>
       </div>

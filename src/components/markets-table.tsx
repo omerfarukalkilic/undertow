@@ -5,6 +5,7 @@ import { TokenIcon } from '@/components/token-icon';
 import { formatAge, formatNum, formatPrice, formatUsd } from '@/lib/format';
 import type { MarketRow } from '@/lib/markets';
 import type { MarketRisk } from '@/lib/market-risk';
+import { fullDisplay, quickDisplay } from '@/lib/risk-display';
 
 /*
  * Rows render at once; the risk column streams in. A token with a cached full analysis shows that level (the same
@@ -32,8 +33,8 @@ export function MarketsTable({
             <th scope="col">Token</th>
             <th scope="col" className="num">Price</th>
             <th scope="col" className="num">24h</th>
-            <th scope="col" className="num">Volume 24h</th>
-            <th scope="col" className="num">Liquidity</th>
+            <th scope="col" className="num">Pool volume 24h</th>
+            <th scope="col" className="num">Pool liquidity</th>
             <th scope="col" className="num">Pool age</th>
             <th scope="col" className="num">Buys / sells 24h</th>
             <th scope="col">Risk</th>
@@ -81,32 +82,37 @@ export function Change({ v }: { v: number | null }) {
 
 async function QuickCell({ quick, mint }: { quick: Promise<Map<string, MarketRisk>>; mint: string }) {
   const r = (await quick).get(mint);
-  if (r?.kind === 'full') {
-    return (
-      <span className="markets-risk">
-        {r.level ? <LevelBadge level={r.level} size="sm" /> : <NotRatedBadge size="sm" />}
-        <span className="markets-risk-src">analysed</span>
-      </span>
-    );
+  const d = r?.kind === 'full' ? fullDisplay(r.level) : quickDisplay(r?.item);
+  switch (d.kind) {
+    case 'failed':
+      return <span className="text-sm text-muted">Check failed</span>;
+    case 'no_market':
+      return <span className="text-sm text-muted">No market data</span>;
+    case 'no_flags':
+      // holders, trades and price history are not read by the quick check: finding nothing is not a Low rating
+      return (
+        <span className="text-sm text-muted">
+          No flags yet<span className="sr-only">: the quick check found nothing, which is not a Low rating</span>
+        </span>
+      );
+    case 'not_rated':
+      return d.source === 'analysed' ? (
+        <span className="markets-risk">
+          <NotRatedBadge size="sm" />
+          <span className="markets-risk-src">analysed</span>
+        </span>
+      ) : (
+        <span className="text-sm text-muted">Not rated</span>
+      );
+    case 'level':
+      return (
+        <span className="markets-risk">
+          <LevelBadge level={d.level} size="sm" />
+          <span className="markets-risk-src">
+            {d.source}
+            {d.source === 'quick' && <span className="sr-only"> check, at least this level</span>}
+          </span>
+        </span>
+      );
   }
-  const it = r?.item;
-  if (!it || it.error) return <span className="text-sm text-muted">Check failed</span>;
-  if (it.noMarketData) return <span className="text-sm text-muted">No market data</span>;
-  if (it.partial || !it.level) return <span className="text-sm text-muted">Not rated</span>;
-  // holders, trades and price history are not read here: finding nothing is not a Low rating
-  if (it.level === 'Low') {
-    return (
-      <span className="text-sm text-muted">
-        No flags yet<span className="sr-only">: the quick check found nothing, which is not a Low rating</span>
-      </span>
-    );
-  }
-  return (
-    <span className="markets-risk">
-      <LevelBadge level={it.level} size="sm" />
-      <span className="markets-risk-src">
-        quick<span className="sr-only"> check, at least this level</span>
-      </span>
-    </span>
-  );
 }

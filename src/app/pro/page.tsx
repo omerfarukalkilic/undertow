@@ -4,11 +4,13 @@ import { Suspense } from "react";
 import { Button } from "@/components/button";
 import { PayPro } from "@/components/pay-pro";
 import { paymentConfig, type PaymentConfig } from "@/lib/solana/payment";
+import { ASK_QUOTA_LIMITS, QUOTA_LIMITS } from "@/lib/store/limits";
 
 export const metadata: Metadata = { title: "Pro" };
 
 const ROWS = [
-  { label: "Full analyses per day", free: "3", pro: "10" },
+  { label: "Full analyses per day", free: String(QUOTA_LIMITS.free), pro: String(QUOTA_LIMITS.pro) },
+  { label: "Questions about a report per day", free: String(ASK_QUOTA_LIMITS.free), pro: String(ASK_QUOTA_LIMITS.pro) },
   { label: "Watchlist", free: "3 tokens, checked when you open it", pro: "12 tokens, checked by a daily job (06:00 UTC)" },
   { label: "Wallet quick checks", free: "No daily limit", pro: "No daily limit" },
   { label: "Reopening a report from the last 15 minutes", free: "Does not count", pro: "Does not count" },

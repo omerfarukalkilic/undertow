@@ -62,5 +62,5 @@ async function TrendingPreview() {
     );
   }
   const rows = list.rows.slice(0, 5);
-  return <MarketsTable rows={rows} fetchedAt={list.fetchedAt} caption="Top trending Solana tokens" quick={marketRisk(rows.map((r) => r.mint)).catch(() => new Map())} />;
+  return <MarketsTable rows={rows} fetchedAt={list.fetchedAt} caption="Top trending Solana tokens" quick={marketRisk(rows.map((r) => r.mint), { cacheKey: 'risk:home' }).catch(() => new Map())} />;
 }

@@ -14,8 +14,27 @@ import { quickResults, type QuickResult } from '@/lib/wallet-scan';
  */
 export type MarketRisk = { kind: 'full'; level: RiskLevel | null } | { kind: 'quick'; item: QuickResult };
 
-export async function marketRisk(mints: string[], deps: { kv?: KV } = {}): Promise<Map<string, MarketRisk>> {
+// Markets and the home list share one cached column per list, so a page view is one KV read, not ~40
+const RISK_TTL_SEC = 60;
+type Stored = { mints: string[]; entries: Array<[string, MarketRisk]> };
+
+export async function marketRisk(mints: string[], deps: { kv?: KV; cacheKey?: string } = {}): Promise<Map<string, MarketRisk>> {
   const kv = deps.kv ?? getKV();
+  const key = deps.cacheKey ? `markets:${deps.cacheKey}` : null;
+  if (key) {
+    const hit = await kv.get<Stored>(key).catch(() => null);
+    // the list changes every minute too: reuse only when it is for the same tokens
+    if (hit && hit.mints.join() === mints.join()) return new Map(hit.entries);
+  }
+  const out = await resolve(mints, kv);
+  // a failed quick check is not worth a minute of "Check failed"
+  if (key && ![...out.values()].some((r) => r.kind === 'quick' && r.item.error)) {
+    await kv.set(key, { mints, entries: [...out] } satisfies Stored, { ttlSec: RISK_TTL_SEC }).catch(() => {});
+  }
+  return out;
+}
+
+async function resolve(mints: string[], kv: KV): Promise<Map<string, MarketRisk>> {
   const out = new Map<string, MarketRisk>();
   const full = await mapLimit(mints, 10, (m) => readCachedAnalysis(m, kv).catch(() => null));
   const rest: string[] = [];

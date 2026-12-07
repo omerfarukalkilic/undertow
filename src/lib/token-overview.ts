@@ -25,6 +25,18 @@ export function parseRange(v: unknown): ChartRange {
 }
 
 const HEADER_TTL_SEC = 60;
+// a header built while one source failed (not "not found") is kept only briefly
+const DEGRADED_TTL_SEC = 10;
+
+/** Called before any CoinGecko call (cache misses only); false = refuse. The page passes a per-IP rate limit. */
+export type UpstreamGate = () => Promise<boolean>;
+export class OverviewRateLimited extends Error {
+  constructor() {
+    super('overview rate limited');
+    this.name = 'OverviewRateLimited';
+  }
+}
+const pass: UpstreamGate = async () => true;
 const MAX_TEXT = 64;
 
 export interface OverviewPool {
@@ -103,10 +115,11 @@ export function buildHeader(mint: string, summary: TokenHeader | null, pools: Po
 }
 
 /** Header numbers; null when CoinGecko has no record of the mint. Throws when CoinGecko could not be reached. */
-export async function overviewHeader(mint: string, kv: KV = getKV(), now: () => number = Date.now): Promise<OverviewHeader | null> {
+export async function overviewHeader(mint: string, kv: KV = getKV(), now: () => number = Date.now, gate: UpstreamGate = pass): Promise<OverviewHeader | null> {
   const key = `overview:${mint}`;
   const hit = await kv.get<OverviewHeader | { none: true }>(key).catch(() => null);
   if (hit) return 'none' in hit ? null : hit;
+  if (!(await gate())) throw new OverviewRateLimited();
   const [summaryR, poolsR] = await Promise.allSettled([cg.tokenSummary(mint), cg.tokenPools(mint)]);
   const summary = summaryR.status === 'fulfilled' ? summaryR.value : null;
   const pools = poolsR.status === 'fulfilled' ? poolsR.value : null;
@@ -119,16 +132,25 @@ export async function overviewHeader(mint: string, kv: KV = getKV(), now: () => 
     throw summaryR.status === 'rejected' ? summaryR.reason : new Error('token overview unavailable');
   }
   const header = buildHeader(mint, summary, pools, new Date(now()).toISOString());
-  await kv.set(key, header ?? { none: true }, { ttlSec: HEADER_TTL_SEC }).catch(() => {});
+  const degraded = [summaryR, poolsR].some((r) => r.status === 'rejected' && !notFound(r));
+  await kv.set(key, header ?? { none: true }, { ttlSec: degraded ? DEGRADED_TTL_SEC : HEADER_TTL_SEC }).catch(() => {});
   return header;
 }
 
 /** Candles of the mint's top pool for one range, oldest first. */
-export async function overviewChart(mint: string, pool: string, range: ChartRange, kv: KV = getKV(), now: () => number = Date.now): Promise<OverviewChart> {
+export async function overviewChart(
+  mint: string,
+  pool: string,
+  range: ChartRange,
+  kv: KV = getKV(),
+  now: () => number = Date.now,
+  gate: UpstreamGate = pass,
+): Promise<OverviewChart> {
   const r = RANGES[range];
   const key = `chart:${mint}:${pool}:${range}`;
   const hit = await kv.get<OverviewChart>(key).catch(() => null);
   if (hit) return hit;
+  if (!(await gate())) throw new OverviewRateLimited();
   // token=mint: priced in the mint, also when it is the quote token
   const items = await cg.poolOhlcv(pool, r.timeframe, r.limit, mint, r.aggregate);
   const candles = items.filter((c) => [c.open, c.high, c.low, c.close].every((v) => Number.isFinite(v) && v > 0)).sort((a, b) => a.t - b.t);

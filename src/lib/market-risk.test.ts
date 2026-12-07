@@ -51,3 +51,25 @@ describe('computeLevel is monotone in added signals', () => {
     }
   });
 });
+
+describe('marketRisk cache', () => {
+  it('one cached column per list, reused only for the same tokens', async () => {
+    m.readCachedAnalysis.mockResolvedValue(null);
+    m.quickResults.mockImplementation(async (ms: string[]) => new Map(ms.map((x) => [x, { mint: x, level: 'High' }])));
+    const kv = new MemoryKV();
+    await marketRisk(['A', 'B'], { kv, cacheKey: 'risk:trending' });
+    await marketRisk(['A', 'B'], { kv, cacheKey: 'risk:trending' });
+    expect(m.quickResults).toHaveBeenCalledTimes(1);
+    await marketRisk(['B', 'C'], { kv, cacheKey: 'risk:trending' });
+    expect(m.quickResults).toHaveBeenCalledTimes(2);
+  });
+
+  it('a failed quick check is not cached', async () => {
+    m.readCachedAnalysis.mockResolvedValue(null);
+    m.quickResults.mockResolvedValue(new Map([['A', { mint: 'A', error: true }]]));
+    const kv = new MemoryKV();
+    await marketRisk(['A'], { kv, cacheKey: 'risk:x' });
+    await marketRisk(['A'], { kv, cacheKey: 'risk:x' });
+    expect(m.quickResults).toHaveBeenCalledTimes(2);
+  });
+});

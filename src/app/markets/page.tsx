@@ -63,11 +63,12 @@ async function Markets({ searchParams }: Pick<PageProps<'/markets'>, 'searchPara
           rows={list.rows}
           fetchedAt={list.fetchedAt}
           caption={kind === 'trending' ? 'Trending Solana tokens' : 'Newest Solana pools'}
-          quick={marketRisk(list.rows.map((r) => r.mint)).catch(() => new Map())}
+          quick={marketRisk(list.rows.map((r) => r.mint), { cacheKey: `risk:${kind}` }).catch(() => new Map())}
         />
       )}
       <p className="text-xs text-muted">
-        Updated <time dateTime={list?.fetchedAt}>{list ? utcLong(list.fetchedAt) : '—'}</time>, refreshes every minute. Risk levels are computed by
+        Price, 24h, volume, liquidity and buys/sells are for the listed pool; the token page adds up all its pools, so its numbers can
+        differ. Updated <time dateTime={list?.fetchedAt}>{list ? utcLong(list.fetchedAt) : '—'}</time>, refreshes every minute. Risk levels are computed by
         Undertow, not CoinGecko. &ldquo;analysed&rdquo; is a full analysis; &ldquo;quick&rdquo; reads only authorities and market data, so it shows a
         level only when it finds one (the full analysis can only rate it the same or higher), and &ldquo;No flags yet&rdquo; is not a Low rating. Not financial advice. Data by{' '}
         <a href={COINGECKO_API_URL} className="text-accent underline underline-offset-2" target="_blank" rel="noopener noreferrer">

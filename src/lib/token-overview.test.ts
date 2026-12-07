@@ -94,3 +94,30 @@ describe('overviewChart', () => {
     expect(parseRange(undefined)).toBe('1d');
   });
 });
+
+describe('overview upstream gate and partial failures', () => {
+  it('a refused gate makes no CoinGecko call; a cached header needs no gate', async () => {
+    const kv = new MemoryKV();
+    await expect(overviewHeader(MINT, kv, Date.now, async () => false)).rejects.toThrow('rate limited');
+    await expect(overviewChart(MINT, 'POOL1', '1d', kv, Date.now, async () => false)).rejects.toThrow('rate limited');
+    expect(cgMock.tokenSummary).not.toHaveBeenCalled();
+    expect(cgMock.poolOhlcv).not.toHaveBeenCalled();
+    cgMock.tokenSummary.mockResolvedValue(summary);
+    cgMock.tokenPools.mockResolvedValue([pool()]);
+    await overviewHeader(MINT, kv);
+    expect(await overviewHeader(MINT, kv, Date.now, async () => false)).not.toBeNull();
+  });
+
+  it('summary ok but pools failing: shown without a pool, and cached only briefly', async () => {
+    cgMock.tokenSummary.mockResolvedValue(summary);
+    cgMock.tokenPools.mockRejectedValue(new UpstreamError('rate_limited', 'x'));
+    let t = 0;
+    const kv = new MemoryKV(() => t);
+    const h = await overviewHeader(MINT, kv, () => t);
+    expect(h?.pool).toBeNull();
+    expect(h?.priceUsd).toBe(0.011);
+    t = 11_000;
+    cgMock.tokenPools.mockResolvedValue([pool()]);
+    expect((await overviewHeader(MINT, kv, () => t))?.pool?.address).toBe('POOL1');
+  });
+});

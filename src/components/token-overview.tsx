@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { headers } from 'next/headers';
 import { connection } from 'next/server';
 import { Suspense, type ReactNode } from 'react';
 import { Change } from '@/components/markets-table';
@@ -7,12 +8,23 @@ import { TokenIcon } from '@/components/token-icon';
 import { chartGeometry } from '@/lib/chart';
 import { formatAge, formatNum, formatPrice, formatUsd, utcLong, utcShort } from '@/lib/format';
 import { COINGECKO_API_URL } from '@/lib/site';
-import { type ChartRange, overviewChart, overviewHeader, RANGES } from '@/lib/token-overview';
+import { clientIp } from '@/lib/auth/request';
+import { getKV } from '@/lib/store/kv';
+import { rateLimitIp } from '@/lib/store/limits';
+import { type ChartRange, OverviewRateLimited, overviewChart, overviewHeader, RANGES, type UpstreamGate } from '@/lib/token-overview';
 
 /*
  * Market overview at the top of a token page: price, a few numbers and a candle chart, all from CoinGecko. No AI, no
  * risk level (that is what the analysis is for); free to view. Server-rendered, the chart is plain SVG.
  */
+
+// This page is public and needs no sign-in, so CoinGecko calls on cache misses are limited per IP (cached views are
+// free). A header plus three chart ranges is 5 calls; 20 a minute leaves room for browsing a few tokens.
+const OVERVIEW_PER_MIN = 20;
+async function ipGate(): Promise<UpstreamGate> {
+  const ip = clientIp(new Request('http://local/', { headers: await headers() }));
+  return () => rateLimitIp(getKV(), `overview:${ip}`, OVERVIEW_PER_MIN, 60).catch(() => false);
+}
 
 const usdOrDash = (v: number | null) => (v === null ? '—' : formatUsd(v));
 
@@ -27,7 +39,15 @@ function Stat({ label, children }: { label: string; children: ReactNode }) {
 
 export async function TokenOverview({ mint, range }: { mint: string; range: ChartRange }) {
   await connection();
-  const header = await overviewHeader(mint).catch(() => undefined);
+  const gate = await ipGate();
+  const header = await overviewHeader(mint, undefined, undefined, gate).catch((e: unknown) => (e instanceof OverviewRateLimited ? ('limited' as const) : undefined));
+  if (header === 'limited') {
+    return (
+      <Notice title="Too many token pages at once">
+        Market data is paused for a minute for this connection. Reload shortly; the analysis below is not affected.
+      </Notice>
+    );
+  }
   if (header === undefined) {
     return (
       <Notice tone="error" title="Market data is not available right now">
@@ -69,7 +89,7 @@ export async function TokenOverview({ mint, range }: { mint: string; range: Char
         <Stat label="Volume 24h">{usdOrDash(header.volume24hUsd)}</Stat>
         <Stat label="Market cap">{usdOrDash(header.marketCapUsd)}</Stat>
         <Stat label="FDV">{usdOrDash(header.fdvUsd)}</Stat>
-        <Stat label="Buys / sells 24h">
+        <Stat label="Buys / sells 24h (top pool)">
           {p?.buys24h != null && p.sells24h != null ? `${formatNum(p.buys24h, 0)} / ${formatNum(p.sells24h, 0)}` : '—'}
         </Stat>
         <Stat label="Top pool age">{p?.createdAt ? formatAge(Date.parse(header.fetchedAt) - Date.parse(p.createdAt)) : '—'}</Stat>
@@ -78,7 +98,7 @@ export async function TokenOverview({ mint, range }: { mint: string; range: Char
       {p ? (
         <Suspense fallback={<div className="price-chart price-chart-loading" aria-busy="true"><p className="text-sm text-muted">Loading chart…</p></div>}>
           {/* the 24h figure is already in the header (CoinGecko's own); a second, candle-based 24h number would disagree */}
-          <PriceChart mint={mint} pool={p.address} range={range} showChange={range !== '1d' || p.change24h === null} />
+          <PriceChart mint={mint} pool={p.address} range={range} showChange={range !== '1d' || p.change24h === null} gate={gate} />
         </Suspense>
       ) : (
         <p className="text-sm text-muted">No pool to draw a chart from.</p>
@@ -102,8 +122,8 @@ export async function TokenOverview({ mint, range }: { mint: string; range: Char
   );
 }
 
-async function PriceChart({ mint, pool, range, showChange }: { mint: string; pool: string; range: ChartRange; showChange: boolean }) {
-  const chart = await overviewChart(mint, pool, range).catch(() => null);
+async function PriceChart({ mint, pool, range, showChange, gate }: { mint: string; pool: string; range: ChartRange; showChange: boolean; gate: UpstreamGate }) {
+  const chart = await overviewChart(mint, pool, range, undefined, undefined, gate).catch(() => null);
   const g = chart ? chartGeometry(chart.candles) : null;
   const r = RANGES[range];
   const capId = `chart-cap-${range}`;
