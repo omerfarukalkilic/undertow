@@ -44,14 +44,14 @@ describe('recordView', () => {
     expect(await recordView(kv, 'W', result('2026-12-05T00:30:00.000Z', 'High'))).toBeNull();
   });
 
-  it('looks every 30 minutes: a card from the hour mark on', async () => {
+  it('looks every 30 minutes: a card from the hour mark on, and a rise in between is not lost', async () => {
     const kv = new MemoryKV();
     const at = (min: number) => new Date(Date.parse('2026-12-07T00:00:00.000Z') + min * 60_000).toISOString();
     expect(await recordView(kv, 'W', result(at(0), 'Low'))).toBeNull();
-    expect(await recordView(kv, 'W', result(at(30), 'Low'))).toBeNull();
-    expect(await recordView(kv, 'W', result(at(60), 'High'))).toMatchObject({ since: at(30), changes: [{ kind: 'level', from: 'Low', to: 'High' }] });
-    expect(await recordView(kv, 'W', result(at(90), 'High'))).toMatchObject({ since: at(30) }); // within the hour: same comparison
-    expect(await recordView(kv, 'W', result(at(120), 'High'))).toMatchObject({ since: at(90), changes: [] });
+    expect(await recordView(kv, 'W', result(at(30), 'High'))).toBeNull(); // the rise happens inside the first hour
+    expect(await recordView(kv, 'W', result(at(60), 'High'))).toMatchObject({ since: at(0), changes: [{ kind: 'level', from: 'Low', to: 'High' }] });
+    expect(await recordView(kv, 'W', result(at(90), 'High'))).toMatchObject({ since: at(0), changes: [{ kind: 'level' }] }); // same comparison within the hour
+    expect(await recordView(kv, 'W', result(at(120), 'High'))).toMatchObject({ since: at(60), changes: [] });
   });
 
   it('an older result than the last one seen does not overwrite it', async () => {

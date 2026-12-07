@@ -11,8 +11,9 @@ export const ROTATE_MS = 3_600_000;
 export interface SeenRecord {
   prev?: Baseline;
   last: Baseline;
-  /** when the current comparison started (the first look, or the last rotation): rotation counts from here */
-  from?: string;
+  /** what was seen when the current comparison started (the first look, or the last rotation): the next rotation
+   *  compares against it and counts its hour from it */
+  anchor?: Baseline;
 }
 
 export const seenKey = (wallet: string, mint: string) => `seen:${wallet}:${mint}`;
@@ -28,17 +29,17 @@ export async function recordView(kv: KV, wallet: string, result: Pick<AnalysisRe
   const rec = await kv.get<SeenRecord>(key);
   const cur = toBaseline(result);
   if (!rec?.last) {
-    await kv.set(key, { last: cur, from: cur.at } satisfies SeenRecord, { ttlSec: SEEN_TTL_SEC });
+    await kv.set(key, { last: cur, anchor: cur } satisfies SeenRecord, { ttlSec: SEEN_TTL_SEC });
     return null;
   }
   // the same result again, or an older one (a stale cache read): nothing to rotate
   if (!(Date.parse(cur.at) > Date.parse(rec.last.at))) return revisitOf(rec.prev, rec.last.at === cur.at ? cur : rec.last);
-  // counted from the start of the current comparison, not from the last look: someone who opens the token every
-  // 30 minutes still gets a card each hour (from the last look only, the gap never reached an hour)
-  const rotate = Date.parse(cur.at) - Date.parse(rec.from ?? rec.last.at) >= ROTATE_MS;
-  const prev = rotate ? rec.last : rec.prev;
-  const from = rotate ? cur.at : (rec.from ?? rec.last.at);
-  await kv.set(key, { ...(prev ? { prev } : {}), last: cur, from } satisfies SeenRecord, { ttlSec: SEEN_TTL_SEC });
+  // an hour after the current comparison started, compare against what was seen then (not the last look, which may
+  // be a minute old and already show the change), so someone who looks every 30 minutes still sees each change once
+  const anchor = rec.anchor ?? rec.last;
+  const rotate = Date.parse(cur.at) - Date.parse(anchor.at) >= ROTATE_MS;
+  const prev = rotate ? anchor : rec.prev;
+  await kv.set(key, { ...(prev ? { prev } : {}), last: cur, anchor: rotate ? cur : anchor } satisfies SeenRecord, { ttlSec: SEEN_TTL_SEC });
   return revisitOf(prev, cur);
 }
 
