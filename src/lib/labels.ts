@@ -61,6 +61,7 @@ export const REJECT_LABEL: Record<RejectReason, string> = {
   no_evidence: 'Cites no evidence',
   advice: 'Reads as buy, sell or hold advice',
   level_conflict: 'Contradicts the computed risk level',
+  accusation: 'Accuses someone of wrongdoing the data cannot show',
 };
 
 export const SOURCE_LABEL: Record<AvailabilityKey, string> = {

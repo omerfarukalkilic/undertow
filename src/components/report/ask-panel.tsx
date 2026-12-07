@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { EvidenceTags, evidenceAnchor } from '@/components/evidence-tag';
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
@@ -58,6 +58,11 @@ export function AskPanel({ target, evidenceIds }: { target: AskTarget; evidenceI
   const inputId = useId();
   const hintId = useId();
   const asking = state.kind === 'asking';
+  const resultRef = useRef<HTMLDivElement>(null);
+  // the textarea stays focusable while asking (readOnly, not disabled); the result takes focus when it arrives
+  useEffect(() => {
+    if (state.kind === 'answer' || state.kind === 'error') resultRef.current?.focus();
+  }, [state]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -93,7 +98,8 @@ export function AskPanel({ target, evidenceIds }: { target: AskTarget; evidenceI
           rows={2}
           aria-describedby={hintId}
           placeholder={session ? 'For example: did the developer wallet sell before the drop?' : 'Sign in to ask a question'}
-          disabled={!session || asking}
+          disabled={!session}
+          readOnly={asking}
           className="w-full resize-y rounded-md border border-border bg-surface px-3 py-2 text-base placeholder:text-muted focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:text-muted"
         />
         <div className="flex flex-wrap items-center gap-2">
@@ -118,8 +124,11 @@ export function AskPanel({ target, evidenceIds }: { target: AskTarget; evidenceI
         {!session && <p className="text-sm text-muted">Sign in with your wallet (top right) to ask. Reading this report stays free.</p>}
       </form>
 
-      <div aria-live="polite">
-        {asking && <p className="text-sm text-muted">The agent is reading the evidence; this can take up to a minute.</p>}
+      {/* only a short status is announced; the answer itself is read when focus moves to it */}
+      <p aria-live="polite" className="text-sm text-muted">
+        {asking ? 'The agent is reading the evidence; this can take up to a minute.' : state.kind === 'answer' ? 'Answer ready.' : ''}
+      </p>
+      <div ref={resultRef} tabIndex={-1} className="focus:outline-none">
         {state.kind === 'error' && (
           <Notice tone="error" title={state.title}>
             {state.text}

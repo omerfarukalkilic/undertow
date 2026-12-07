@@ -22,6 +22,8 @@ export const MAX_ASK_COST_USD = 0.08;
 const MAX_TOKENS = 2500;
 // against the route's 90 s maxDuration, leaving time to settle the budget and refund the quota
 const DEADLINE_MS = 60_000;
+// no data tool starts after this: one tool can take ~30 s (CoinGecko timeout plus retries)
+const TOOL_DEADLINE_MS = 40_000;
 const HARD_STOP_MS = 75_000;
 const CALL_TIMEOUT_MS = 40_000;
 const CHARS_PER_TOKEN = 3;
@@ -35,10 +37,12 @@ const REMINDER = 'You have not called submit_answer. Answer now by calling submi
 export const DECLINED = ['advice', 'off_topic', 'no_data'] as const;
 export type AskDeclined = (typeof DECLINED)[number];
 
-const answerSchema = z.object({
-  claims: z.array(claimSchema).max(4),
-  declined: z.enum(DECLINED).optional(),
-});
+const answerSchema = z
+  .object({
+    claims: z.array(claimSchema).max(4),
+    declined: z.enum(DECLINED).optional(),
+  })
+  .refine((a) => a.declined !== undefined || a.claims.length > 0, 'claims needs at least 1 claim unless declined is set');
 
 const submitTool: Anthropic.Tool = {
   name: SUBMIT,
@@ -84,7 +88,13 @@ export async function runAsk(input: AskInput): Promise<AskResult> {
   const startedAt = now();
   const client = input.client ?? getClient();
   const model = getEnv().ANTHROPIC_MODEL;
-  const store = EvidenceStore.from(result.evidence);
+  let store: EvidenceStore;
+  try {
+    store = EvidenceStore.from(result.evidence);
+  } catch (err) {
+    console.error('[runAsk] stored evidence unusable', err instanceof Error ? err.message : '');
+    return { answer: null, error: 'no_answer', costUsd: 0, usage: { apiCalls: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 } };
+  }
   const baseCount = result.evidence.length;
   const snapshot = snapshotFrom(result);
   const ctx = { mint: result.mint, store, snapshot };
@@ -129,6 +139,7 @@ export async function runAsk(input: AskInput): Promise<AskResult> {
     if (costUsd + worst() > budgetUsd) return done(null, 'budget_limit');
 
     let res: Anthropic.Message;
+    const worstUsd = worst();
     usage.apiCalls += 1;
     try {
       res = await client.messages.create(
@@ -138,6 +149,8 @@ export async function runAsk(input: AskInput): Promise<AskResult> {
     } catch (err) {
       const e = err as { status?: number; message?: string } | null;
       console.error('[runAsk]', e?.status ?? '', e?.message);
+      // a failed or timed-out call may still be billed: book its worst case
+      costUsd += worstUsd;
       return done(null, 'api_error');
     }
 
@@ -150,7 +163,7 @@ export async function runAsk(input: AskInput): Promise<AskResult> {
       usage.cacheWriteTokens += u.cache_creation_input_tokens;
       lastTokens = u.input_tokens + u.cache_read_input_tokens + u.cache_creation_input_tokens + u.output_tokens;
     } else {
-      costUsd += worst();
+      costUsd += worstUsd;
       lastTokens += sinceChars / CHARS_PER_TOKEN + MAX_TOKENS;
     }
     sinceChars = 0;
@@ -189,7 +202,7 @@ export async function runAsk(input: AskInput): Promise<AskResult> {
         corrected = true;
         const parsed = answerSchema.safeParse(b.input);
         results.push({ type: 'tool_result', tool_use_id: b.id, is_error: true, content: parsed.success ? NOT_EXECUTED : formatIssues(parsed.error) });
-      } else if (toolCalls >= MAX_ASK_TOOL_CALLS) {
+      } else if (toolCalls >= MAX_ASK_TOOL_CALLS || now() - startedAt > TOOL_DEADLINE_MS) {
         results.push({ type: 'tool_result', tool_use_id: b.id, is_error: true, content: TOOL_LIMIT_RESULT });
       } else {
         toolCalls += 1;

@@ -109,4 +109,38 @@ describe('runAsk', () => {
     expect(out.error).toBe('budget_limit');
     expect(requests).toHaveLength(0);
   });
+
+  it('an empty answer without a decline gets one correction, then counts as no answer', async () => {
+    const { client, requests } = fake([msg([use('submit_answer', { claims: [] })]), msg([use('submit_answer', { claims: [] })])]);
+    const out = await runAsk({ result, question: 'q', client });
+    expect(out).toMatchObject({ answer: null, error: 'no_answer' });
+    const fix = requests[1].messages.at(-1)!.content as Anthropic.ToolResultBlockParam[];
+    expect(fix[0]).toMatchObject({ is_error: true });
+  });
+
+  it('starts no data tool after the tool deadline', async () => {
+    let t = 0;
+    const inner = fake([msg([use('get_pool_details', { pool: 'NOTAPOOL' })]), msg([use('submit_answer', { claims: [goodClaim] })])]);
+    const requests = inner.requests;
+    // the first model call takes 45 s: past the tool deadline, still before the answer deadline
+    const client: AnthropicLike = { messages: { create: async (p) => ((t += 45_000), inner.client.messages.create(p)) } };
+    const out = await runAsk({ result, question: 'q', client, now: () => t });
+    expect(out.answer?.trace).toEqual([]);
+    const results = requests[1].messages.at(-1)!.content as Anthropic.ToolResultBlockParam[];
+    expect(results[0].content).toMatch(/TOOL_LIMIT/);
+  });
+
+  it('books the worst case of a call that failed', async () => {
+    const client: AnthropicLike = { messages: { create: async () => Promise.reject(new Error('timeout')) } };
+    const out = await runAsk({ result, question: 'q', client });
+    expect(out.error).toBe('api_error');
+    expect(out.costUsd).toBeGreaterThan(0);
+  });
+
+  it('returns no answer at no cost when the stored evidence is unusable', async () => {
+    const { client, requests } = fake([]);
+    const broken = { ...result, evidence: result.evidence.slice(1) };
+    expect(await runAsk({ result: broken, question: 'q', client })).toMatchObject({ answer: null, error: 'no_answer', costUsd: 0 });
+    expect(requests).toHaveLength(0);
+  });
 });

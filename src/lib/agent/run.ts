@@ -147,6 +147,7 @@ function fixHint(r: VerifiedReport['rejected'][number]): string {
     invalid_event: 'at must be an ISO timestamp ending in Z within the last 30 days, magnitude must equal one of the figure values, and the event needs a figure',
     advice: 'never advise buying, selling, holding or whether it is safe or a good investment; describe what the data shows',
     level_conflict: 'do not state an overall risk level or call the token safe; the level is computed by code and shown separately',
+    accusation: 'do not call anything a scam, rug pull, fraud or theft; say what the data shows (for example "the developer wallet sold $201K")',
   };
   if (r.reason !== 'unbacked_number' || !r.detail) return hints[r.reason];
   if (/%|percent|pct/i.test(r.detail)) return 'a "%" number needs a figure with unit "pct" and the same value (24.8 for 24.8%); a figure with unit pct must be a percentage';

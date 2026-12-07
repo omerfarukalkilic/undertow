@@ -100,12 +100,20 @@ const LEVEL_RES = [
   new RegExp(`\\b${LW}[\\s-]+risk\\s+(?:token|coin|asset|project|investment)\\b`, 'i'),
   new RegExp(`\\boverall\\s+${LW}[\\s-]+risk\\b`, 'i'),
 ];
+/*
+ * accusation: the data shows trades, holders and liquidity, never intent. Calling something a scam, a rug pull, fraud
+ * or theft is a verdict about people that no figure can back, so such claims are dropped (data words like "pump and
+ * dump" or "liquidity drop" stay allowed).
+ */
+const ACCUSATION_RE = /\b(?:scam(?:s|med|mer|mers|my)?|exit[\s-]scam|rug[\s-]?pull(?:s|ed|ing)?|rugg?ed|fraud(?:s|ulent|ster|sters)?|stole|stolen|steal(?:s|ing)?|theft|thie(?:f|ves)|ponzi|criminals?)\b/i;
 // "it is safe to say ..." is a figure of speech, not a verdict
 const SAFE_RE = /\b(?:(?:this|the)\s+token|token|this\s+coin|it)\s+(?:is|looks|seems|appears)\s+(?:completely\s+|totally\s+|relatively\s+|fairly\s+)?(?:safe(?!\s+to\s+(?:say|assume|conclude))|risk[\s-]?free|legit(?:imate)?|trustworthy)\b/i;
 
 function checkTone(text: string, level: ShownLevel | undefined): Check {
   const advice = ADVICE_RES.map((re) => text.match(re)).find(Boolean);
   if (advice) return { ok: false, reason: 'advice', detail: advice[0] };
+  const accusation = text.match(ACCUSATION_RE);
+  if (accusation) return { ok: false, reason: 'accusation', detail: accusation[0] };
   const safe = text.match(SAFE_RE);
   if (safe) return { ok: false, reason: 'level_conflict', detail: safe[0] };
   if (level === undefined) return { ok: true };

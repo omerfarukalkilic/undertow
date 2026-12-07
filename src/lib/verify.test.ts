@@ -487,6 +487,15 @@ describe('tone: advice and stated levels (deterministic, whatever the prompt sai
     }
   });
 
+  it('accusations are rejected; data words are not', () => {
+    for (const t of ['The developer ran a scam.', 'This looks like a rug pull.', 'The team rugged holders.', 'Fraudulent liquidity moves.', 'The deployer stole funds.', 'An exit scam pattern.']) {
+      expect(run([t], 'High').rejected[0]?.reason, t).toBe('accusation');
+    }
+    for (const t of ['A pump and dump in the main pool.', 'Liquidity dropped sharply.', 'The developer wallet sold heavily.', 'Scamper is not a word here.']) {
+      expect(run([t], 'High').rejected, t).toEqual([]);
+    }
+  });
+
   it('a stated overall level must match the computed one; none at all when Not rated', () => {
     expect(run(['This token is low risk.'], 'High').rejected[0]).toMatchObject({ reason: 'level_conflict', detail: 'This token is low risk' });
     expect(run(['A high-risk token by its holders.'], 'Medium').rejected[0]?.reason).toBe('level_conflict');
