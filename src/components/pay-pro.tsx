@@ -29,6 +29,7 @@ import { SignInPanel, WalletPicker } from '@/components/wallet-connect';
 import { setSessionHint, useWalletContext } from '@/components/wallet-provider';
 import { proConfirm, proIntent, type PaymentError, type PaymentIntent } from '@/lib/api-client';
 import { shortAddress, utcLong } from '@/lib/format';
+import { PUBLIC_SOLANA_RPC } from '@/lib/security-headers';
 
 /*
  * USDC Pro pass. The browser builds a transferChecked (user ATA -> treasury ATA, treasury ATA created idempotently)
@@ -40,11 +41,8 @@ type Network = 'devnet' | 'mainnet';
 type UiWalletAccount = NonNullable<ReturnType<typeof useConnectedWallet>>['account'];
 export type PayProProps = { available: boolean; network: Network; priceUsdc: number; treasury: string | null };
 
-// Public endpoints for blockhash and balance reads in the browser (verification happens server-side).
-const PUBLIC_RPC: Record<Network, string> = {
-  devnet: 'https://api.devnet.solana.com',
-  mainnet: 'https://api.mainnet-beta.solana.com',
-};
+// Public endpoints for blockhash and balance reads in the browser (verification happens server-side); the CSP allows these.
+const PUBLIC_RPC: Record<Network, string> = PUBLIC_SOLANA_RPC;
 const USDC_DECIMALS = 6;
 const SEND_FEATURE = 'solana:signAndSendTransaction';
 const CONFIRM_DELAYS_MS = [1500, 2500, 4000, 6000, 8000];
