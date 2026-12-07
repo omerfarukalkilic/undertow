@@ -56,7 +56,8 @@ function NoReportNotice({ reason, action }: { reason: AnalysisResult['reportErro
 }
 
 /** Incident case file: identity and level, summary, what happened, then expandable detail. */
-export function ReportView({ result, noReportAction, actions, archived = false, preview = false }: { archived?: boolean; preview?: boolean; result: AnalysisResult; noReportAction?: ReactNode; actions?: ReactNode }) {
+/** `caseFile`: a real analysis archived as a case file (its data is as of generatedAt, the token has moved on since). */
+export function ReportView({ result, noReportAction, actions, archived = false, preview = false, caseFile = false }: { archived?: boolean; preview?: boolean; caseFile?: boolean; result: AnalysisResult; noReportAction?: ReactNode; actions?: ReactNode }) {
   // as a preview under the home page's own h1, the token name drops to h2
   const Title = preview ? 'h2' : 'h1';
   const r = result.report;
@@ -102,7 +103,9 @@ export function ReportView({ result, noReportAction, actions, archived = false, 
 
       <div className="studio-report-meta"><Address value={result.mint} label="mint address" />
         <p className="text-xs text-muted">
-          {archived && 'Archived example · Anonymized addresses and a sample AI report. '}Risk level computed by Undertow, not a CoinGecko rating. {result.cached ? 'Cached · generated' : 'Generated'}{' '}
+          {archived && 'Archived example · Anonymized addresses and a sample AI report. '}
+          {caseFile && 'Case file · A real analysis, kept as it came out; the data is as of the time below and the token has changed since. '}
+          Risk level computed by Undertow, not a CoinGecko rating. {caseFile ? 'Archived' : result.cached ? 'Cached · generated' : 'Generated'}{' '}
           <time dateTime={result.generatedAt} className="font-mono">
             {utcLong(result.generatedAt)}
           </time>

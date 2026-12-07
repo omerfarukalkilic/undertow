@@ -1,6 +1,8 @@
 import Link from 'next/link';
+import { CaseCards } from '@/components/case-cards';
 import { ReportView } from '@/components/report/report-view';
 import { SearchBox } from '@/components/search-box';
+import { CASES } from '@/fixtures/cases';
 import { exampleReport } from '@/fixtures/example-report';
 
 export default function Home() {
@@ -16,8 +18,17 @@ export default function Home() {
       </div>
       <SearchBox />
     </section>
+    <section className="home-cases" aria-labelledby="cases-h">
+      <div className="home-cases-head">
+        <h2 id="cases-h">Case files</h2>
+        <p>
+          Real tokens, analysed and archived as the analysis came out, with the claims the verifier rejected. <Link href="/cases" className="text-accent underline underline-offset-2">All case files</Link>
+        </p>
+      </div>
+      <CaseCards cases={CASES} />
+    </section>
     <p className="home-example">
-      Below: an archived example investigation of Jupiter (JUP). <Link href="/example">Open it on its own page</Link>
+      Below: a guided example of the report layout, built on Jupiter (JUP) data with a sample AI report. <Link href="/example">Open it on its own page</Link>
     </p>
     <ReportView result={exampleReport} archived preview />
   </>;
