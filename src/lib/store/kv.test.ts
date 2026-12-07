@@ -61,6 +61,22 @@ describe('MemoryKV', () => {
   });
 });
 
+describe('MemoryKV expire', () => {
+  it('resets the ttl of an existing key and creates nothing', async () => {
+    let t = 0;
+    const kv = new MemoryKV(() => t);
+    await kv.set('a', 1, { ttlSec: 10 });
+    t = 9_000;
+    await kv.expire('a', 10);
+    await kv.expire('b', 10);
+    t = 18_000;
+    expect(await kv.get('a')).toBe(1);
+    expect(await kv.get('b')).toBeNull();
+    t = 19_001;
+    expect(await kv.get('a')).toBeNull();
+  });
+});
+
 describe('MemoryKV sets', () => {
   it('sadd / srem / smembers, duplicates ignored, an empty set disappears', async () => {
     const kv = new MemoryKV();

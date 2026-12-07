@@ -8,7 +8,7 @@ import { acquireLock } from '@/lib/store/lock';
 
 export const WATCH_LIMITS = { free: 3, pro: 12 } as const;
 export type Plan = keyof typeof WATCH_LIMITS;
-const WATCH_TTL_SEC = 90 * 86_400; // refreshed on every write: a list unused for 90 days goes away
+const WATCH_TTL_SEC = 90 * 86_400; // refreshed on every write, open and daily check: a list unused for 90 days goes away
 export const INBOX_MAX = 50;
 export const INBOX_TTL_SEC = 14 * 86_400;
 // a Redis set (new key: never the JSON array an earlier build wrote)
@@ -45,6 +45,11 @@ const inboxKey = (wallet: string) => `inbox:${wallet}`;
 
 export async function getWatch(kv: KV, wallet: string): Promise<WatchList> {
   return (await kv.get<WatchList>(listKey(wallet))) ?? { mints: [] };
+}
+
+/** Keep a list that is in use: its owner opened it, or the daily check covers it (an active Pro pass). */
+export async function touchWatch(kv: KV, wallet: string): Promise<void> {
+  await kv.expire(listKey(wallet), WATCH_TTL_SEC);
 }
 
 /**

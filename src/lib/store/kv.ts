@@ -16,6 +16,8 @@ export interface KV {
   srem(k: string, member: string): Promise<void>;
   /** All members, in no particular order; [] when the set does not exist. */
   smembers(k: string): Promise<string[]>;
+  /** Reset the TTL of an existing key (Redis EXPIRE); nothing when the key does not exist. */
+  expire(k: string, ttlSec: number): Promise<void>;
 }
 
 type Entry = { v: unknown; exp?: number };
@@ -54,6 +56,11 @@ export class MemoryKV implements KV {
     }
     e.v = Number(e.v) + n;
     return e.v as number;
+  }
+
+  async expire(k: string, ttlSec: number): Promise<void> {
+    const e = this.live(k);
+    if (e) e.exp = this.now() + ttlSec * 1000;
   }
 
   async del(k: string): Promise<void> {
@@ -125,6 +132,10 @@ export class UpstashKV implements KV {
 
   async del(k: string): Promise<void> {
     await this.r.del(k);
+  }
+
+  async expire(k: string, ttlSec: number): Promise<void> {
+    await this.r.expire(k, ttlSec);
   }
 
   // GETDEL is a single atomic Redis command, so concurrent takes cannot both win.

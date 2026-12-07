@@ -3,7 +3,7 @@ import { mapLimit } from '@/lib/map-limit';
 import type { KV } from '@/lib/store/kv';
 import { getPlan } from '@/lib/store/limits';
 import { CHECK_CONCURRENCY, type CheckDeps, checkMint, refreshWallet } from './check';
-import { getWatch, healIndex, watchedWallets } from './store';
+import { getWatch, healIndex, touchWatch, watchedWallets } from './store';
 
 // a run must fit the route's 300 s: about 3 concurrent checks of a few seconds each
 export const MAX_MINTS_PER_RUN = 60;
@@ -50,6 +50,7 @@ export async function runDailyCheck(kv: KV, deps: CheckDeps & { maxMints?: numbe
       await healIndex(kv, wallet, false); // Pro ended: checked on open like any Free list
       continue;
     }
+    await touchWatch(kv, wallet); // relied on by an active pass: never expires while Pro lasts
     pro.push(wallet);
     for (const m of list.mints) mints.add(m.mint);
   }

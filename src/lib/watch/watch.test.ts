@@ -6,7 +6,7 @@ import type { RiskLevel, Signal } from '@/lib/signals/types';
 import { EvidenceStore } from '@/lib/evidence';
 import { MemoryKV } from '@/lib/store/kv';
 import { grantPro } from '@/lib/store/limits';
-import { cronAuthorized } from './api';
+import { cronAuthorized, watchView } from './api';
 import { meaningful, refreshWallet } from './check';
 import { nextBatch, runDailyCheck } from './cron';
 import { addWatch, getInbox, getWatch, markInboxRead, removeWatch, unreadCount, watchedWallets, WATCH_LIMITS } from './store';
@@ -276,6 +276,31 @@ describe('runDailyCheck, one wallet failing', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await runDailyCheck(kv, { compute: fakeCompute(state), now: () => clock })).toMatchObject({ wallets: 2, failedWallets: 1, notified: 1 });
     expect((await getInbox(kv, 'P2')).items).toHaveLength(1);
+  });
+});
+
+describe('list lifetime', () => {
+  it('a Pro list nobody edits survives past 90 days while the daily check covers it', async () => {
+    await grantPro(kv, 'P', 'sig', 400, () => clock);
+    await addWatch(kv, 'P', 'pro', entry('A'), clock);
+    const compute = fakeCompute({ A: { level: 'Low' } });
+    for (let d = 0; d < 120; d++) {
+      await runDailyCheck(kv, { compute, now: () => clock });
+      clock += 24 * HOUR;
+    }
+    expect((await getWatch(kv, 'P')).mints).toHaveLength(1);
+    expect(await kv.smembers('watch:pro')).toEqual(['P']);
+  });
+
+  it('opening the list keeps it; a list nobody uses still goes after 90 days', async () => {
+    await addWatch(kv, 'F', 'free', entry('A'), clock);
+    await addWatch(kv, 'G', 'free', entry('A'), clock);
+    for (let d = 0; d < 120; d++) {
+      clock += 24 * HOUR;
+      if (d % 30 === 0) await watchView(kv, 'F', clock);
+    }
+    expect((await getWatch(kv, 'F')).mints).toHaveLength(1);
+    expect((await getWatch(kv, 'G')).mints).toHaveLength(0);
   });
 });
 

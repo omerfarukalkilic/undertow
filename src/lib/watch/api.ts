@@ -4,7 +4,7 @@ import type { Baseline } from '@/lib/revisit/diff';
 import type { KV } from '@/lib/store/kv';
 import { getPlan } from '@/lib/store/limits';
 import { cachedCheck } from './check';
-import { baseKey, getInbox, getWatch, healIndex, type InboxItem, markInboxRead, unreadCount, WATCH_LIMITS, type WatchEntry } from './store';
+import { baseKey, getInbox, getWatch, healIndex, type InboxItem, markInboxRead, touchWatch, unreadCount, WATCH_LIMITS, type WatchEntry } from './store';
 
 export interface WatchedToken extends WatchEntry {
   level: Baseline['level'] | null; // null until the first check
@@ -21,6 +21,7 @@ export interface WatchView {
 export async function watchView(kv: KV, wallet: string, now: number): Promise<WatchView> {
   const [{ plan }, list, inbox] = await Promise.all([getPlan(kv, wallet, () => now), getWatch(kv, wallet), getInbox(kv, wallet)]);
   await healIndex(kv, wallet, plan === 'pro' && list.mints.length > 0);
+  if (list.mints.length) await touchWatch(kv, wallet);
   const tokens = await Promise.all(
     list.mints.map(async (m) => {
       const base = await kv.get<Baseline>(baseKey(wallet, m.mint));
