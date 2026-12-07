@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evidenceJson, formatAmount, formatDuration, formatNum, formatUsd, formatWindow, plural, shortAddress, utcLong, utcShort } from './format';
+import { evidenceJson, formatAmount, formatDuration, formatNum, formatUsd, formatWindow, plural, shortAddress, utcLong, utcShort, formatAge, formatPrice } from './format';
 
 describe('format', () => {
   it('shortAddress keeps head and tail, leaves short strings alone', () => {
@@ -66,5 +66,21 @@ describe('format', () => {
 
   it('evidenceJson renders markup-looking strings as text, unchanged', () => {
     expect(evidenceJson('<img src=x onerror=alert(1)>').text).toBe('"<img src=x onerror=alert(1)>"');
+  });
+});
+
+describe('formatPrice and formatAge', () => {
+  it('prices keep 3 significant digits without scientific notation', () => {
+    expect(formatPrice(0.00000012345)).toBe('$0.000000123');
+    expect(formatPrice(0.04123)).toBe('$0.0412');
+    expect(formatPrice(1.2345)).toBe('$1.23');
+    expect(formatPrice(123456.7)).toBe('$123,457');
+    expect(formatPrice(Number.NaN)).toBe('—');
+  });
+  it('ages are compact', () => {
+    expect(formatAge(30_000)).toBe('1m');
+    expect(formatAge(45 * 60_000)).toBe('45m');
+    expect(formatAge(7 * 3_600_000)).toBe('7h');
+    expect(formatAge(3 * 86_400_000)).toBe('3d');
   });
 });

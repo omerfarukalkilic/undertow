@@ -17,6 +17,7 @@ const poolAttrs = z.object({
   name: z.string(),
   pool_created_at: strOrNull,
   reserve_in_usd: num,
+  base_token_price_usd: numOrNull,
   fdv_usd: numOrNull,
   market_cap_usd: numOrNull,
   price_change_percentage: periods.optional(),
@@ -48,6 +49,8 @@ const poolItem = z
     baseTokenId: p.relationships?.base_token?.data.id ?? null,
     quoteTokenId: p.relationships?.quote_token?.data.id ?? null,
     dexId: p.relationships?.dex?.data.id ?? null,
+    // optional so stored snapshots and fixtures from before it stay valid Pools
+    ...(p.attributes.base_token_price_usd !== null ? { basePriceUsd: p.attributes.base_token_price_usd } : {}),
   }));
 
 // `included` (search with include=base_token) carries token attributes; absent on other endpoints.
@@ -95,6 +98,8 @@ export const infoResponse = z
             count: z.number().nullable().optional(),
             distribution_percentage: z
               .object({ top_10: numOrNull, '11_20': numOrNull, '21_40': numOrNull, rest: numOrNull })
+              // null for brand-new tokens (seen on new_pools listings): must not throw away the whole info record
+              .nullable()
               .optional(),
             last_updated: strOrNull,
           })

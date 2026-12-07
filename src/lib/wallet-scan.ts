@@ -53,6 +53,8 @@ export interface QuickItem {
 }
 
 type Cached = Omit<QuickItem, 'uiAmount'>;
+/** A quick (AI-less) check of one token, as cached per mint. */
+export type QuickResult = Cached;
 
 const cap = (s: string | null | undefined) => (s ? s.slice(0, MAX_TEXT) : undefined);
 const empty = (mint: string): Cached => ({
@@ -199,4 +201,29 @@ export async function quickCheck(
   // market-data tokens first; Array.sort is stable so the uiAmount-desc order is kept within each group
   items.sort((a, b) => Number(a.noMarketData) - Number(b.noMarketData));
   return { items, truncated };
+}
+
+/**
+ * Quick checks for mints known to have a market (the Markets list): the same per-mint cache and collect as
+ * quickCheck, 5 at a time. A failed check is returned (and briefly cached) as an error item, never thrown.
+ */
+export async function quickResults(mints: string[], deps: { rpc?: RpcLike; kv?: KV } = {}): Promise<Map<string, QuickResult>> {
+  const kv = deps.kv ?? getKV();
+  const out = new Map<string, QuickResult>();
+  const missing: string[] = [];
+  await Promise.all(
+    mints.map(async (mint) => {
+      const hit = await kv.get<Cached>(`quick:${mint}`).catch(() => null);
+      if (hit) out.set(mint, { ...hit, authority: hit.authority ?? UNKNOWN });
+      else missing.push(mint);
+    }),
+  );
+  const collected = await mapLimit(missing, CONCURRENCY, (m) => quickOne(m, deps.rpc));
+  for (const [i, r] of collected.entries()) {
+    const mint = missing[i];
+    const item = r.status === 'fulfilled' ? r.value.item : { ...empty(mint), error: true as const };
+    out.set(mint, item);
+    await kv.set(`quick:${mint}`, item, { ttlSec: r.status === 'fulfilled' ? r.value.ttlSec : PARTIAL_TTL_SEC }).catch(() => {});
+  }
+  return out;
 }

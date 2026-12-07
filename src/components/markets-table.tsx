@@ -1,0 +1,85 @@
+import Link from 'next/link';
+import { Suspense } from 'react';
+import { LevelBadge } from '@/components/level-badge';
+import { formatAge, formatNum, formatPrice, formatUsd } from '@/lib/format';
+import type { MarketRow } from '@/lib/markets';
+import type { QuickResult } from '@/lib/wallet-scan';
+
+/*
+ * Rows render at once; the quick check column streams in (each check is cached 15 min per token, so most loads are
+ * instant). The quick check is code-only: authorities and market signals, not the full analysis.
+ */
+export function MarketsTable({
+  rows,
+  fetchedAt,
+  quick,
+  caption,
+}: {
+  rows: MarketRow[];
+  fetchedAt: string;
+  quick: Promise<Map<string, QuickResult>>;
+  caption: string;
+}) {
+  const at = Date.parse(fetchedAt);
+  return (
+    <div className="markets-scroll">
+      <table className="markets-table">
+        <caption className="sr-only">{caption}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Token</th>
+            <th scope="col" className="num">Price</th>
+            <th scope="col" className="num">24h</th>
+            <th scope="col" className="num">Volume 24h</th>
+            <th scope="col" className="num">Liquidity</th>
+            <th scope="col" className="num">Pool age</th>
+            <th scope="col" className="num">Buys / sells 24h</th>
+            <th scope="col">Quick check</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.mint}>
+              <th scope="row">
+                <Link href={`/token/${r.mint}`} className="markets-token">
+                  <span className="markets-name">{r.name ?? 'Unknown'}</span>
+                  <span className="markets-symbol">{r.symbol ?? ''}</span>
+                </Link>
+              </th>
+              <td className="num">{r.priceUsd === null ? '—' : formatPrice(r.priceUsd)}</td>
+              <td className="num">
+                <Change v={r.change24h} />
+              </td>
+              <td className="num">{r.volume24h === null ? '—' : formatUsd(r.volume24h)}</td>
+              <td className="num">{formatUsd(r.liquidityUsd)}</td>
+              <td className="num">{r.poolCreatedAt ? formatAge(at - Date.parse(r.poolCreatedAt)) : '—'}</td>
+              <td className="num">
+                {r.buys24h === null || r.sells24h === null ? '—' : `${formatNum(r.buys24h, 0)} / ${formatNum(r.sells24h, 0)}`}
+              </td>
+              <td>
+                <Suspense fallback={<span className="text-sm text-muted">Checking…</span>}>
+                  <QuickCell quick={quick} mint={r.mint} />
+                </Suspense>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// the sign is in the text, so color is never the only cue
+function Change({ v }: { v: number | null }) {
+  if (v === null || !Number.isFinite(v)) return <>—</>;
+  const tone = v > 0 ? 'text-low' : v < 0 ? 'text-critical' : '';
+  return <span className={tone}>{`${v > 0 ? '+' : ''}${formatNum(v, 1)}%`}</span>;
+}
+
+async function QuickCell({ quick, mint }: { quick: Promise<Map<string, QuickResult>>; mint: string }) {
+  const it = (await quick).get(mint);
+  if (!it || it.error) return <span className="text-sm text-muted">Check failed</span>;
+  if (it.noMarketData) return <span className="text-sm text-muted">No market data</span>;
+  if (it.partial || !it.level) return <span className="text-sm text-muted">Not rated</span>;
+  return <LevelBadge level={it.level} size="sm" />;
+}

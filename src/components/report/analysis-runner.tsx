@@ -128,7 +128,7 @@ export function AnalysisRunner({ mint }: { mint: string }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="token-state space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Token analysis</h1>
         <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">

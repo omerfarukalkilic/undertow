@@ -1,0 +1,59 @@
+import { describe, expect, it, vi } from 'vitest';
+import { cg } from '@/lib/coingecko/client';
+import type { Pool } from '@/lib/coingecko/schemas';
+import { MemoryKV } from '@/lib/store/kv';
+import { marketList, toRows } from './markets';
+
+vi.mock('@/lib/coingecko/client', () => ({ cg: { trendingPools: vi.fn(), newPools: vi.fn() } }));
+
+const SOL = 'So11111111111111111111111111111111111111112';
+const A = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+const B = 'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB';
+const pool = (address: string, base: string, extra: Partial<Pool> = {}): Pool => ({
+  address,
+  name: 'TOK / SOL',
+  poolCreatedAt: '2026-12-06T00:00:00Z',
+  reserveUsd: 1000,
+  fdvUsd: null,
+  marketCapUsd: null,
+  priceChange: { m5: null, m15: null, m30: null, h1: null, h6: null, h24: -42.5 },
+  volumeUsd: { m5: null, m15: null, m30: null, h1: null, h6: null, h24: 5000 },
+  tx24h: { buys: 10, sells: 30, buyers: 5, sellers: 9 },
+  baseTokenId: `solana_${base}`,
+  quoteTokenId: `solana_${SOL}`,
+  dexId: 'raydium',
+  basePriceUsd: 0.0012,
+  ...extra,
+});
+
+describe('toRows', () => {
+  it('one row per token from its first pool, never SOL, with the pool figures', () => {
+    const rows = toRows([
+      pool('P1', A, { baseToken: { name: 'Alpha', symbol: 'ALP' } }),
+      pool('P2', A, { reserveUsd: 9e9 }),
+      pool('P3', SOL),
+      pool('P4', B, { baseTokenId: `eth_${B}` }),
+      pool('P5', B, { name: 'BETA / SOL' }),
+    ]);
+    expect(rows.map((r) => [r.mint, r.pool])).toEqual([[A, 'P1'], [B, 'P5']]);
+    expect(rows[0]).toMatchObject({ name: 'Alpha', symbol: 'ALP', priceUsd: 0.0012, change24h: -42.5, volume24h: 5000, liquidityUsd: 1000, buys24h: 10, sells24h: 30 });
+    expect(rows[1]).toMatchObject({ name: 'BETA', symbol: 'BETA' });
+  });
+
+  it('caps third-party names', () => {
+    expect(toRows([pool('P1', A, { baseToken: { name: 'x'.repeat(500), symbol: null } })])[0].name).toHaveLength(64);
+  });
+});
+
+describe('marketList', () => {
+  it('caches each list for a minute', async () => {
+    vi.mocked(cg.trendingPools).mockResolvedValue([pool('P1', A)]);
+    const kv = new MemoryKV();
+    const first = await marketList('trending', kv, () => Date.parse('2026-12-07T12:00:00Z'));
+    const second = await marketList('trending', kv);
+    expect(second).toEqual(first);
+    expect(first.fetchedAt).toBe('2026-12-07T12:00:00.000Z');
+    expect(cg.trendingPools).toHaveBeenCalledTimes(1);
+    expect(cg.newPools).not.toHaveBeenCalled();
+  });
+});

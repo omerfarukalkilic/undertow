@@ -1,0 +1,72 @@
+import 'server-only';
+import { cg } from '@/lib/coingecko/client';
+import type { Pool } from '@/lib/coingecko/schemas';
+import { QUOTE_MINTS } from '@/lib/search';
+import { getKV, type KV } from '@/lib/store/kv';
+
+/*
+ * The Markets list: Solana's trending and newest pools from CoinGecko, one row per token (its first, highest-ranked
+ * pool). Quote tokens (SOL, USDC, USDT) are never rows. Cached briefly in KV so page views do not each cost API calls.
+ */
+
+export type MarketKind = 'trending' | 'new';
+export const MARKET_KINDS: readonly MarketKind[] = ['trending', 'new'];
+
+export interface MarketRow {
+  mint: string;
+  name: string | null;
+  symbol: string | null;
+  pool: string;
+  priceUsd: number | null;
+  change24h: number | null;
+  volume24h: number | null;
+  liquidityUsd: number;
+  poolCreatedAt: string | null;
+  buys24h: number | null;
+  sells24h: number | null;
+}
+export interface MarketList {
+  kind: MarketKind;
+  rows: MarketRow[];
+  fetchedAt: string;
+}
+
+const LIST_TTL_SEC = 60;
+const MAX_TEXT = 64;
+const ID_PREFIX = 'solana_';
+const cap = (s: string | null | undefined) => (s ? s.slice(0, MAX_TEXT) : null);
+
+/** Rows in the API's order, one per base token; pools whose base is a quote token or not a Solana token are skipped. */
+export function toRows(pools: Pool[]): MarketRow[] {
+  const rows = new Map<string, MarketRow>();
+  for (const p of pools) {
+    if (!p.baseTokenId?.startsWith(ID_PREFIX)) continue;
+    const mint = p.baseTokenId.slice(ID_PREFIX.length);
+    if (!mint || QUOTE_MINTS.has(mint) || rows.has(mint)) continue;
+    const parsed = p.name.split(' / ')[0]?.trim() || null;
+    rows.set(mint, {
+      mint,
+      name: cap(p.baseToken?.name ?? parsed),
+      symbol: cap(p.baseToken?.symbol ?? parsed),
+      pool: p.address,
+      priceUsd: p.basePriceUsd ?? null,
+      change24h: p.priceChange?.h24 ?? null,
+      volume24h: p.volumeUsd?.h24 ?? null,
+      liquidityUsd: p.reserveUsd,
+      poolCreatedAt: p.poolCreatedAt,
+      buys24h: p.tx24h?.buys ?? null,
+      sells24h: p.tx24h?.sells ?? null,
+    });
+  }
+  return [...rows.values()];
+}
+
+export async function marketList(kind: MarketKind, kv: KV = getKV(), now: () => number = Date.now): Promise<MarketList> {
+  const key = `markets:${kind}`;
+  const hit = await kv.get<MarketList>(key).catch(() => null);
+  if (hit) return hit;
+  const pools = kind === 'trending' ? await cg.trendingPools() : await cg.newPools();
+  const list: MarketList = { kind, rows: toRows(pools), fetchedAt: new Date(now()).toISOString() };
+  await kv.set(key, list, { ttlSec: LIST_TTL_SEC }).catch(() => {});
+  return list;
+}

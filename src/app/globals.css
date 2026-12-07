@@ -240,3 +240,27 @@ main:has(.report-workspace),main:has(.wallet-workspace) { max-width:100%;padding
 .home-cases-head p {font-size:.875rem;color:var(--muted);max-width:70ch;}
 .case-back {border-bottom:none;}
 @media(max-width:820px){.home-cases{padding-inline:16px}}
+
+/* Markets */
+.markets-page {max-width:1200px;margin-inline:auto;}
+main:has(.markets-page) {max-width:100%;padding-inline:clamp(16px,3vw,44px);}
+.markets-tabs {display:flex;gap:4px;border-bottom:1px solid var(--rule);}
+.markets-tabs a {padding:10px 14px;min-height:44px;display:inline-flex;align-items:center;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;}
+.markets-tabs a:hover {color:var(--foreground);}
+.markets-tabs a[aria-current="page"] {color:var(--foreground);border-bottom-color:var(--accent);}
+.markets-scroll {overflow-x:auto;border:1px solid var(--rule);border-radius:8px;}
+.markets-table {width:100%;min-width:860px;border-collapse:collapse;font-size:.875rem;}
+.markets-table th, .markets-table td {padding:10px 12px;border-bottom:1px solid var(--rule);text-align:left;white-space:nowrap;}
+.markets-table thead th {font-weight:500;color:var(--muted);font-size:.8125rem;background:var(--surface);position:sticky;top:0;}
+.markets-table tbody tr:last-child th, .markets-table tbody tr:last-child td {border-bottom:none;}
+.markets-table tbody tr:hover {background:var(--highlight);}
+.markets-table .num {text-align:right;font-family:var(--font-mono, ui-monospace, monospace);font-variant-numeric:tabular-nums;}
+.markets-table tbody th {font-weight:400;}
+.markets-token {display:inline-flex;align-items:baseline;gap:8px;min-height:32px;align-items:center;}
+.markets-token:hover .markets-name {text-decoration:underline;text-underline-offset:2px;}
+.markets-name {font-weight:600;max-width:220px;overflow:hidden;text-overflow:ellipsis;}
+.markets-symbol {color:var(--muted);font-size:.8125rem;max-width:120px;overflow:hidden;text-overflow:ellipsis;}
+
+/* token page before a report exists: its own padding, since main's padding depends on whether a (possibly hidden) skeleton is present */
+main:has(.token-state) {max-width:100%;padding:0;}
+.token-state {padding:clamp(18px,3vw,44px);max-width:56rem;}

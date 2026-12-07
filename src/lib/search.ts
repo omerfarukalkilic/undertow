@@ -17,7 +17,7 @@ const MAX_TEXT = 64;
 const CACHE_TTL_SEC = 300;
 const ID_PREFIX = 'solana_';
 // wSOL, USDC, USDT: appear as base tokens of unrelated queries; only listed when the query names them
-const QUOTE_MINTS = new Set([
+export const QUOTE_MINTS: ReadonlySet<string> = new Set([
   'So11111111111111111111111111111111111111112',
   'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
   'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
