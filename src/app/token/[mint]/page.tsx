@@ -5,8 +5,13 @@ import { LinkButton } from "@/components/button";
 import { Notice } from "@/components/notice";
 import { AnalysisRunner } from "@/components/report/analysis-runner";
 import { ReportSkeleton } from "@/components/report/analysis-states";
+import { shortAddress } from "@/lib/format";
 
-export const metadata: Metadata = { title: "Token report" };
+// the mint in the tab title, so several open reports can be told apart (no fetch: the name comes with the report)
+export async function generateMetadata({ params }: PageProps<"/token/[mint]">): Promise<Metadata> {
+  const { mint } = await params;
+  return { title: isAddress(mint) ? `Token ${shortAddress(mint)}` : "Token analysis" };
+}
 
 // The mint is runtime data (not known at build): the static shell is the skeleton, the runner streams in.
 export default function TokenPage({ params }: PageProps<"/token/[mint]">) {
