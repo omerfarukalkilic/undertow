@@ -27,6 +27,16 @@ const hasOwn = (v: unknown, key: string): boolean =>
 export class EvidenceStore {
   private items: Evidence[] = [];
 
+  /** A store holding a stored report's evidence under the same ids (E1..En, in order); new entries continue from En+1. */
+  static from(items: readonly Evidence[]): EvidenceStore {
+    items.forEach((e, i) => {
+      if (e.id !== `E${i + 1}`) throw new Error(`evidence out of order at ${i}: ${e.id}`);
+    });
+    const store = new EvidenceStore();
+    store.items = items.map((e) => ({ ...e }));
+    return store;
+  }
+
   add(source: string, label: string, value: unknown): EvidenceId {
     const id: EvidenceId = `E${this.items.length + 1}`;
     this.items.push({ id, source, label, fetchedAt: new Date().toISOString(), value });

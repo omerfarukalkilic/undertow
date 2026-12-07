@@ -88,7 +88,7 @@ const RECORD_CHARS = 600;
 const DIGEST_CHARS = 12_000;
 
 let defaultClient: AnthropicLike | undefined;
-function getClient(): AnthropicLike {
+export function getClient(): AnthropicLike {
   // created lazily so tests (and pages that never run the agent) need no key. SDK defaults (10 min, 2 retries)
   // could outlive the route's 300 s maxDuration, and then the finally that settles budget and refunds quota never runs.
   return (defaultClient ??= new Anthropic({ apiKey: getEnv().ANTHROPIC_API_KEY, timeout: 90_000, maxRetries: 1 }));
@@ -163,7 +163,7 @@ function feedbackText(rejected: VerifiedReport['rejected']): string {
   return `VERIFICATION_FAILED: ${rejected.length} claim(s) were rejected by the evidence verifier:\n${lines.join('\n')}\n${FEEDBACK_END}`;
 }
 
-const usageOf = (u: Anthropic.Usage) => ({
+export const usageOf = (u: Anthropic.Usage) => ({
   input_tokens: u.input_tokens,
   output_tokens: u.output_tokens,
   cache_read_input_tokens: u.cache_read_input_tokens ?? 0,

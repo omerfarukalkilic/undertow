@@ -5,6 +5,8 @@ import type { AnalysisResult } from '@/lib/analyze';
 import type { Signal } from '@/lib/signals/types';
 import { Address } from '@/components/address';
 import { EvidenceTags } from '@/components/evidence-tag';
+import type { AskTarget } from '@/lib/api-client';
+import { AskPanel } from './ask-panel';
 import { LevelBadge, NotRatedBadge } from '@/components/level-badge';
 import { RevisitCard } from '@/components/report/revisit-card';
 import { Notice } from '@/components/notice';
@@ -57,7 +59,7 @@ function NoReportNotice({ reason, action }: { reason: AnalysisResult['reportErro
 
 /** Incident case file: identity and level, summary, what happened, then expandable detail. */
 /** `caseFile`: a real analysis archived as a case file (its data is as of generatedAt, the token has moved on since). */
-export function ReportView({ result, noReportAction, actions, archived = false, preview = false, caseFile = false }: { archived?: boolean; preview?: boolean; caseFile?: boolean; result: AnalysisResult; noReportAction?: ReactNode; actions?: ReactNode }) {
+export function ReportView({ result, noReportAction, actions, archived = false, preview = false, caseFile = false, ask }: { archived?: boolean; preview?: boolean; caseFile?: boolean; result: AnalysisResult; noReportAction?: ReactNode; actions?: ReactNode; /** where questions about this report go (none: no Q&A box) */ ask?: AskTarget }) {
   // as a preview under the home page's own h1, the token name drops to h2
   const Title = preview ? 'h2' : 'h1';
   const r = result.report;
@@ -157,6 +159,8 @@ export function ReportView({ result, noReportAction, actions, archived = false, 
           </ul>
         </section>
       )}
+
+      {ask && <AskPanel target={ask} evidenceIds={evidenceIds} />}
 
       <div className="border-b border-rule">
         <SignalsSection signals={result.signals} availability={result.availability} />

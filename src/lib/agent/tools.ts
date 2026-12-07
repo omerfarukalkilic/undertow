@@ -40,7 +40,7 @@ const inputs = {
 };
 type ToolName = keyof typeof inputs;
 
-function inputSchema(schema: z.ZodType): Anthropic.Tool['input_schema'] {
+export function inputSchema(schema: z.ZodType): Anthropic.Tool['input_schema'] {
   const js = z.toJSONSchema(schema, {
     io: 'input',
     unrepresentable: 'any',
@@ -70,7 +70,10 @@ export const agentTools: Anthropic.Tool[] = (Object.keys(inputs) as ToolName[]).
   input_schema: inputSchema(inputs[name]),
 }));
 
-function formatIssues(err: z.ZodError): string {
+/** The data tools alone (no submit_report): the Q&A agent adds its own submit tool. */
+export const dataTools: Anthropic.Tool[] = agentTools.filter((t) => t.name !== 'submit_report');
+
+export function formatIssues(err: z.ZodError): string {
   const parts = err.issues.slice(0, 5).map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`);
   return `INVALID_INPUT: ${parts.join('; ')}`.slice(0, 500);
 }

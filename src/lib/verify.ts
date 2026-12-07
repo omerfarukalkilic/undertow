@@ -316,6 +316,21 @@ export function verifyReport(draft: ReportDraft, store: EvidenceStore, tol = 0.0
   return { summary, keyPoints, findings, agentEvents, rejected };
 }
 
+/** Q&A answers: the same number and tone checks as report claims, claim by claim. */
+export function verifyClaims(claims: Claim[], store: EvidenceStore, level?: ShownLevel, tol = 0.02): { claims: Claim[]; rejected: VerifiedReport['rejected'] } {
+  const rejected: VerifiedReport['rejected'] = [];
+  const kept = claims.flatMap((c) => {
+    const text = normalizeText(c.text);
+    const r = and(checkClaim(text, c.figures, store, tol, true), () => checkTone(text, level));
+    if (!r.ok) {
+      rejected.push({ claim: text, reason: r.reason, ...(r.detail ? { detail: r.detail } : {}) });
+      return [];
+    }
+    return [{ ...c, text }];
+  });
+  return { claims: kept, rejected };
+}
+
 /** Nothing the agent wrote survived: no claim, finding or event, and the summary was withheld. */
 export function isEmptyReport(r: VerifiedReport): boolean {
   return r.summary === SUMMARY_WITHHELD && !r.keyPoints.length && !r.findings.length && !r.agentEvents.length;

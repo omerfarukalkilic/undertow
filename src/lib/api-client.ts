@@ -1,5 +1,6 @@
 // Browser-side calls to our own /api routes. Every HTTP outcome maps to a named kind so the UI can show a
 // distinct message and next step for each (errors are never silent). Types only from server modules.
+import type { AskAnswer } from '@/lib/agent/ask';
 import type { AnalysisResult } from '@/lib/analyze';
 import type { SearchResult } from '@/lib/search';
 import type { PaymentError, PaymentIntent } from '@/lib/solana/payment';
@@ -59,6 +60,19 @@ export async function analyze(mint: string): Promise<{ kind: 'ok'; result: Analy
   const r = await call('/api/analyze', post({ mint }));
   if (isFailure(r)) return r;
   return r.status === 200 ? { kind: 'ok', result: r.body as unknown as AnalysisResult } : failure(r.status, r.body);
+}
+
+export type AskTarget = { mint: string } | { case: string };
+/** One question about an existing report (sign-in required; counts against the daily question quota). */
+export async function askReport(
+  target: AskTarget,
+  question: string,
+): Promise<{ kind: 'ok'; answer: AskAnswer; quota: { used: number; limit: number } } | { kind: 'budget' } | Failure> {
+  const r = await call('/api/ask', post({ ...target, question }));
+  if (isFailure(r)) return r;
+  if (r.status === 200) return { kind: 'ok', answer: r.body.answer as AskAnswer, quota: r.body.quota as { used: number; limit: number } };
+  if (r.status === 503 && r.body.error === 'budget_exhausted') return { kind: 'budget' };
+  return failure(r.status, r.body);
 }
 
 /** Cache-only read (GET): free, no session; never starts an analysis. */

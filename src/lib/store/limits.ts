@@ -7,15 +7,18 @@ const DAY_MS = 86_400_000;
 const dayKey = (now: Clock) => new Date(now()).toISOString().slice(0, 10);
 
 export const QUOTA_LIMITS = { free: 3, pro: 10 } as const;
+/** Questions about a report per day (Q&A), counted apart from analyses. */
+export const ASK_QUOTA_LIMITS = { free: 3, pro: 20 } as const;
 
 export async function consumeQuota(
   kv: KV,
   wallet: string,
   plan: 'free' | 'pro',
   now: Clock = sysNow,
+  kind: 'analyze' | 'ask' = 'analyze',
 ): Promise<{ ok: boolean; used: number; limit: number; key: string }> {
-  const limit = QUOTA_LIMITS[plan];
-  const key = `quota:${wallet}:${dayKey(now)}`;
+  const limit = (kind === 'ask' ? ASK_QUOTA_LIMITS : QUOTA_LIMITS)[plan];
+  const key = kind === 'ask' ? `quota:ask:${wallet}:${dayKey(now)}` : `quota:${wallet}:${dayKey(now)}`;
   const used = await kv.incrBy(key, 1, 48 * 3600);
   if (used > limit) {
     await kv.incrBy(key, -1);

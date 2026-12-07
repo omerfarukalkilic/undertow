@@ -65,7 +65,7 @@ export function SignalsSection({ signals, availability }: { signals: Signal[]; a
   );
 }
 
-function EvidenceValue({ value }: { value: unknown }) {
+export function EvidenceValue({ value }: { value: unknown }) {
   const j = evidenceJson(value);
   return (
     <details className="mt-2">

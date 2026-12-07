@@ -32,7 +32,7 @@ async function Case({ params }: Pick<PageProps<'/cases/[slug]'>, 'params'>) {
       <p className="home-example case-back">
         <Link href="/cases">All case files</Link> · {c.headline}
       </p>
-      <ReportView result={c.result} caseFile />
+      <ReportView result={c.result} caseFile ask={{ case: c.slug }} />
     </div>
   );
 }

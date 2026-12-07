@@ -118,6 +118,7 @@ export function AnalysisRunner({ mint }: { mint: string }) {
     return (
       <ReportView
         result={r}
+        ask={{ mint: r.mint }}
         actions={<WatchButton mint={r.mint} />}
         noReportAction={
           retryAt !== null ? <RetryFullButton key={retryAt} retryAt={retryAt} onRun={() => void start()} runNote={RUN_NOTE} note={phase.note} /> : undefined
