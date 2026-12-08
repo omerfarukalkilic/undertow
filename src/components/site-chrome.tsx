@@ -36,7 +36,7 @@ function UnreadBadge() {
 export function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-rule">
-      <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-x-6 gap-y-2 px-4 py-6 text-sm text-muted">
+      <div className="flex flex-wrap justify-between gap-x-6 gap-y-2 px-[max(16px,2%)] py-6 text-sm text-muted">
         <p>
           Data by{' '}
           <a href={COINGECKO_API_URL} className="text-accent underline underline-offset-2" target="_blank" rel="noopener noreferrer">

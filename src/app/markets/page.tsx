@@ -24,8 +24,8 @@ export default function MarketsPage({ searchParams }: PageProps<'/markets'>) {
   return (
     <div className="markets-page space-y-6">
       <div className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">Solana markets</h1>
-        <p className="max-w-prose text-muted">
+        <h1 className="page-title">Solana markets</h1>
+        <p className="page-lead">
           What is trending on Solana right now, and the newest pools. Each token gets a quick check (mint and freeze authority, liquidity and
           market signals, computed by code, no AI). Open a token for the full analysis: what happened to it, with sources.
         </p>

@@ -18,20 +18,20 @@ const ROWS = [
 
 export default function ProPage() {
   return (
-    <div className="space-y-10">
+    <div className="pro-board">
       <div className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">Pro: more analyses per day</h1>
-        <p className="max-w-prose text-muted">
+        <h1 className="page-title">Pro: more analyses per day</h1>
+        <p className="page-lead">
           Pro is a 30-day pass paid once in USDC. It does not renew on its own: when it ends you are back on Free until you buy another
           pass. Counts reset every day at 00:00 UTC.
         </p>
-        <p className="max-w-prose text-sm text-muted">
+        <p className="page-lead page-lead-sm">
           The daily job checks up to 60 different tokens per run across all Pro watchlists. If more are watched, it continues where the
           previous run stopped, so a token may wait more than a day for its check. Open the watchlist and press Check now any time.
         </p>
       </div>
 
-      <table className="w-full border-collapse text-left">
+      <table className="plan-table w-full border-collapse text-left">
         <caption className="sr-only">Free and Pro plans compared</caption>
         <thead>
           <tr className="border-b border-rule">
@@ -70,8 +70,8 @@ export default function ProPage() {
         </tbody>
       </table>
 
-      <section aria-labelledby="pay-h" className="space-y-4">
-        <h2 id="pay-h" className="text-lg font-semibold">
+      <section aria-labelledby="pay-h" className="plan-pay space-y-4">
+        <h2 id="pay-h" className="section-title">
           Get a 30-day pass
         </h2>
         <Suspense fallback={<p className="text-sm text-muted">Loading payment options…</p>}>

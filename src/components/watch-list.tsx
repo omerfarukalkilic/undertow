@@ -180,8 +180,8 @@ export function WatchList() {
     });
 
   return (
-    <div className="space-y-10">
-      <p className="text-muted">
+    <div className="watch-board">
+      <p className="max-w-prose text-muted">
         {view.tokens.length} of {view.limit} tokens.{' '}
         {view.plan === 'pro'
           ? 'Checked every day at 06:00 UTC; the header shows new changes.'
@@ -190,8 +190,8 @@ export function WatchList() {
         new large sell, developer sell or liquidity drop.
       </p>
 
-      <section aria-labelledby="changes-h" className="space-y-4">
-        <h2 id="changes-h" className="text-xl font-semibold">
+      <section aria-labelledby="changes-h" className="watch-panel space-y-4">
+        <h2 id="changes-h" className="section-title">
           Changes worth a look
         </h2>
         {view.inbox.items.length ? (
@@ -205,8 +205,8 @@ export function WatchList() {
         )}
       </section>
 
-      <section aria-labelledby="tokens-h" className="space-y-4">
-        <h2 id="tokens-h" className="text-xl font-semibold">
+      <section aria-labelledby="tokens-h" className="watch-panel space-y-4">
+        <h2 id="tokens-h" className="section-title">
           Watched tokens
         </h2>
         {view.tokens.length ? (

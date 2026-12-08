@@ -8,8 +8,8 @@ export default function CasesPage() {
   return (
     <div className="space-y-6 case-page">
       <div className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">Case files</h1>
-        <p className="max-w-prose text-muted">
+        <h1 className="page-title">Case files</h1>
+        <p className="page-lead">
           Real Solana tokens, analysed by Undertow and archived as the analysis came out: the timeline, the AI report and the claims the
           verifier rejected. Each shows what the data showed at that time; none of it says who did what or why.
         </p>
