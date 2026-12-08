@@ -518,3 +518,62 @@ main:has(.token-state) {max-width:100%;padding:0;}
 @keyframes vl-fade {from{opacity:0}}
 @keyframes vl-pop {from{transform:scale(0)}}
 @keyframes vl-up {from{opacity:0;transform:translateY(6px)}}
+
+/* home, lower half: section heads in the display face; case cards carry their own archived price line */
+.home-cases-head {align-items:end}
+.home-cases-head h2 {font:800 clamp(1.6rem,2.4vw,2.2rem)/1.05 var(--font-display);letter-spacing:-.035em}
+.home-cases-head p {font-size:.9375rem;line-height:1.5}
+.home-cases-head p a {white-space:nowrap}
+.home-cases-head p a::after {content:' →'}
+.home-example {padding:clamp(24px,3vw,40px) 2% 18px;font-size:inherit;color:inherit;border-bottom:0}
+.home-example p a {color:var(--accent)}
+.case-cards {grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.case-card {--c:var(--muted);overflow:hidden;padding:0 16px 16px;border-radius:12px;border-top:2px solid var(--c);
+  background:linear-gradient(180deg,#021218,#030e12 60%,var(--surface));transition:border-color .15s,transform .2s cubic-bezier(.2,.8,.2,1)}
+.case-card[data-level=low] {--c:var(--low-bar)}
+.case-card[data-level=medium] {--c:var(--medium-bar)}
+.case-card[data-level=high] {--c:var(--high-bar)}
+.case-card[data-level=critical] {--c:var(--critical-bar)}
+.case-card:hover,.case-card:focus-within {border-color:var(--rule);border-top-color:var(--c);transform:translateY(-2px)}
+.case-card:hover .case-card-title a,.case-card:focus-within .case-card-title a {color:var(--accent)}
+.case-card-reference {border-style:dashed;border-top-style:solid}
+.case-spark {--line:var(--accent);display:block;width:calc(100% + 32px);height:92px;margin:0 -16px 2px}
+.case-spark[data-dir=down] {--line:var(--critical-bar)}
+.case-spark-line {fill:none;stroke:var(--line);stroke-width:2;stroke-linejoin:round;filter:drop-shadow(0 0 5px color-mix(in oklab,var(--line) 55%,transparent))}
+.case-card-title {font:700 1.2rem/1.2 var(--font-display);letter-spacing:-.02em}
+.case-card-title a {transition:color .15s}
+.case-card-figs {display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:4px 18px;padding-top:10px;border-top:1px solid var(--rule)}
+.case-card-figs div {display:grid;gap:2px}
+.case-card-figs dt {font-size:.75rem;color:var(--muted)}
+.case-card-figs dd {font:600 .9375rem var(--font-mono);font-variant-numeric:tabular-nums}
+.case-card-figs div:first-child dd {color:var(--c)}
+/* the line draws itself as the card scrolls in, where the browser ties animation to scroll; otherwise it is just there */
+@supports (animation-timeline:view()) {
+  @media (prefers-reduced-motion:no-preference) {
+    .case-spark-line {stroke-dasharray:1;animation:vl-trace linear both;animation-timeline:view();animation-range:entry 20% cover 45%}
+  }
+}
+@media (prefers-reduced-motion:reduce) {.case-card {transition:none} .case-card:hover,.case-card:focus-within {transform:none}}
+
+/* markets table: the same water surface as the report; a whole row opens the token; on a phone each row is a small card */
+.markets-scroll {border-radius:12px;background:linear-gradient(180deg,#021218,#030e12 60%,var(--surface))}
+.markets-table thead th {background:#021218;font-size:.75rem;letter-spacing:.02em}
+.markets-table tbody tr {position:relative;transition:background .15s}
+.markets-table tbody tr:hover,.markets-table tbody tr:focus-within {background:rgb(134 236 226/.05)}
+.markets-table tbody tr:hover th,.markets-table tbody tr:focus-within th {box-shadow:inset 2px 0 0 var(--accent)}
+.markets-token::after {content:'';position:absolute;inset:0}
+.markets-token:focus-visible {outline:none}
+.markets-table tbody tr:has(.markets-token:focus-visible) {outline:2px solid var(--accent);outline-offset:-2px}
+.markets-name {font-family:var(--font-display);font-size:.95rem;letter-spacing:-.01em}
+@media (max-width:640px) {
+  .markets-table {min-width:0}
+  .markets-table thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .markets-table tbody tr {display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;padding:14px;border-bottom:1px solid var(--rule)}
+  .markets-table tbody tr:last-child {border-bottom:0}
+  .markets-table tbody th,.markets-table tbody td {display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0;border:0;white-space:normal}
+  .markets-table tbody th {grid-column:1/-1;margin-bottom:4px}
+  .markets-table tbody td::before {content:attr(data-label);font:400 .75rem var(--font-sans);color:var(--muted)}
+  .markets-table tbody td[data-label=Risk] {grid-column:1/-1;margin-top:4px}
+  .markets-table tbody tr:hover th,.markets-table tbody tr:focus-within th {box-shadow:none}
+}
+@media (prefers-reduced-motion:reduce) {.markets-table tbody tr {transition:none}}

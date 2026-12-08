@@ -50,17 +50,17 @@ export function MarketsTable({
                   <span className="markets-symbol">{r.symbol ?? ''}</span>
                 </Link>
               </th>
-              <td className="num">{r.priceUsd === null ? '—' : formatPrice(r.priceUsd)}</td>
-              <td className="num">
+              <td className="num" data-label="Price">{r.priceUsd === null ? '—' : formatPrice(r.priceUsd)}</td>
+              <td className="num" data-label="24h">
                 <Change v={r.change24h} />
               </td>
-              <td className="num">{r.volume24h === null ? '—' : formatUsd(r.volume24h)}</td>
-              <td className="num">{formatUsd(r.liquidityUsd)}</td>
-              <td className="num">{r.poolCreatedAt ? formatAge(at - Date.parse(r.poolCreatedAt)) : '—'}</td>
-              <td className="num">
+              <td className="num" data-label="Pool volume 24h">{r.volume24h === null ? '—' : formatUsd(r.volume24h)}</td>
+              <td className="num" data-label="Pool liquidity">{formatUsd(r.liquidityUsd)}</td>
+              <td className="num" data-label="Pool age">{r.poolCreatedAt ? formatAge(at - Date.parse(r.poolCreatedAt)) : '—'}</td>
+              <td className="num" data-label="Buys / sells 24h">
                 {r.buys24h === null || r.sells24h === null ? '—' : `${formatNum(r.buys24h, 0)} / ${formatNum(r.sells24h, 0)}`}
               </td>
-              <td>
+              <td data-label="Risk">
                 <Suspense fallback={<span className="text-sm text-muted">Checking…</span>}>
                   <QuickCell quick={quick} mint={r.mint} />
                 </Suspense>

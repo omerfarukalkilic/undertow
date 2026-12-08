@@ -1,8 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { chartGeometry, type ChartBox } from '@/lib/chart';
-import type { Candle } from '@/lib/coingecko/schemas';
 import type { Evidence } from '@/lib/evidence';
 import { formatPrice, formatUsd, utcLong } from '@/lib/format';
+import { reportCandles } from '@/lib/report-candles';
 
 /*
  * The report's market chart: the top pool's hourly candles from the report's own evidence, drawn like the token page's
@@ -15,14 +15,6 @@ const HOUR = 3_600_000;
 // taller volume share than the token page: in a report the volume is half the story
 const BOX: ChartBox = { width: 1100, height: 400, axis: 96, volumeShare: 0.2 };
 const AXIS_H = 26;
-
-function readCandles(evidence: Evidence[], end: number): Candle[] {
-  const value = evidence.find(e => e.source === 'coingecko:pool_ohlcv' && e.label.startsWith('Hourly OHLCV of top pool '))?.value;
-  if (!value || typeof value !== 'object' || !('items' in value) || !Array.isArray(value.items)) return [];
-  return (value.items as Array<Partial<Candle>>).filter((p): p is Candle => !!p && Number.isFinite(p.t) && p.t! <= end && p.t! > end - 168 * HOUR &&
-    [p.open, p.high, p.low, p.close].every(v => Number.isFinite(v) && v! > 0) && Number.isFinite(p.volumeUsd) && p.volumeUsd! >= 0)
-    .sort((a, b) => a.t - b.t);
-}
 
 /** An event pinned on the price line at its hour; clicking it opens the event in the side panel. */
 export type ChartMark = { at: string; severity: string; label: string; active: boolean; onSelect: () => void };
@@ -47,7 +39,7 @@ export function VolumeLandscape({ evidence, generatedAt, archived, marks = [] }:
     return () => io.disconnect();
   }, []);
   const end = Date.parse(generatedAt);
-  const all = useMemo(() => readCandles(evidence, end), [evidence, end]);
+  const all = useMemo(() => reportCandles(evidence, end), [evidence, end]);
   const start = end - (range === '7D' ? 168 : 24) * HOUR;
   const shown = all.filter(c => c.t > start);
   const g = useMemo(() => chartGeometry(shown, BOX), [shown]);

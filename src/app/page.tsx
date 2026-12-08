@@ -35,9 +35,14 @@ export default function Home() {
       </div>
       <CaseCards cases={CASES} />
     </section>
-    <p className="home-example">
-      Below: a guided example of the report layout, built on Jupiter (JUP) data with a sample AI report. <Link href="/example">Open it on its own page</Link>
-    </p>
+    <section className="home-example" aria-labelledby="example-h">
+      <div className="home-cases-head">
+        <h2 id="example-h">Example report</h2>
+        <p>
+          The full report layout, on archived Jupiter (JUP) data with a sample AI report. <Link href="/example">Open it on its own page</Link>
+        </p>
+      </div>
+    </section>
     <ReportView result={exampleReport} archived preview />
   </>;
 }
