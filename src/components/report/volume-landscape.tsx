@@ -12,8 +12,11 @@ function readHours(evidence: Evidence[], end: number): Sample[] {
     p.volumeUsd >= 0 && p.t <= end && p.t > end - 168 * HOUR).sort((a, b) => a.t - b.t);
 }
 
-export function VolumeLandscape({ evidence, generatedAt, archived, onPeak }: {
-  evidence: Evidence[]; generatedAt: string; archived: boolean; onPeak?: () => void;
+/** An event pinned under the bars at its hour; clicking it opens the event in the side panel. */
+export type ChartMark = { at: string; severity: string; label: string; active: boolean; onSelect: () => void };
+
+export function VolumeLandscape({ evidence, generatedAt, archived, onPeak, marks = [] }: {
+  evidence: Evidence[]; generatedAt: string; archived: boolean; onPeak?: () => void; marks?: ChartMark[];
 }) {
   const [range, setRange] = useState('7D');
   const [hour, setHour] = useState<number | null>(null);
@@ -39,6 +42,15 @@ export function VolumeLandscape({ evidence, generatedAt, archived, onPeak }: {
   const viewStart = fitted ? shown[0].t - HOUR / 2 : start;
   const viewHours = (end - viewStart) / HOUR;
   const at = (t: number) => Math.min(99, Math.max(0, (t - viewStart) / (end - viewStart) * 100));
+  const barW = Math.min(3, 72 / viewHours);
+  // a mark sits under the centre of its hour's bar; marks of one hour stack sideways instead of covering each other
+  const perHour = new Map<number, number>();
+  const pins = marks.flatMap(m => {
+    const t = Date.parse(m.at), hourT = Math.floor(t / HOUR) * HOUR;
+    if (!(t >= viewStart && t <= end)) return [];
+    const k = perHour.get(hourT) ?? 0; perHour.set(hourT, k + 1);
+    return [{ ...m, left: at(hourT - HOUR / 2) + barW / 2, k }];
+  });
   const ticks = fitted || range === '24H' ? 4 : 8;
   const stamp = (t: number) => { const s = utcLong(new Date(t).toISOString()); return viewHours > 72 ? day(t) : day(t) + ' ' + s.slice(11, 16); };
   return <section ref={ref} className="studio-chart" data-enter={enter} aria-label="Pool volume">
@@ -53,8 +65,12 @@ export function VolumeLandscape({ evidence, generatedAt, archived, onPeak }: {
         {shown.map((h,i)=>{const left=at(h.t-HOUR/2);
           return <button key={h.t} type="button" aria-pressed={i===active} onClick={()=>setHour(i)}
           aria-label={utcLong(new Date(h.t).toISOString())+' · '+formatUsd(h.volumeUsd)}
-          style={{'--p':left/100,left:left+'%',width:Math.min(3,72/viewHours)+'%',height:Math.max(1,90*h.volumeUsd/(peak||1))+'%'} as CSSProperties}/>;})}
+          style={{'--p':left/100,left:left+'%',width:barW+'%',height:Math.max(1,90*h.volumeUsd/(peak||1))+'%'} as CSSProperties}/>;})}
       </div>}
+    {pins.length > 0 && !(archived && range === '7D') && <div key={"marks"+range} className="bar-marks" role="group" aria-label="Events at their hour">
+      {pins.map((m, i) => <button key={i} type="button" data-sev={m.severity} aria-pressed={m.active} onClick={m.onSelect}
+        aria-label={m.label} title={m.label} style={{'--p':m.left/100,left:`calc(${m.left}% + ${m.k * 9}px)`} as CSSProperties}/>)}
+    </div>}
     <div key={"axis"+range} className="chart-axis">{Array.from({length:ticks},(_,i)=>{
       // labels sit at even steps across the bars' own span, so each one names the time under it
       const t = viewStart + i * (end - viewStart) / (ticks - 1);

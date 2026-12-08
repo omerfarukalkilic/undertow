@@ -483,3 +483,27 @@ main:has(.token-state) {max-width:100%;padding:0;}
 @keyframes vl-sheen {0%{opacity:0;transform:translateX(0)}10%,85%{opacity:1}100%{opacity:0;transform:translateX(820%)}}
 @keyframes vl-glow {from{box-shadow:inset 0 1px 0 #fff,0 0 0 0 rgb(230 250 113/.9)}}
 .recorded-bars button {min-width:2px}
+/* report studio: chart and event panel are one water-dark surface; the panel's top rule takes the event's severity colour */
+.report-workspace .studio-grid>.studio-paper {background:linear-gradient(180deg,#021218,#030e12 70%,#050a0b);border-left-color:rgb(134 236 226/.12)}
+.studio-paper[data-sev=low] {border-top-color:var(--low-bar)}
+.studio-paper[data-sev=medium] {border-top-color:var(--medium-bar)}
+.studio-paper[data-sev=high] {border-top-color:var(--high-bar)}
+.studio-paper[data-sev=critical] {border-top-color:var(--critical-bar);box-shadow:inset 0 14px 28px -24px var(--critical-bar)}
+.studio-paper[data-sev=none] {border-top-color:var(--muted)}
+/* event marks: a dot under each event's hour, in its severity colour */
+.bar-marks {position:relative;height:16px;margin:-.35rem 4% .25rem}
+.bar-marks button {position:absolute;top:0;width:16px;height:16px;margin-left:-8px;border-radius:50%;cursor:pointer;display:grid;place-items:center;--c:var(--muted)}
+.bar-marks button::before {content:'';width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #021218;transition:transform .15s}
+.bar-marks button[data-sev=low] {--c:var(--low-bar)}
+.bar-marks button[data-sev=medium] {--c:var(--medium-bar)}
+.bar-marks button[data-sev=high] {--c:var(--high-bar)}
+.bar-marks button[data-sev=critical] {--c:var(--critical-bar)}
+.bar-marks button[data-sev=critical]::before {box-shadow:0 0 0 2px #021218,0 0 10px var(--critical-bar)}
+.bar-marks button:hover::before,.bar-marks button:focus-visible::before {transform:scale(1.4)}
+.bar-marks button[aria-pressed=true] {z-index:1}
+.bar-marks button[aria-pressed=true]::before {width:10px;height:10px;box-shadow:0 0 0 2px #021218,0 0 0 3.5px var(--foreground)}
+@media (prefers-reduced-motion:no-preference) and (scripting:enabled) {
+  .studio-chart[data-enter=wait] .bar-marks button {opacity:0}
+  .studio-chart[data-enter=play] .bar-marks button {animation:vl-pop .45s cubic-bezier(.3,1.5,.55,1) both;animation-delay:calc(.5s + var(--p) * 1.1s)}
+}
+@keyframes vl-pop {from{opacity:0;transform:scale(0)}}
