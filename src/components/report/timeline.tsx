@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ProseWithEvidence } from '@/components/report/prose';
-import { VolumeLandscape } from './volume-landscape';
+import { VolumeLandscape, type ChartMark } from './volume-landscape';
 import { SaleActivity } from './sale-activity';
 import type { Evidence } from '@/lib/evidence';
 import { inlineEvidenceIds } from '@/lib/evidence-refs';
@@ -48,8 +48,9 @@ export function Timeline({ events, signals, evidence, generatedAt, archived }: {
     return () => window.removeEventListener(SELECT_EVENT, on);
   }, [events]);
   const event = events[index];
-  const spike = events.findIndex(e=>e.kind==='volume_spike');
-  const chart = <VolumeLandscape evidence={evidence} generatedAt={generatedAt} archived={archived} onPeak={spike>=0?()=>select(spike):undefined}/>;
+  const marks: ChartMark[] = events.map((e, i) => ({ at: e.at, severity: e.origin === 'agent' ? 'none' : severity(e), active: i === index,
+    label: `${titles[e.kind]} · ${utcLong(e.at)}`, onSelect: () => select(i) }));
+  const chart = <VolumeLandscape evidence={evidence} generatedAt={generatedAt} archived={archived} marks={marks}/>;
   if (!event) {
     const missing = signals.filter(s => s.id.startsWith('event_') && s.status !== 'ok').length;
     return <div className="studio-grid"><div>{chart}</div><aside className="studio-paper"><h3>No detected events</h3>
@@ -73,9 +74,9 @@ export function Timeline({ events, signals, evidence, generatedAt, archived }: {
   </>;
   return <div className="studio-grid"><div className="studio-left">{chart}
     <section className="event-list"><h2>Event timeline</h2><ol>{events.map((e,i)=><li key={i}><button type="button" aria-pressed={index===i} onClick={()=>select(i)}>
-      <i/><time dateTime={e.at}>{utcShort(e.at)}</time><b>{titles[e.kind]}</b><small>{e.evidence[0]}</small></button></li>)}</ol></section>
+      <i data-sev={severity(e)}/><time dateTime={e.at}>{utcShort(e.at)}</time><span className="event-what"><b>{titles[e.kind]}</b><span>{e.summary}</span></span><small>{e.evidence[0]}</small></button></li>)}</ol></section>
     </div>
-    <aside className="studio-paper">{inspector}
+    <aside className="studio-paper" data-sev={event.origin==='agent'?'none':severity(event)}>{inspector}
       {sources.length>0 && <button type="button" className="paper-action" onClick={()=>dialog.current?.showModal()}>Inspect evidence ↗</button>}
       <small className="paper-origin">{event.origin==='agent'?'Found by agent · Unrated':'Rule detected · '+SEVERITY_LABEL[severity(event)]}</small>
     </aside>

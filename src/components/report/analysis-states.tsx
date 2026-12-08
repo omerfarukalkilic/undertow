@@ -14,7 +14,8 @@ const STEPS = [
   { at: 30, label: 'Verifying claims' },
 ] as const;
 
-export function AnalysisStepper() {
+/** `compact`: a card for the token page's side column (the market overview stays in view), without the report skeleton. */
+export function AnalysisStepper({ compact = false }: { compact?: boolean }) {
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
     const t0 = performance.now();
@@ -23,10 +24,14 @@ export function AnalysisStepper() {
   }, []);
   const current = STEPS.reduce((acc, s, i) => (elapsed >= s.at ? i : acc), 0);
   return (
-    <div className="space-y-6">
+    <div className={compact ? 'stepper-card space-y-4' : 'space-y-6'}>
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Analyzing token</h1>
-        <p className="mt-1 text-muted">
+        {compact ? (
+          <h2 className="text-base font-semibold">Analyzing token</h2>
+        ) : (
+          <h1 className="text-2xl font-bold tracking-tight">Analyzing token</h1>
+        )}
+        <p className={`mt-1 text-muted ${compact ? 'text-sm' : ''}`}>
           This usually takes 20–40 s. Steps are estimated from elapsed time; the result appears as soon as it is ready.
         </p>
       </div>
@@ -53,7 +58,7 @@ export function AnalysisStepper() {
         </span>{' '}
         <span aria-hidden="true">{elapsed} s</span>
       </p>
-      <ReportSkeleton />
+      {!compact && <ReportSkeleton />}
     </div>
   );
 }
@@ -141,12 +146,12 @@ export function AnalysisFailure({ kind, onRetry, onSignedIn }: { kind: FailureKi
     misconfigured: {
       tone: 'error',
       title: 'This deployment is misconfigured',
-      body: 'A required server setting is missing, so nothing was run and nothing was charged. The missing setting is named in the server logs.',
+      body: 'This site is not fully set up yet, so nothing was run and nothing was charged. Try again later.',
     },
     server: {
       tone: 'error',
       title: 'The analysis failed on our side',
-      body: 'Nothing was charged. Try again; if it keeps failing, check the server logs.',
+      body: 'Nothing was charged. Try again in a moment.',
       actions: retry,
     },
     network: {

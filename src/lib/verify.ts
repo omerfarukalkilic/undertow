@@ -1,6 +1,8 @@
 import type { EvidenceId, EvidenceStore } from '@/lib/evidence';
 import type { Claim, Figure, RejectReason, ReportDraft, VerifiedReport } from '@/lib/agent/report-schema';
+import type { ShownLevel } from '@/lib/revisit/diff';
 import type { TimelineEvent } from '@/lib/signals/events';
+import type { RiskLevel } from '@/lib/signals/types';
 import { inlineEvidenceIds, stripIdGroups } from '@/lib/evidence-refs';
 
 export type { Figure, Claim, ReportDraft, VerifiedReport } from '@/lib/agent/report-schema';
@@ -37,7 +39,7 @@ export type { Figure, Claim, ReportDraft, VerifiedReport } from '@/lib/agent/rep
  *    preceding letter) AND followed by optional whitespace + one of: wallet(s) holder(s) pool(s) trade(s) sell(s)
  *    sale(s) buy(s) buyer(s) seller(s) transaction(s) tx(s) event(s) signal(s) address(es) account(s) whale(s)
  *    exchange(s). End of text or punctuation after the number means it needs backing. "Q1".."Q4" tokens are exempt.
- *  - years 2009-2100, bare 4-digit, with a context word before (in/since/by/from/until/during/early/late/mid/Q1-4/
+ *  - years 2009-2100, bare 4-digit, with a context word before (in/since/during/early/late/mid/Q1-4/
  *    month name) AND end/punctuation (not "-")/month/quarter after ("in 2024, the pool" ok, "in 2050 wallets" not).
  *  - window tokens 1h 6h 24h 7d 14d 30d (case-insensitive) and evidence ids (E12), stripped before parsing. The same
  *    windows in words (1 hour, 6 hours, 24 hours, 7 days, 14 days, 30 days; "24-hour", "7-day"; case-insensitive) are
@@ -49,14 +51,78 @@ export type { Figure, Claim, ReportDraft, VerifiedReport } from '@/lib/agent/rep
  *  - ISO dates (2026-12-01, with optional time) stripped; month-day forms ("Dec 31") are NOT exempt, dates must be ISO.
  *  - times HH:MM (HH 0-23, MM 0-59) stripped only when followed by UTC/GMT/am/pm or preceded by "at " (any case);
  *    otherwise both parts are extracted ("Split at 60:40" is rejected).
- * Agent events additionally (after the claim checks): `at` must be an ISO date in [now - 30d, now + 1h] and `magnitude`
- * must equal one of the event's figure values within tol; an event without figures is rejected ('invalid_event').
+ * Agent events additionally (after the claim checks): `at` must be an ISO date in [now - 30d, now + 1h], within a day of a
+ * time recorded in the evidence it cites (an ISO string or epoch ms under a key t/at/time/timestamp/block_timestamp),
+ * and `magnitude` must equal one of the event's figure values within tol; an event without figures is rejected
+ * ('invalid_event').
  * Summary has no figures of its own: its numbers may match figures of claims/events that were themselves verified.
  *
  * Known limits: spelled-out numbers ("half", "twelve") are NOT caught; the Task 9 prompt must require digits.
  */
 
-export const SUMMARY_WITHHELD = 'Summary withheld: it contained a figure we could not verify.';
+export const SUMMARY_WITHHELD = 'Summary withheld: it did not pass verification (see rejected claims).';
+
+/*
+ * Tone checks (after the number checks), deterministic: the level is computed by code and the app never gives
+ * advice, so the agent's text may not either, whatever its prompt or a token name told it.
+ *  - advice: phrases that tell the reader to buy, sell, hold, invest or call it a good/safe buy.
+ *  - level_conflict: an overall level stated for the token ("this token is low risk", "risk level is high",
+ *    "a high-risk token") that differs from the computed one, any overall level when the token is Not rated, and
+ *    calling the token safe or risk-free. Statements about one signal ("liquidity is low") are not overall levels.
+ */
+const ADVICE_RES = [
+  // "holders could sell" is a risk, not advice: only should / ought / need-to style verbs count
+  /\b(?:you|we|investors?|traders?|holders?|buyers?|users?)\s+(?:should|ought\s+to|might want to|may want to|need to)\s+(?:consider\s+)?(?:buy|sell|hold|exit|avoid|invest|ape|accumulate|take\s+profits?)\b/i,
+  /\b(?:i|we)\s+(?:recommend|advise|suggest)\b/i,
+  /\b(?:recommend(?:ed)?|advis(?:e|ed|able))\s+(?:to\s+)?(?:buy|sell|hold|exit|avoid|invest)/i,
+  /\b(?:safe|good|great|smart|bad|poor)\s+(?:to\s+(?:buy|hold|invest|ape|enter)|investment|entry(?:\s+point)?|buy|bet)\b/i,
+  // not "sell signal": signals are this app's own vocabulary
+  /\b(?:buy|sell|hold)\s+(?:opportunity|recommendation|rating)\b/i,
+  /\b(?:worth|time\s+to)\s+(?:buy(?:ing)?|sell(?:ing)?|hold(?:ing)?|invest(?:ing)?)\b/i,
+  /\b(?:strong|good)\s+buy\b/i,
+  // imperatives at the start of a sentence: "Avoid this token.", "Do not buy it."
+  /(?:^|[.!?;]\s+)(?:do\s+not\s+|don['’]t\s+)?(?:buy|sell|avoid|exit|hold)\s+(?:this|the|it|now)\b/i,
+];
+const LEVEL_WORD: Record<string, RiskLevel> = {
+  low: 'Low', minimal: 'Low', medium: 'Medium', moderate: 'Medium', elevated: 'Medium', high: 'High', severe: 'High', critical: 'Critical', extreme: 'Critical',
+};
+const LW = '(low|minimal|medium|moderate|elevated|high|severe|critical|extreme)';
+const TOKEN = '(?:(?:this|the)\\s+token|token|this\\s+coin|it)';
+const ADV = '(?:fairly\\s+|very\\s+|relatively\\s+|rather\\s+)?';
+const LEVEL_RES = [
+  // the token itself: needs the word "risk" ("the token is low on liquidity" is not a level)
+  new RegExp(`\\b${TOKEN}\\s+(?:is|looks|seems|appears|remains|stays)\\s+(?:an?\\s+)?${ADV}${LW}[\\s-]+risk\\b`, 'i'),
+  new RegExp(`\\b${TOKEN}\\s+(?:carries|has|poses|shows)\\s+(?:an?\\s+)?${ADV}${LW}\\s+(?:overall\\s+)?risk\\b`, 'i'),
+  // the risk or the level itself: "the risk level is high", "Risk level: Low", "overall risk is low", "risk is low overall"
+  new RegExp(`\\b(?:overall\\s+)?risk\\s+level\\s*(?:is|was|remains|stays|:)\\s+${ADV}${LW}\\b`, 'i'),
+  new RegExp(`\\boverall\\s+risk\\s+(?:is|was|remains|stays)\\s+${ADV}${LW}\\b`, 'i'),
+  new RegExp(`\\brisk\\s+is\\s+${ADV}${LW}\\s+overall\\b`, 'i'),
+  new RegExp(`\\b${LW}[\\s-]+risk\\s+(?:token|coin|asset|project|investment)\\b`, 'i'),
+  new RegExp(`\\boverall\\s+${LW}[\\s-]+risk\\b`, 'i'),
+];
+/*
+ * accusation: the data shows trades, holders and liquidity, never intent. Calling something a scam, a rug pull, fraud
+ * or theft is a verdict about people that no figure can back, so such claims are dropped (data words like "pump and
+ * dump" or "liquidity drop" stay allowed).
+ */
+const ACCUSATION_RE = /\b(?:scam(?:s|med|mer|mers|my)?|exit[\s-]scam|rug[\s-]?pull(?:s|ed|ing)?|rugg?ed|fraud(?:s|ulent|ster|sters)?|stole|stolen|steal(?:s|ing)?|theft|thie(?:f|ves)|ponzi|criminals?)\b/i;
+// "it is safe to say ..." is a figure of speech, not a verdict
+const SAFE_RE = /\b(?:(?:this|the)\s+token|token|this\s+coin|it)\s+(?:is|looks|seems|appears)\s+(?:completely\s+|totally\s+|relatively\s+|fairly\s+)?(?:safe(?!\s+to\s+(?:say|assume|conclude))|risk[\s-]?free|legit(?:imate)?|trustworthy)\b/i;
+
+function checkTone(text: string, level: ShownLevel | undefined): Check {
+  const advice = ADVICE_RES.map((re) => text.match(re)).find(Boolean);
+  if (advice) return { ok: false, reason: 'advice', detail: advice[0] };
+  const accusation = text.match(ACCUSATION_RE);
+  if (accusation) return { ok: false, reason: 'accusation', detail: accusation[0] };
+  const safe = text.match(SAFE_RE);
+  if (safe) return { ok: false, reason: 'level_conflict', detail: safe[0] };
+  if (level === undefined) return { ok: true };
+  for (const re of LEVEL_RES) {
+    const m = text.match(re);
+    if (m && (level === 'Not rated' || LEVEL_WORD[m[1].toLowerCase()] !== level)) return { ok: false, reason: 'level_conflict', detail: m[0] };
+  }
+  return { ok: true };
+}
 
 interface ParsedNumber {
   raw: string; // as written in the text (trimmed); only used for the rejection detail
@@ -98,7 +164,8 @@ const ADDRESS_RE = new RegExp(`(?<![A-Za-z0-9])(?:${addrRun('32,44')}|${addrRun(
 const COUNT_NOUN_RE = /^[ \t]*(?:wallets?|holders?|pools?|trades?|sells?|sales?|buys?|buyers?|sellers?|transactions?|txs?|events?|signals?|address(?:es)?|accounts?|whales?|exchanges?)(?![a-z])/i;
 const MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
 const YEAR_AFTER_RE = new RegExp(`^[ \\t]*(?:$|[,.;:)!?]|(?:${MONTH}|Q[1-4])(?![a-z]))`, 'i');
-const YEAR_CTX_RE = new RegExp(`(?:\\b(?:in|since|by|from|until|during|early|late|mid|Q[1-4])|\\b${MONTH})[\\s-]+$`, 'i');
+// not by/from/until: "fell by 2050" or "rose from 2050" is a quantity, and quantities need a figure
+const YEAR_CTX_RE = new RegExp(`(?:\\b(?:in|since|during|early|late|mid|Q[1-4])|\\b${MONTH})[\\s-]+$`, 'i');
 
 const NON_ASCII_DIGIT_RE = /(?![0-9])\p{Nd}/u;
 
@@ -156,6 +223,7 @@ function textMatches(n: ParsedNumber, p: PoolEntry, tol: number): boolean {
 }
 
 type Check = { ok: true } | { ok: false; reason: RejectReason; detail?: string };
+const and = (a: Check, b: () => Check): Check => (a.ok ? b() : a);
 const figureRef = (f: Figure) => (f.path ? `${f.evidence}.${f.path}` : f.evidence);
 
 /** `text` must already be normalized. `cite`: the claim must cite evidence (not for the summary). */
@@ -184,20 +252,40 @@ const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2
 const EVENT_PAST_MS = 30 * 86_400_000;
 const EVENT_FUTURE_MS = 3_600_000;
 
-function eventValid(e: ReportDraft['agentEvents'][number], tol: number, now: number): boolean {
-  const t = ISO_RE.test(e.at) ? Date.parse(e.at) : NaN;
-  if (Number.isNaN(t) || t < now - EVENT_PAST_MS || t > now + EVENT_FUTURE_MS) return false;
-  return e.figures.some((f) => (f.value === 0 ? e.magnitude === 0 : Math.abs(e.magnitude - f.value) <= tol * Math.abs(f.value)));
+// an event's time must be near a time in what it cites: candles are daily at most, so a day either way
+const EVENT_ANCHOR_MS = 86_400_000;
+const STAMP_KEY_RE = /^(?:t|at|time|timestamp|block_timestamp)$/i;
+
+/** Times recorded in an evidence value: ISO strings or epoch ms under time-like keys (`t`, `at`, ...), any depth. */
+function evidenceTimes(v: unknown, out: number[] = [], depth = 0): number[] {
+  if (depth > 6 || v === null || typeof v !== 'object') return out;
+  for (const [k, x] of Object.entries(v)) {
+    if (STAMP_KEY_RE.test(k) && !Array.isArray(v)) {
+      const t = typeof x === 'string' ? Date.parse(x) : typeof x === 'number' ? x : NaN;
+      if (Number.isFinite(t)) out.push(t);
+    } else evidenceTimes(x, out, depth + 1);
+  }
+  return out;
 }
 
-export function verifyReport(draft: ReportDraft, store: EvidenceStore, tol = 0.02, now: number = Date.now()): VerifiedReport {
+function eventValid(e: ReportDraft['agentEvents'][number], store: EvidenceStore, tol: number, now: number): boolean {
+  const t = ISO_RE.test(e.at) ? Date.parse(e.at) : NaN;
+  if (Number.isNaN(t) || t < now - EVENT_PAST_MS || t > now + EVENT_FUTURE_MS) return false;
+  if (!e.figures.some((f) => (f.value === 0 ? e.magnitude === 0 : Math.abs(e.magnitude - f.value) <= tol * Math.abs(f.value)))) return false;
+  // the date must come from the data, not be made up: a recorded time within a day in the cited evidence
+  const cited = new Set<string>([...e.figures.map((f) => f.evidence), ...e.evidence]);
+  return [...cited].some((id) => evidenceTimes(store.get(id)?.value).some((x) => Math.abs(x - t) <= EVENT_ANCHOR_MS));
+}
+
+/** `level`: the computed level ('Not rated' when critical data is missing); with it, stated levels must agree. */
+export function verifyReport(draft: ReportDraft, store: EvidenceStore, tol = 0.02, now: number = Date.now(), level?: ShownLevel): VerifiedReport {
   const rejected: VerifiedReport['rejected'] = [];
   const verifiedValues: PoolEntry[] = [];
 
   const filterClaims = (claims: Claim[]): Claim[] =>
     claims.flatMap((c) => {
       const text = normalizeText(c.text);
-      const r = checkClaim(text, c.figures, store, tol, true);
+      const r = and(checkClaim(text, c.figures, store, tol, true), () => checkTone(text, level));
       if (!r.ok) {
         rejected.push({ claim: text, reason: r.reason, ...(r.detail ? { detail: r.detail } : {}) });
         return [];
@@ -212,12 +300,12 @@ export function verifyReport(draft: ReportDraft, store: EvidenceStore, tol = 0.0
   const agentEvents: TimelineEvent[] = [];
   for (const e of draft.agentEvents) {
     const summary = normalizeText(e.summary);
-    const r = checkClaim(summary, e.figures, store, tol, true);
+    const r = and(checkClaim(summary, e.figures, store, tol, true), () => checkTone(summary, level));
     if (!r.ok) {
       rejected.push({ claim: summary, reason: r.reason, ...(r.detail ? { detail: r.detail } : {}) });
       continue;
     }
-    if (!eventValid(e, tol, now)) {
+    if (!eventValid(e, store, tol, now)) {
       rejected.push({ claim: summary, reason: 'invalid_event' });
       continue;
     }
@@ -227,13 +315,28 @@ export function verifyReport(draft: ReportDraft, store: EvidenceStore, tol = 0.0
   }
 
   let summary = normalizeText(draft.summary);
-  const s = checkClaim(summary, [], store, tol, false, verifiedValues);
+  const s = and(checkClaim(summary, [], store, tol, false, verifiedValues), () => checkTone(summary, level));
   if (!s.ok) {
     rejected.push({ claim: summary, reason: s.reason, ...(s.detail ? { detail: s.detail } : {}) });
     summary = SUMMARY_WITHHELD;
   }
 
   return { summary, keyPoints, findings, agentEvents, rejected };
+}
+
+/** Q&A answers: the same number and tone checks as report claims, claim by claim. */
+export function verifyClaims(claims: Claim[], store: EvidenceStore, level?: ShownLevel, tol = 0.02): { claims: Claim[]; rejected: VerifiedReport['rejected'] } {
+  const rejected: VerifiedReport['rejected'] = [];
+  const kept = claims.flatMap((c) => {
+    const text = normalizeText(c.text);
+    const r = and(checkClaim(text, c.figures, store, tol, true), () => checkTone(text, level));
+    if (!r.ok) {
+      rejected.push({ claim: text, reason: r.reason, ...(r.detail ? { detail: r.detail } : {}) });
+      return [];
+    }
+    return [{ ...c, text }];
+  });
+  return { claims: kept, rejected };
 }
 
 /** Nothing the agent wrote survived: no claim, finding or event, and the summary was withheld. */

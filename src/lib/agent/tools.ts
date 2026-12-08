@@ -40,7 +40,7 @@ const inputs = {
 };
 type ToolName = keyof typeof inputs;
 
-function inputSchema(schema: z.ZodType): Anthropic.Tool['input_schema'] {
+export function inputSchema(schema: z.ZodType): Anthropic.Tool['input_schema'] {
   const js = z.toJSONSchema(schema, {
     io: 'input',
     unrepresentable: 'any',
@@ -70,7 +70,10 @@ export const agentTools: Anthropic.Tool[] = (Object.keys(inputs) as ToolName[]).
   input_schema: inputSchema(inputs[name]),
 }));
 
-function formatIssues(err: z.ZodError): string {
+/** The data tools alone (no submit_report): the Q&A agent adds its own submit tool. */
+export const dataTools: Anthropic.Tool[] = agentTools.filter((t) => t.name !== 'submit_report');
+
+export function formatIssues(err: z.ZodError): string {
   const parts = err.issues.slice(0, 5).map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`);
   return `INVALID_INPUT: ${parts.join('; ')}`.slice(0, 500);
 }
@@ -104,11 +107,13 @@ function evenSample<T>(xs: T[], max: number): T[] {
 }
 
 function summarizeWallet(wallet: string, trades: Trade[]) {
-  const by = new Map<string, { token: string; buys: number; sells: number; buyUsd: number; sellUsd: number }>();
+  // one row per token mint ('mint', not 'token': a JSON key named token next to a long base58 value reads as a leaked
+  // credential to secret scanners, which would block archived reports from being committed)
+  const by = new Map<string, { mint: string; buys: number; sells: number; buyUsd: number; sellUsd: number }>();
   for (const t of trades) {
     const sell = t.kind === 'sell';
-    const token = sell ? t.fromToken : t.toToken;
-    const row = by.get(token) ?? { token, buys: 0, sells: 0, buyUsd: 0, sellUsd: 0 };
+    const mint = sell ? t.fromToken : t.toToken;
+    const row = by.get(mint) ?? { mint, buys: 0, sells: 0, buyUsd: 0, sellUsd: 0 };
     if (sell) {
       row.sells += 1;
       row.sellUsd += t.volumeUsd ?? 0;
@@ -116,7 +121,7 @@ function summarizeWallet(wallet: string, trades: Trade[]) {
       row.buys += 1;
       row.buyUsd += t.volumeUsd ?? 0;
     }
-    by.set(token, row);
+    by.set(mint, row);
   }
   const items = [...by.values()]
     .map((r) => ({ ...r, buyUsd: Math.round(r.buyUsd), sellUsd: Math.round(r.sellUsd) }))

@@ -5,6 +5,9 @@ import type { EvidenceId } from '@/lib/evidence';
 import { formatNum, formatUsd, formatWindow, plural } from '@/lib/format';
 import type { Severity, Signal, SnapshotSignalId } from './types';
 
+// CoinGecko top-holder labels for pool / AMM / bonding-curve accounts (e.g. "LP")
+const POOL_LABEL_RE = /\b(?:lp|pool|amm|liquidity|bonding[\s-]?curve|curve)\b/i;
+
 /*
  * Thresholds (brief, Task 4). Pure function, no I/O. Source fields per signal:
  *   mint_authority / freeze_authority  mintInfo.mintAuthority / freezeAuthority (null = revoked)
@@ -97,10 +100,22 @@ export function snapshotSignals(s: TokenSnapshot, now: number = Date.now()): Sig
     const items = s.topHolders?.items ?? [];
     if (g !== 'go' || !s.topHolders || items.length === 0) out.push(miss('top10_share', g === 'go' ? 'unavailable' : g, 'Top holder share'));
     else {
-      const first = items.slice(0, 10);
+      // the pool's (or bonding curve's) own reserve is liquidity, not a holder: on a new token it can be most of the
+      // supply and would read as extreme concentration. Left out when the API labels it or its address is a pool.
+      const poolAddrs = new Set(s.pools.map((p) => p.address));
+      const isPool = (h: (typeof items)[number]) => poolAddrs.has(h.address) || (h.label !== null && POOL_LABEL_RE.test(h.label));
+      const pools = items.filter(isPool);
+      const first = items.filter((h) => !isPool(h)).slice(0, 10);
       const share = first.reduce((sum, h) => sum + h.percentage, 0);
+      const poolShare = pools.reduce((sum, h) => sum + h.percentage, 0);
       const who = first.length === 10 ? 'Top 10 holders' : `Top ${first.length} holders`;
-      out.push(ok('top10_share', above(share, 50, 80, 95), share, `${who} own ${num(share)}% of supply`, [s.topHolders.evidenceId], { holders: first.length }));
+      const note = pools.length ? ` (not counting ${pools.length === 1 ? 'a pool account' : `${pools.length} pool accounts`} with ${num(poolShare)}%)` : '';
+      out.push(
+        ok('top10_share', above(share, 50, 80, 95), share, `${who} own ${num(share)}% of supply${note}`, [s.topHolders.evidenceId], {
+          holders: first.length,
+          ...(pools.length ? { poolAccounts: pools.length, poolShare } : {}),
+        }),
+      );
     }
   }
 

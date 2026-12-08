@@ -67,11 +67,25 @@ describe('detectEvents', () => {
     const s = base({ ohlcvHour: { items: closes.map((c, i) => candle(t0 + i * HOUR, c)).reverse(), evidenceId: 'E22' }, availability: { ...base().availability, ohlcv: 'ok' } });
     const r = detectEvents(s, NOW);
     expect(sig(r, 'event_pump_dump')).toMatchObject({ severity: 'high', value: 1 });
+    // the duration runs from the low before the rise to the bottom, and the text says so (not 'fell within N from the peak')
+    expect(r.events.find((e) => e.kind === 'pump_dump')!.summary).toMatch(/^Price rose 150% to a peak, then fell 60% from it; the rise and fall took 6 ?h/);
   });
 
   it('event summaries use the shared USD formatter (M1)', () => {
     const r = detectEvents(withTrades([trade(NOW - HOUR, 'sell', 120_000), trade(NOW - 2 * HOUR, 'buy', 500_000)]), NOW);
     expect(r.events.find((e) => e.kind === 'large_sell')!.summary).toBe('Single sell of $120K by W1 = 12% of pool liquidity');
+  });
+
+  it('a sale larger than the current liquidity is said as a multiple, not a 5-digit percent', () => {
+    const r = detectEvents(withTrades([trade(NOW - HOUR, 'sell', 2_500_000), trade(NOW - 2 * HOUR, 'buy', 500_000)]), NOW);
+    const text = r.events.find((e) => e.kind === 'large_sell')!.summary;
+    expect(text).toMatch(/^Single sell of \$2\.5M by W1 = 2\.5x the pool's current liquidity \(\$1(\.0+)?M\)$/);
+    const dev = base({
+      developer: { address: 'DEV', holdingPct: 1 },
+      devTrades: { items: [trade(NOW - DAY, 'sell', 3_000_000, 'DEV')], evidenceId: 'E23' },
+      availability: { ...base().availability, devTrades: 'ok' },
+    });
+    expect(detectEvents(dev, NOW).events.find((e) => e.kind === 'dev_sell')!.summary).toContain("= 3x the pool's current liquidity");
   });
 
   it('a zero-length trades window does not say "0 hours"', () => {

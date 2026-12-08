@@ -124,7 +124,11 @@ export function WatchList() {
       setView(r.view);
       setError(null);
       void refreshSession(); // the inbox is read now: clear the header badge
-    } else setError(r.kind === 'unauthorized' ? null : 'The watchlist could not be loaded. Reload the page to try again.');
+    } else if (r.kind === 'unauthorized') {
+      // the session ended (expired or signed out elsewhere): re-read it, so the sign-in panel replaces "Checking…"
+      setError(null);
+      void refreshSession();
+    } else setError('The watchlist could not be loaded. Reload the page to try again.');
   }, []);
   const load = useCallback(async () => apply(await fetchWatch()), [apply]);
 
@@ -176,18 +180,18 @@ export function WatchList() {
     });
 
   return (
-    <div className="space-y-10">
-      <p className="text-muted">
+    <div className="watch-board">
+      <p className="max-w-prose text-muted">
         {view.tokens.length} of {view.limit} tokens.{' '}
         {view.plan === 'pro'
-          ? 'Checked every day at 06:00 UTC; the header shows new changes.'
+          ? 'Checked by a daily job at 06:00 UTC (up to 60 tokens per run across all Pro lists); the header shows new changes.'
           : 'Checked when you open this page. Pro watches 12 tokens and checks them every day.'}{' '}
         Checks use code-computed signals only (no AI) and report a change once: a higher risk level, a signal that turned high or critical, or a
         new large sell, developer sell or liquidity drop.
       </p>
 
-      <section aria-labelledby="changes-h" className="space-y-4">
-        <h2 id="changes-h" className="text-xl font-semibold">
+      <section aria-labelledby="changes-h" className="watch-panel space-y-4">
+        <h2 id="changes-h" className="section-title">
           Changes worth a look
         </h2>
         {view.inbox.items.length ? (
@@ -201,8 +205,8 @@ export function WatchList() {
         )}
       </section>
 
-      <section aria-labelledby="tokens-h" className="space-y-4">
-        <h2 id="tokens-h" className="text-xl font-semibold">
+      <section aria-labelledby="tokens-h" className="watch-panel space-y-4">
+        <h2 id="tokens-h" className="section-title">
           Watched tokens
         </h2>
         {view.tokens.length ? (
@@ -216,10 +220,10 @@ export function WatchList() {
                 <span className="text-sm text-muted">{t.checkedAt ? <>Checked <time dateTime={t.checkedAt}>{utcShort(t.checkedAt)}</time></> : ''}</span>
                 <span className="watch-token-actions">
                   <Button disabled={busy === t.mint} onClick={() => void check(t.mint)}>
-                    Check now
+                    Check now<span className="sr-only"> {tokenName(t)}</span>
                   </Button>
                   <Button variant="quiet" disabled={busy === t.mint} onClick={() => void remove(t.mint)}>
-                    Remove
+                    Remove<span className="sr-only"> {tokenName(t)}</span>
                   </Button>
                 </span>
                 <span role="status" className="watch-note text-sm text-muted empty:hidden">

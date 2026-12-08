@@ -43,3 +43,8 @@ next-env.d.ts
 
 # raw API recordings (sanitized copies live in tests/fixtures)
 tests/fixtures/raw/
+
+# locally installed agent skills (third-party; installed per machine, not part of the app)
+.agents/
+.claude/skills/
+skills-lock.json

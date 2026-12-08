@@ -17,6 +17,21 @@ export function formatUsd(v: number): string {
   return `${sign}$${abs >= 1 ? Math.round(abs) : Number(abs.toPrecision(2))}`;
 }
 
+/** Token price: 3 significant digits, never scientific notation ($0.00000123, $0.0412, $1.23, $1,234). */
+export function formatPrice(v: number): string {
+  if (!Number.isFinite(v) || v < 0) return '—';
+  if (v >= 1000) return `$${Math.round(v).toLocaleString('en-US')}`;
+  return `$${v.toLocaleString('en-US', { maximumSignificantDigits: 3, maximumFractionDigits: 20 })}`;
+}
+
+/** Compact age: "45m", "7h", "3d". */
+export function formatAge(ms: number): string {
+  const v = Math.max(ms, 0);
+  if (v < HOUR) return `${Math.max(1, Math.floor(v / MINUTE))}m`;
+  if (v < 48 * HOUR) return `${Math.floor(v / HOUR)}h`;
+  return `${Math.floor(v / (24 * HOUR))}d`;
+}
+
 /** Number rounded to `dp` decimals with en-US thousands separators: 1767861.4 -> "1,767,861.4". */
 export function formatNum(v: number, dp = 1): string {
   if (!Number.isFinite(v)) return '—';

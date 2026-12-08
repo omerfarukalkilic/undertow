@@ -22,7 +22,7 @@ const FAILURE_TEXT: Partial<Record<FailureKind, string>> = {
   rate_limited: 'Too many searches. Wait a minute, then search again.',
   upstream: 'CoinGecko search did not respond. Try again in a minute.',
   network: 'Could not reach the server. Check your connection and try again.',
-  misconfigured: 'This deployment is misconfigured: a required server setting is missing (see the server logs).',
+  misconfigured: 'This site is not fully set up yet, so this is unavailable. Try again later.',
 };
 
 /** Search-first entry: a mint address opens the report; anything else lists every match, never auto-selected. */
@@ -123,7 +123,7 @@ function Results({ q, results }: { q: string; results: SearchResult[] }) {
             <div className="text-right text-sm">
               <div className="font-mono tabular-nums">{r.poolCount > 0 ? formatUsd(r.liquidityUsd) : '—'}</div>
               <div className="text-xs text-muted">
-                {r.poolCount > 0 ? `liquidity, ${r.poolCount} pool${r.poolCount === 1 ? '' : 's'}` : 'liquidity not loaded'}
+                {r.poolCount > 0 ? `liquidity in the ${r.poolCount} pool${r.poolCount === 1 ? '' : 's'} found` : 'liquidity not loaded'}
               </div>
             </div>
           </li>

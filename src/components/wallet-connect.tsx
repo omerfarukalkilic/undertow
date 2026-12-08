@@ -68,12 +68,14 @@ export function WalletPicker({ intro }: { intro?: string }) {
 
 /** Connect (if needed) and sign the sign-in message. Calls onSignedIn after the server accepts it. */
 export function SignInPanel({ onSignedIn }: { onSignedIn?: () => void }) {
+  const mounted = useMounted();
   const { client, signIn } = useWalletContext();
   const connected = useConnectedWallet(client);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!connected) return <WalletPicker intro="Connect a wallet first. Signing in only signs a message; it costs nothing and moves no funds." />;
+  // the server never sees a connected wallet: same first render as WalletPicker until mounted, so hydration matches
+  if (!mounted || !connected) return <WalletPicker intro="Connect a wallet first. Signing in only signs a message; it costs nothing and moves no funds." />;
   return (
     <div className="space-y-2">
       <p className="text-sm text-muted">

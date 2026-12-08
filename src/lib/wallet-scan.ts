@@ -11,6 +11,8 @@ import { getKV, type KV } from '@/lib/store/kv';
 import { mapLimit } from '@/lib/map-limit';
 
 export const MAX_TOKENS = 50;
+// balances looked up for a market before the cap: airdropped spam with huge amounts cannot push real holdings out
+export const MAX_LOOKUP = 210; // 7 tokens/multi calls
 export const CONCURRENCY = 5;
 const MAX_TEXT = 64;
 const MULTI_BATCH = 30; // tokens/multi address limit
@@ -48,9 +50,13 @@ export interface QuickItem {
   /** Critical quick signals (mint/freeze authority) missing: no confident level is shown. */
   partial?: true;
   error?: true;
+  /** When the Markets quick check ran (ISO); the per-mint cache can make it up to 15 min old. */
+  checkedAt?: string;
 }
 
 type Cached = Omit<QuickItem, 'uiAmount'>;
+/** A quick (AI-less) check of one token, as cached per mint. */
+export type QuickResult = Cached;
 
 const cap = (s: string | null | undefined) => (s ? s.slice(0, MAX_TEXT) : undefined);
 const empty = (mint: string): Cached => ({
@@ -73,7 +79,8 @@ const authorityOf = (signals: Signal[]): Authority => {
   return { mint: of('mint_authority'), freeze: of('freeze_authority') };
 };
 
-const CRITICAL: SignalId[] = ['mint_authority', 'freeze_authority'];
+// same as the report's rated rule (report-state.ts): without the pool list a level would read the missing market as Low
+const CRITICAL: SignalId[] = ['mint_authority', 'freeze_authority', 'liquidity'];
 
 /** `ttlSec` is 900 for complete results (incl. noMarketData) and 60 for partial/degraded ones. */
 async function quickOne(mint: string, rpc: RpcLike | undefined): Promise<{ item: Cached; ttlSec: number }> {
@@ -94,7 +101,7 @@ async function quickOne(mint: string, rpc: RpcLike | undefined): Promise<{ item:
       ...empty(mint),
       name: cap(snap.name),
       symbol: cap(snap.symbol),
-      // never a confident level without the authority signals; computeLevel also says 'Low' on no data
+      // never a confident level without the authority and liquidity signals; computeLevel also says 'Low' on no data
       level: partial || !checked.length ? null : computeLevel(signals),
       authority: authorityOf(signals),
       checked,
@@ -112,7 +119,8 @@ async function quickOne(mint: string, rpc: RpcLike | undefined): Promise<{ item:
 }
 
 /**
- * Free, AI-less wallet check. Cost is bounded: at most 50 tokens (largest balances),
+ * Free, AI-less wallet check. Cost is bounded: the 210 largest balances are looked up (7 tokens/multi calls), at most
+ * 50 tokens are shown (those with a market first),
  * one tokens/multi call per 30 mints, collectTokenData({quick}) for mints it knows, 5 at a time, every result cached per mint.
  */
 export async function quickCheck(
@@ -124,13 +132,12 @@ export async function quickCheck(
   const sums = new Map<string, number>();
   for (const b of await getWalletTokenBalances(owner, deps.rpc)) sums.set(b.mint, (sums.get(b.mint) ?? 0) + b.uiAmount);
   const all = [...sums].map(([mint, uiAmount]) => ({ mint, uiAmount })).sort((a, b) => b.uiAmount - a.uiAmount);
-  const truncated = all.length > MAX_TOKENS;
-  const balances = all.slice(0, MAX_TOKENS);
+  const candidates = all.slice(0, MAX_LOOKUP);
 
   const results = new Map<string, Cached>();
   const missing: string[] = [];
   await Promise.all(
-    balances.map(async (b) => {
+    candidates.map(async (b) => {
       const hit = await kv.get<Cached>(`quick:${b.mint}`);
       // entries cached before authority existed (pre-7aa3f70) lack it: normalise instead of crashing readers
       if (hit) results.set(b.mint, { ...hit, authority: hit.authority ?? UNKNOWN });
@@ -150,9 +157,21 @@ export async function quickCheck(
     else for (const m of batches[i]) failed.add(m);
   });
 
+  // the cap keeps tokens with a market first (largest balance first within each group), then fills with the rest
+  const hasMarket = (mint: string) => {
+    const hit = results.get(mint);
+    return hit ? !hit.noMarketData : known.has(mint) || failed.has(mint);
+  };
+  const balances = [...candidates.filter((b) => hasMarket(b.mint)), ...candidates.filter((b) => !hasMarket(b.mint))]
+    .slice(0, MAX_TOKENS)
+    .sort((a, b) => b.uiAmount - a.uiAmount);
+  const shown = new Set(balances.map((b) => b.mint));
+  const truncated = all.length > MAX_TOKENS;
+
   const toCollect: string[] = [];
   const absent: string[] = [];
   for (const mint of missing) {
+    if (!shown.has(mint)) continue; // looked up only to choose what to show
     if (failed.has(mint) || known.has(mint)) toCollect.push(mint);
     else absent.push(mint);
   }
@@ -184,4 +203,29 @@ export async function quickCheck(
   // market-data tokens first; Array.sort is stable so the uiAmount-desc order is kept within each group
   items.sort((a, b) => Number(a.noMarketData) - Number(b.noMarketData));
   return { items, truncated };
+}
+
+/**
+ * Quick checks for mints known to have a market (the Markets list): the same per-mint cache and collect as
+ * quickCheck, 5 at a time. A failed check is returned (and briefly cached) as an error item, never thrown.
+ */
+export async function quickResults(mints: string[], deps: { rpc?: RpcLike; kv?: KV } = {}): Promise<Map<string, QuickResult>> {
+  const kv = deps.kv ?? getKV();
+  const out = new Map<string, QuickResult>();
+  const missing: string[] = [];
+  await Promise.all(
+    mints.map(async (mint) => {
+      const hit = await kv.get<Cached>(`quick:${mint}`).catch(() => null);
+      if (hit) out.set(mint, { ...hit, authority: hit.authority ?? UNKNOWN });
+      else missing.push(mint);
+    }),
+  );
+  const collected = await mapLimit(missing, CONCURRENCY, (m) => quickOne(m, deps.rpc));
+  for (const [i, r] of collected.entries()) {
+    const mint = missing[i];
+    const item = { ...(r.status === 'fulfilled' ? r.value.item : { ...empty(mint), error: true as const }), checkedAt: new Date().toISOString() };
+    out.set(mint, item);
+    await kv.set(`quick:${mint}`, item, { ttlSec: r.status === 'fulfilled' ? r.value.ttlSec : PARTIAL_TTL_SEC }).catch(() => {});
+  }
+  return out;
 }

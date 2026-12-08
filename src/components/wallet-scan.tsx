@@ -8,6 +8,7 @@ import { Address } from '@/components/address';
 import { Button } from '@/components/button';
 import { GlossaryTerm } from '@/components/glossary-term';
 import { LevelBadge } from '@/components/level-badge';
+import { quickDisplay } from '@/lib/risk-display';
 import { Notice } from '@/components/notice';
 import { WalletPicker } from '@/components/wallet-connect';
 import { useWalletContext } from '@/components/wallet-provider';
@@ -22,7 +23,7 @@ const FAILURE_TEXT: Partial<Record<FailureKind, string>> = {
   rate_limited: 'Too many scans. Wait a minute, then try again.',
   upstream: 'CoinGecko or the Solana RPC did not respond. Try again in a minute.',
   network: 'Could not reach the server. Check your connection and try again.',
-  misconfigured: 'This deployment is misconfigured: a required server setting is missing (see the server logs).',
+  misconfigured: 'This site is not fully set up yet, so this is unavailable. Try again later.',
 };
 
 const AUTH_TEXT: Record<AuthorityState, string> = { open: 'open', revoked: 'revoked', unknown: 'unknown' };
@@ -126,7 +127,7 @@ function ScanList({ wallet, items, truncated }: ScanResult) {
             <div className="hold-head"><span>Token</span><span>Holding</span><span>Quick check</span></div>
             {items.map(it => <button type="button" key={it.mint} aria-pressed={selected?.mint===it.mint} onClick={()=>setSelectedMint(it.mint)}>
               <b>{it.name ?? it.symbol ?? shortAddress(it.mint)}</b><span>{formatAmount(it.uiAmount)}</span>
-              <span>{it.error?'Unavailable':it.noMarketData?'No market data':it.partial||!it.level?'Partial':it.level}</span>
+              <span>{listLabel(it)}</span>
             </button>)}
           </div>
           {selected && <aside className="studio-paper"><span className="paper-kicker">◆　Selected holding</span><ScanItem it={selected}/></aside>}
@@ -171,9 +172,15 @@ function ScanItem({ it }: { it: QuickItem }) {
   );
 }
 
+const listLabel = (it: QuickItem) => {
+  const d = quickDisplay(it);
+  return d.kind === 'failed' ? 'Unavailable' : d.kind === 'no_market' ? 'No market data' : d.kind === 'not_rated' ? 'Partial' : d.kind === 'no_flags' ? 'No flags yet' : d.level;
+};
+
 function QuickLevel({ it }: { it: QuickItem }) {
-  if (it.error) return <span className="text-sm font-medium">Check failed, try again later</span>;
-  if (it.noMarketData) {
+  const d = quickDisplay(it);
+  if (d.kind === 'failed') return <span className="text-sm font-medium">Check failed, try again later</span>;
+  if (d.kind === 'no_market') {
     return (
       <span className="text-sm sm:text-right">
         <span className="block font-medium">No market data</span>
@@ -181,6 +188,20 @@ function QuickLevel({ it }: { it: QuickItem }) {
       </span>
     );
   }
-  if (it.partial || !it.level) return <span className="text-sm font-medium">Partial data, no level shown</span>;
-  return <LevelBadge level={it.level} size="sm" />;
+  if (d.kind === 'not_rated') return <span className="text-sm font-medium">Partial data, no level shown</span>;
+  // the quick check skips holders, trades and price history: finding nothing is not a Low rating
+  if (d.kind === 'no_flags') {
+    return (
+      <span className="text-sm sm:text-right">
+        <span className="block font-medium">No flags in the quick check</span>
+        <span className="block text-xs text-muted">Not a Low rating: run the full analysis for holders, trades and price history.</span>
+      </span>
+    );
+  }
+  return (
+    <span className="text-sm sm:text-right">
+      <LevelBadge level={d.level} size="sm" />
+      <span className="block text-xs text-muted">Quick check: the full analysis can only rate it the same or higher.</span>
+    </span>
+  );
 }

@@ -136,8 +136,19 @@ const atKey = (e: TimelineEvent) => {
 
 const byteSize = (v: unknown) => Buffer.byteLength(JSON.stringify(v));
 
+const SAME_EVENT_MS = 3_600_000;
+
+/**
+ * Code events plus the agent's own, sorted by time. An agent event that restates a code event (same kind, within an hour)
+ * is left out of the timeline: the reader would see the same thing twice. It stays in report.agentEvents.
+ */
+export function mergeTimeline(code: TimelineEvent[], agent: TimelineEvent[]): TimelineEvent[] {
+  const repeats = (a: TimelineEvent) => code.some((c) => c.kind === a.kind && Math.abs(atKey(c) - atKey(a)) <= SAME_EVENT_MS);
+  return [...code, ...agent.filter((a) => !repeats(a))].sort((a, b) => atKey(a) - atKey(b));
+}
+
 function buildResult(mint: string, p: Prepared, store: EvidenceStore, extra: Pick<AnalysisResult, 'report' | 'reportError' | 'trace'>, now: number, draft: ReportDraft | null = null): AnalysisResult {
-  const timeline = [...p.events, ...(extra.report?.agentEvents ?? [])].sort((a, b) => atKey(a) - atKey(b));
+  const timeline = mergeTimeline(p.events, extra.report?.agentEvents ?? []);
   const result: AnalysisResult = {
     mint,
     name: p.snapshot.name,
@@ -279,8 +290,9 @@ async function analyzeLocked(mint: string, deps: AnalyzeDeps, log: RunLog): Prom
 
 async function analyzeUnlocked(mint: string, deps: AnalyzeDeps, log: RunLog): Promise<AnalyzeOutcome> {
   const { kv, wallet, plan, agent = runAgent, collect = defaultCollect, now = Date.now } = deps;
+  const requestStart = now(); // the agent's deadlines count from here: collection time is part of the 300 s
 
-  const reservation = await reserveBudget(kv, MAX_ANALYSIS_COST_USD, getEnv().LLM_DAILY_BUDGET_USD);
+  const reservation = await reserveBudget(kv, MAX_ANALYSIS_COST_USD, getEnv().LLM_DAILY_BUDGET_USD, undefined, { free: plan !== 'pro' });
   if (!reservation.ok) {
     // no AI: deterministic signals only, no quota consumed; cached briefly so it cannot drain upstream credits
     const prev = await getCachedSignals<Omit<AnalysisResult, 'cached'>>(kv, mint);
@@ -317,7 +329,7 @@ async function analyzeUnlocked(mint: string, deps: AnalyzeDeps, log: RunLog): Pr
     spentUsd = MAX_ANALYSIS_COST_USD;
     let agentRes: Awaited<ReturnType<typeof runAgent>> | null = null;
     try {
-      agentRes = await agent({ snapshot: p.snapshot, signals: p.signals, level: p.level, criticalMissing: checkCoverage(p.signals).criticalMissing, events: p.events, store, budgetUsd: MAX_ANALYSIS_COST_USD });
+      agentRes = await agent({ snapshot: p.snapshot, signals: p.signals, level: p.level, criticalMissing: checkCoverage(p.signals).criticalMissing, events: p.events, store, budgetUsd: MAX_ANALYSIS_COST_USD, startedAt: requestStart });
       spentUsd = agentRes.costUsd;
       log.agent = agentRes;
     } catch (err) {
@@ -330,7 +342,7 @@ async function analyzeUnlocked(mint: string, deps: AnalyzeDeps, log: RunLog): Pr
       return { status: 200, result };
     }
 
-    const report = verifyReport(agentRes.draft, store, undefined, now());
+    const report = verifyReport(agentRes.draft, store, undefined, now(), checkCoverage(p.signals).rated ? p.level : 'Not rated');
     if (isEmptyReport(report)) {
       // nothing verified: handled like an agent failure (quota refunded, 60 s failure cache, retry allowed), so an
       // empty report is neither charged nor served from the report cache to the next reader

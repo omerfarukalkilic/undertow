@@ -17,6 +17,7 @@ const poolAttrs = z.object({
   name: z.string(),
   pool_created_at: strOrNull,
   reserve_in_usd: num,
+  base_token_price_usd: numOrNull,
   fdv_usd: numOrNull,
   market_cap_usd: numOrNull,
   price_change_percentage: periods.optional(),
@@ -48,23 +49,27 @@ const poolItem = z
     baseTokenId: p.relationships?.base_token?.data.id ?? null,
     quoteTokenId: p.relationships?.quote_token?.data.id ?? null,
     dexId: p.relationships?.dex?.data.id ?? null,
+    // optional so stored snapshots and fixtures from before it stay valid Pools
+    ...(p.attributes.base_token_price_usd !== null ? { basePriceUsd: p.attributes.base_token_price_usd } : {}),
   }));
 
 // `included` (search with include=base_token) carries token attributes; absent on other endpoints.
 const includedToken = z.object({
   id: z.string(),
-  attributes: z.object({ name: strOrNull, symbol: strOrNull }).loose(),
+  attributes: z.object({ name: strOrNull, symbol: strOrNull, image_url: strOrNull }).loose(),
 });
 
 export const poolsResponse = z
   .object({ data: z.array(poolItem), included: z.array(z.unknown()).optional() })
   .transform((r) => {
-    const tokens = new Map<string, { name: string | null; symbol: string | null }>();
+    const tokens = new Map<string, { name: string | null; symbol: string | null; imageUrl?: string | null }>();
     for (const inc of r.included ?? []) {
       const t = includedToken.safeParse(inc);
-      if (t.success) tokens.set(t.data.id, { name: t.data.attributes.name, symbol: t.data.attributes.symbol });
+      if (!t.success) continue;
+      const { name, symbol, image_url } = t.data.attributes;
+      tokens.set(t.data.id, image_url ? { name, symbol, imageUrl: image_url } : { name, symbol });
     }
-    return r.data.map((p): (typeof r.data)[number] & { baseToken?: { name: string | null; symbol: string | null } } => {
+    return r.data.map((p): (typeof r.data)[number] & { baseToken?: { name: string | null; symbol: string | null; imageUrl?: string | null } } => {
       const baseToken = p.baseTokenId ? tokens.get(p.baseTokenId) : undefined;
       return baseToken ? { ...p, baseToken } : p;
     });
@@ -95,6 +100,8 @@ export const infoResponse = z
             count: z.number().nullable().optional(),
             distribution_percentage: z
               .object({ top_10: numOrNull, '11_20': numOrNull, '21_40': numOrNull, rest: numOrNull })
+              // null for brand-new tokens (seen on new_pools listings): must not throw away the whole info record
+              .nullable()
               .optional(),
             last_updated: strOrNull,
           })
@@ -261,6 +268,38 @@ export type Trade = z.infer<typeof tradeItem>;
 export const tradesPage = z
   .object({ data: z.array(tradeItem), meta })
   .transform((r) => ({ trades: r.data, nextCursor: r.meta?.next_cursor ?? null }));
+
+// One token (/tokens/{address}): the header of the token page before any analysis.
+export const tokenSummaryResponse = z
+  .object({
+    data: z.object({
+      attributes: z
+        .object({
+          address: z.string(),
+          name: strOrNull,
+          symbol: strOrNull,
+          image_url: strOrNull,
+          price_usd: numOrNull,
+          fdv_usd: numOrNull,
+          market_cap_usd: numOrNull,
+          total_reserve_in_usd: numOrNull,
+          volume_usd: z.object({ h24: numOrNull }).partial().nullable().optional(),
+        })
+        .loose(),
+    }),
+  })
+  .transform(({ data: { attributes: a } }) => ({
+    address: a.address,
+    name: a.name,
+    symbol: a.symbol,
+    imageUrl: a.image_url,
+    priceUsd: a.price_usd,
+    fdvUsd: a.fdv_usd,
+    marketCapUsd: a.market_cap_usd,
+    totalReserveUsd: a.total_reserve_in_usd,
+    volume24hUsd: a.volume_usd?.h24 ?? null,
+  }));
+export type TokenHeader = z.infer<typeof tokenSummaryResponse>;
 
 export const tokensMultiResponse = z
   .object({

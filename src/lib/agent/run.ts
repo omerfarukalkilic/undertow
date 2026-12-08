@@ -5,7 +5,7 @@ import type { EvidenceId, EvidenceStore } from '@/lib/evidence';
 import type { TimelineEvent } from '@/lib/signals/events';
 import type { RiskLevel } from '@/lib/signals/types';
 import { MAX_ANALYSIS_COST_USD, priceCard, usageCostUsd } from '@/lib/store/limits';
-import { verifyReport } from '@/lib/verify';
+import { SUMMARY_WITHHELD, verifyReport } from '@/lib/verify';
 import { buildSystemPrompt, buildUserMessage, escapeUntrusted, MAX_TOOL_CALLS, type UserMessageSignal } from './prompt';
 import { reportDraftSchema, type RejectReason, type ReportDraft, type VerifiedReport } from './report-schema';
 import { agentTools, runTool } from './tools';
@@ -13,7 +13,7 @@ import { isTradedPool, rankPools } from '@/lib/coingecko/top-pool';
 
 /** The one SDK method the loop needs; injected in tests. */
 export interface AnthropicLike {
-  messages: { create(params: Anthropic.MessageCreateParamsNonStreaming): Promise<Anthropic.Message> };
+  messages: { create(params: Anthropic.MessageCreateParamsNonStreaming, options?: { timeout?: number; maxRetries?: number }): Promise<Anthropic.Message> };
 }
 
 export type AgentError = 'no_report' | 'invalid_report' | 'tool_limit' | 'api_error' | 'budget_limit' | 'deadline';
@@ -54,13 +54,19 @@ export interface RunAgentInput {
   maxToolCalls?: number;
   budgetUsd?: number;
   now?: () => number; // injected in tests
+  /** when the request started (before data collection): deadlines count from here, not from the agent's start */
+  startedAt?: number;
 }
 
 const MAX_TOKENS = 6000;
-// no new API call after this much wall-clock time ('deadline' error), so the last call (90 s client timeout) and settle/refund in
-// analyze's finally normally fit inside the route's 300 s maxDuration. A call that times out AND is retried right at
-// the deadline can still overrun; that needs a hung API, and the reservation then stays booked (conservative).
-const DEADLINE_MS = 120_000;
+// Times count from the request's start (collection included), against the route's 300 s maxDuration: no new API call
+// after DEADLINE_MS ('deadline' error), and every call's timeout (retry included) ends by HARD_STOP_MS, which leaves
+// time for analyze's finally to settle the budget and refund the quota. A run Vercel kills would skip both.
+const DEADLINE_MS = 150_000;
+const HARD_STOP_MS = 255_000;
+const CALL_TIMEOUT_MS = 90_000;
+const MIN_CALL_MS = 20_000;
+const RETRY_SLEEP_MS = 10_000;
 const MAX_PAUSES = 2;
 const CHARS_PER_TOKEN = 3;
 const MIN_TYPICAL_OUTPUT = 1500;
@@ -82,7 +88,7 @@ const RECORD_CHARS = 600;
 const DIGEST_CHARS = 12_000;
 
 let defaultClient: AnthropicLike | undefined;
-function getClient(): AnthropicLike {
+export function getClient(): AnthropicLike {
   // created lazily so tests (and pages that never run the agent) need no key. SDK defaults (10 min, 2 retries)
   // could outlive the route's 300 s maxDuration, and then the finally that settles budget and refunds quota never runs.
   return (defaultClient ??= new Anthropic({ apiKey: getEnv().ANTHROPIC_API_KEY, timeout: 90_000, maxRetries: 1 }));
@@ -139,6 +145,9 @@ function fixHint(r: VerifiedReport['rejected'][number]): string {
     unbacked_number: 'give every number in the text a figure with the same value, or remove the number',
     no_evidence: 'add a figure, or cite an existing evidence id in the text such as (E7)',
     invalid_event: 'at must be an ISO timestamp ending in Z within the last 30 days, magnitude must equal one of the figure values, and the event needs a figure',
+    advice: 'never advise buying, selling, holding or whether it is safe or a good investment; describe what the data shows',
+    level_conflict: 'do not state an overall risk level or call the token safe; the level is computed by code and shown separately',
+    accusation: 'do not call anything a scam, rug pull, fraud or theft; say what the data shows (for example "the developer wallet sold $201K")',
   };
   if (r.reason !== 'unbacked_number' || !r.detail) return hints[r.reason];
   if (/%|percent|pct/i.test(r.detail)) return 'a "%" number needs a figure with unit "pct" and the same value (24.8 for 24.8%); a figure with unit pct must be a percentage';
@@ -155,7 +164,7 @@ function feedbackText(rejected: VerifiedReport['rejected']): string {
   return `VERIFICATION_FAILED: ${rejected.length} claim(s) were rejected by the evidence verifier:\n${lines.join('\n')}\n${FEEDBACK_END}`;
 }
 
-const usageOf = (u: Anthropic.Usage) => ({
+export const usageOf = (u: Anthropic.Usage) => ({
   input_tokens: u.input_tokens,
   output_tokens: u.output_tokens,
   cache_read_input_tokens: u.cache_read_input_tokens ?? 0,
@@ -164,7 +173,9 @@ const usageOf = (u: Anthropic.Usage) => ({
 
 export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
   const { snapshot, signals, level, criticalMissing = [], events, store, maxToolCalls = MAX_TOOL_CALLS, budgetUsd = MAX_ANALYSIS_COST_USD, now = Date.now } = input;
-  const startedAt = now();
+  const startedAt = input.startedAt ?? now();
+  // what the reader sees: a level only when the critical checks ran (stated levels in the text must agree with it)
+  const shownLevel = criticalMissing.length ? ('Not rated' as const) : level;
   const client = input.client ?? getClient();
   const model = getEnv().ANTHROPIC_MODEL;
   const ctx = { mint: snapshot.mint, store, snapshot };
@@ -194,6 +205,11 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
   let sinceChars = JSON.stringify({ system, tools, messages }).length;
   const totals: AgentUsage = { apiCalls: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
 
+  // how much of a draft survives verification (claims, findings, events, and the summary)
+  const kept = (d: ReportDraft): number => {
+    const r = verifyReport(d, store, undefined, now(), shownLevel);
+    return r.keyPoints.length + r.findings.length + r.agentEvents.length + (r.summary === SUMMARY_WITHHELD ? 0 : 1);
+  };
   const done = (draft: ReportDraft | null, error?: AgentError): AgentResult => {
     // after a feedback round the result is never worse than the first draft: any failure returns it without an error
     if (!draft && firstDraft) {
@@ -225,7 +241,14 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
   };
 
   for (;;) {
-    if (now() - startedAt > DEADLINE_MS) return done(null, 'deadline');
+    const elapsed = now() - startedAt;
+    if (elapsed > DEADLINE_MS) return done(null, 'deadline');
+    // the call (and its retry, if both fit) must end before the hard stop
+    const left = HARD_STOP_MS - elapsed;
+    if (left < MIN_CALL_MS) return done(null, 'deadline');
+    const callTimeout = Math.min(CALL_TIMEOUT_MS, left);
+    // a retry only when both attempts and the SDK's backoff sleep (up to 8 s) fit before the hard stop
+    const callOptions = { timeout: callTimeout, maxRetries: left >= 2 * callTimeout + RETRY_SLEEP_MS ? 1 : 0 };
     if (costUsd + worst() > budgetUsd) return done(null, 'budget_limit');
     // no room for a typical call after this one: make this the last one and ask for the report now
     const last = messages.at(-1)!;
@@ -250,7 +273,7 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
         system,
         tools,
         messages,
-      });
+      }, callOptions);
     } catch (err) {
       return fail(err);
     }
@@ -289,9 +312,10 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
       for (const s of submits) {
         const parsed = reportDraftSchema.safeParse(s.input);
         if (!parsed.success) continue;
-        // the second submission goes back as it is; analyze verifies it again
-        if (feedbackUsed) return done(parsed.data);
-        const { rejected } = verifyReport(parsed.data, store, undefined, now());
+        // the second submission is kept only if it is not worse than the first: a rewrite that loses more than it
+        // fixes would otherwise replace a better report (analyze verifies the chosen one again)
+        if (feedbackUsed) return done(firstDraft && kept(firstDraft) > kept(parsed.data) ? firstDraft : parsed.data);
+        const { rejected } = verifyReport(parsed.data, store, undefined, now(), shownLevel);
         // no room for another call: return now, the loop would only stop on its next check
         const room = now() - startedAt <= DEADLINE_MS && costUsd + worst() <= budgetUsd;
         if (!rejected.length || !room) return done(parsed.data);

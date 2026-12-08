@@ -35,6 +35,24 @@ describe('cg', () => {
     expect(info.launchpadDetails?.completed).toBe(true);
   });
 
+  it('tokenInfo keeps the record when a brand-new token has no holder distribution yet', async () => {
+    const body = fx('small.info.json');
+    body.data.attributes.holders.distribution_percentage = null;
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok(body)));
+    const info = await cg.tokenInfo('MINT_SMALL');
+    expect(info.mintAuthority).toBe('no');
+    expect(info.holders?.distribution.top10).toBeNull();
+  });
+
+  it('trendingPools and newPools ask for base tokens and parse the price', async () => {
+    const f = vi.fn().mockImplementation(async () => ok(fx('jup.pools.json')));
+    vi.stubGlobal('fetch', f);
+    await cg.trendingPools();
+    await cg.newPools();
+    expect(String(f.mock.calls[0][0])).toContain('/onchain/networks/solana/trending_pools?include=base_token&duration=24h&page=1');
+    expect(String(f.mock.calls[1][0])).toContain('/onchain/networks/solana/new_pools?include=base_token&page=1');
+  });
+
   it('topHolders: percentage is percent, as number', async () => {
     const f = vi.fn().mockResolvedValue(ok(fx('jup.top_holders.json')));
     vi.stubGlobal('fetch', f);

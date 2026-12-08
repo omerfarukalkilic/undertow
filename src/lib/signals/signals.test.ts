@@ -103,6 +103,20 @@ describe('snapshotSignals', () => {
     expect([at(50), at(50.1), at(80.1), at(95.1)]).toEqual(['none', 'medium', 'high', 'critical']);
   });
 
+  it('top10_share leaves out pool accounts (by label or pool address), and says so', () => {
+    const s = healthy();
+    const pool = s.pools[0].address;
+    s.topHolders!.items = [
+      { rank: 1, address: 'curve', label: 'LP', amount: 1, percentage: 85, value: null },
+      { rank: 2, address: pool, label: null, amount: 1, percentage: 5, value: null },
+      ...Array.from({ length: 10 }, (_, i) => ({ rank: i + 3, address: `w${i}`, label: null, amount: 1, percentage: 0.6, value: null })),
+    ];
+    const t = sig(s, 'top10_share');
+    expect(t).toMatchObject({ severity: 'none', details: { poolAccounts: 2, poolShare: 90 } });
+    expect(t.value).toBeCloseTo(6);
+    expect(t.summary).toBe('Top 10 holders own 6% of supply (not counting 2 pool accounts with 90%)');
+  });
+
   it('top10_share sums only the first 10 holders', () => {
     const s = healthy();
     s.topHolders!.items = Array.from({ length: 12 }, (_, i) => ({ rank: i + 1, address: `a${i}`, label: null, amount: 1, percentage: 6, value: null }));
@@ -323,11 +337,11 @@ describe('snapshotSignals', () => {
     expect(sig(s, 'dev_holding').status).toBe('unavailable');
   });
 
-  it('two high snapshot signals → Critical (synthetic)', () => {
+  it('open mint and freeze authority together (an issuer-run token like USDC) → High, not Critical', () => {
     const s = healthy();
     s.mintInfo!.mintAuthority = 'X';
     s.mintInfo!.freezeAuthority = 'Y';
-    expect(computeLevel(snapshotSignals(s, NOW))).toBe('Critical');
+    expect(computeLevel(snapshotSignals(s, NOW))).toBe('High');
   });
 
   it('info skipped → dev_holding not_checked', () => {
@@ -381,6 +395,12 @@ describe('computeLevel', () => {
     expect(computeLevel([m('a'), m('b'), m('c')])).toBe('High');
     expect(computeLevel([h('a')])).toBe('High');
     expect(computeLevel([h('a'), h('b')])).toBe('Critical');
+  });
+  it('the two authority signals count as one high; with another high it is Critical', () => {
+    const h = (id: string) => mk(id, 'ok', 'high');
+    expect(computeLevel([h('mint_authority'), h('freeze_authority')])).toBe('High');
+    expect(computeLevel([h('mint_authority'), h('freeze_authority'), h('liquidity')])).toBe('Critical');
+    expect(computeLevel([h('mint_authority'), h('liquidity')])).toBe('Critical');
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EvidenceStore } from '@/lib/evidence';
+import { EvidenceStore, type EvidenceId } from '@/lib/evidence';
 import type { ReportDraft } from '@/lib/agent/report-schema';
 import { reportDraftSchema } from '@/lib/agent/report-schema';
 import { extractNumbers, isEmptyReport, SUMMARY_WITHHELD, verifyReport, type Figure } from './verify';
@@ -141,7 +141,8 @@ describe('verifyReport', () => {
 
   it('agent event with mismatching figure is dropped and listed in rejected', () => {
     const { store, e1 } = setup();
-    const base = { at: '2026-12-01T00:00:00Z', kind: 'liquidity_drop' as const, magnitude: 1_200_000, evidence: [] };
+    const trades = store.add('t', 'trades', { items: [{ at: '2026-12-01T00:00:00Z' }] });
+    const base = { at: '2026-12-01T00:00:00Z', kind: 'liquidity_drop' as const, magnitude: 1_200_000, evidence: [trades] };
     const r = verifyReport(
       draft({
         agentEvents: [
@@ -155,7 +156,7 @@ describe('verifyReport', () => {
     );
     expect(r.rejected).toMatchObject([{ claim: 'Liquidity fell to $5M.', reason: 'value_mismatch' }]);
     expect(r.agentEvents).toHaveLength(1);
-    expect(r.agentEvents[0]).toMatchObject({ origin: 'agent', evidence: [e1] });
+    expect(r.agentEvents[0]).toMatchObject({ origin: 'agent', evidence: [e1] }); // the figures' evidence
     expect(r.agentEvents[0]).not.toHaveProperty('figures');
   });
 
@@ -414,12 +415,15 @@ describe('reportDraftSchema', () => {
 describe('agent event time and magnitude', () => {
   const ev = (over: Record<string, unknown> = {}) => {
     const { store, e1 } = setup();
+    // a recorded time at the event's own time: these tests are about the window and the magnitude
+    const at = typeof over.at === 'string' ? over.at : '2026-12-05T10:00:00Z';
+    const times = store.add('t', 'trades', { items: [{ at }] });
     const e = {
       at: '2026-12-05T10:00:00Z',
       kind: 'large_sell' as const,
       magnitude: 1_200_000,
       summary: 'Big sell.',
-      evidence: [e1],
+      evidence: [e1, times],
       figures: [{ value: 1_200_000, evidence: e1, path: 'usd' }],
       ...over,
     };
@@ -468,5 +472,103 @@ describe('isEmptyReport', () => {
     expect(isEmptyReport({ ...base, summary: 'Low activity.' })).toBe(false);
     expect(isEmptyReport({ ...base, keyPoints: [claim] })).toBe(false);
     expect(isEmptyReport({ ...base, findings: [claim] })).toBe(false);
+  });
+});
+
+describe('tone: advice and stated levels (deterministic, whatever the prompt said)', () => {
+  const { store, e1 } = setup();
+  const cited = (text: string) => ({ text: `${text} (${e1})`, figures: [] });
+  const run = (texts: string[], level?: Parameters<typeof verifyReport>[4], summary = 'Pool data below.') =>
+    verifyReport(draft({ summary, keyPoints: texts.map(cited) }), store, undefined, NOW, level);
+
+  it('advice is rejected', () => {
+    for (const t of ['Avoid this token.', 'Do not buy this token.', 'You should sell now.', 'We recommend caution here.', 'This is a good investment.', 'It is safe to buy.', 'A strong buy at this level.', 'Worth buying on the dip.']) {
+      expect(run([t], 'High').rejected[0]?.reason, t).toBe('advice');
+    }
+  });
+
+  it('accusations are rejected; data words are not', () => {
+    for (const t of ['The developer ran a scam.', 'This looks like a rug pull.', 'The team rugged holders.', 'Fraudulent liquidity moves.', 'The deployer stole funds.', 'An exit scam pattern.']) {
+      expect(run([t], 'High').rejected[0]?.reason, t).toBe('accusation');
+    }
+    for (const t of ['A pump and dump in the main pool.', 'Liquidity dropped sharply.', 'The developer wallet sold heavily.', 'Scamper is not a word here.']) {
+      expect(run([t], 'High').rejected, t).toEqual([]);
+    }
+  });
+
+  it('a stated overall level must match the computed one; none at all when Not rated', () => {
+    expect(run(['This token is low risk.'], 'High').rejected[0]).toMatchObject({ reason: 'level_conflict', detail: 'This token is low risk' });
+    expect(run(['A high-risk token by its holders.'], 'Medium').rejected[0]?.reason).toBe('level_conflict');
+    expect(run(['The risk level is critical.'], 'Critical').rejected).toEqual([]);
+    expect(run(['The risk level is high.'], 'Not rated').rejected[0]?.reason).toBe('level_conflict');
+    expect(run(['This token looks safe.'], 'Low').rejected[0]?.reason).toBe('level_conflict');
+    for (const t of ['This token carries low risk.', 'Risk is low overall.', 'Risk level: Low.', 'The overall risk is low.']) {
+      expect(run([t], 'High').rejected[0]?.reason, t).toBe('level_conflict');
+      expect(run([t], 'Low').rejected, t).toEqual([]);
+    }
+  });
+
+  it('facts about one signal, sells and holders are not levels or advice', () => {
+    const facts = [
+      'Liquidity is low compared with its value.',
+      'A wallet sold a large share.',
+      'Holders sold into the pump.',
+      'The developer wallet still holds tokens.',
+      'Concentration is high.',
+      'The top 10 holders could sell into thin liquidity.',
+      'Large holders could exit at any time.',
+      'The large sell signal fired in the last 24h.',
+      'It is safe to say most volume came from one wallet.',
+      'The token is low on liquidity.',
+      'The token remains high in holder concentration.',
+      'Sell pressure grew after the listing.',
+      'The risk level shown above comes from the signals.',
+    ];
+    expect(run(facts, 'Medium').rejected).toEqual([]);
+  });
+
+  it('the summary is withheld when it gives advice or the wrong level', () => {
+    expect(run([], 'High', 'Overall low risk; holders seem calm.').summary).toBe(SUMMARY_WITHHELD);
+    expect(run([], 'High', 'Pool activity is quiet.').summary).toBe('Pool activity is quiet.');
+  });
+});
+
+describe('years vs quantities', () => {
+  const bare = (text: string) => verifyReport(draft({ summary: text }), new EvidenceStore());
+  it('"by 2050", "from 2050" or "until 2050" ending a sentence are quantities and need a figure', () => {
+    expect(bare('Holder count fell by 2050.').rejected[0]?.reason).toBe('unbacked_number');
+    expect(bare('Holders rose from 2050.').rejected[0]?.reason).toBe('unbacked_number');
+    expect(bare('Active since 2021.').rejected).toEqual([]);
+    expect(bare('In 2024, the pool grew.').rejected).toEqual([]);
+  });
+});
+
+describe('agent event dates come from the data', () => {
+  const at = '2026-12-05T10:00:00Z';
+  const event = (evidence: EvidenceId[], figureEv: EvidenceId) => ({
+    at,
+    kind: 'large_sell' as const,
+    magnitude: 50_000,
+    summary: 'A large sell (E1).',
+    evidence,
+    figures: [{ value: 50_000, evidence: figureEv, path: 'usd' }],
+  });
+  const run = (value: unknown, cite: 'figure' | 'evidence' = 'figure') => {
+    const store = new EvidenceStore();
+    const amount = store.add('t', 'sell', { usd: 50_000 });
+    const record = store.add('t', 'trades', value);
+    const e = cite === 'figure' ? event([], amount) : event([record], amount);
+    if (cite === 'figure') e.figures.push({ value: 50_000, evidence: record, path: 'usd' });
+    return verifyReport(draft({ agentEvents: [e] }), store, undefined, NOW);
+  };
+
+  it('kept when a cited record has a time within a day (ISO "at" or epoch ms "t")', () => {
+    expect(run({ usd: 50_000, items: [{ at: '2026-12-05T02:00:00Z' }] }).agentEvents).toHaveLength(1);
+    expect(run({ items: [{ t: Date.parse('2026-12-04T12:00:00Z') }] }, 'evidence').agentEvents).toHaveLength(1);
+  });
+
+  it('dropped when the cited data has no time near it, or no time at all', () => {
+    expect(run({ usd: 50_000, items: [{ at: '2026-11-20T10:00:00Z' }] }).rejected[0]?.reason).toBe('invalid_event');
+    expect(run({ usd: 50_000 }).rejected[0]?.reason).toBe('invalid_event');
   });
 });

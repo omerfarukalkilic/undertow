@@ -11,7 +11,8 @@ import { TOKEN_PROGRAM, type RpcLike } from '@/lib/solana/rpc';
 import { MemoryKV } from '@/lib/store/kv';
 import * as limits from '@/lib/store/limits';
 import * as verifyMod from '@/lib/verify';
-import { AI_ERROR_TTL_SEC, analyzeToken, readCachedAnalysis, type AnalysisResult } from './analyze';
+import { AI_ERROR_TTL_SEC, analyzeToken, mergeTimeline, readCachedAnalysis, type AnalysisResult } from './analyze';
+import type { TimelineEvent } from '@/lib/signals/events';
 
 vi.mock('@/lib/store/limits', async (orig) => {
   const m = await orig<typeof import('@/lib/store/limits')>();
@@ -292,7 +293,7 @@ describe('analyzeToken', () => {
       const value = d.keyPoints[0].figures[0].value;
       return {
         ...d,
-        agentEvents: [{ at: OLD_AT, kind: 'large_sell', magnitude: value, summary: 'Old sell.', evidence: [ev], figures: [{ value, evidence: ev, path: 'value' }] }],
+        agentEvents: [{ at: OLD_AT, kind: 'large_sell', magnitude: value, summary: 'Old sell.', evidence: [ev, input.store.add('tool', 'trades', { items: [{ at: OLD_AT }] })], figures: [{ value, evidence: ev, path: 'value' }] }],
       };
     });
     const r = await run({ agent });
@@ -622,5 +623,14 @@ describe('analysis log line (I4)', () => {
     } finally {
       err.mockRestore();
     }
+  });
+});
+
+describe('mergeTimeline', () => {
+  const ev = (kind: TimelineEvent['kind'], at: string, origin: 'code' | 'agent'): TimelineEvent => ({ at, kind, magnitude: 1, summary: `${kind} ${origin}`, evidence: [], origin });
+  it('an agent event that restates a code event (same kind, within an hour) is not shown twice', () => {
+    const code = [ev('pump_dump', '2026-12-05T10:00:00Z', 'code')];
+    const agent = [ev('pump_dump', '2026-12-05T10:40:00Z', 'agent'), ev('pump_dump', '2026-12-05T12:00:00Z', 'agent'), ev('large_sell', '2026-12-05T10:10:00Z', 'agent')];
+    expect(mergeTimeline(code, agent).map((e) => `${e.kind}:${e.origin}:${e.at.slice(11, 16)}`)).toEqual(['pump_dump:code:10:00', 'large_sell:agent:10:10', 'pump_dump:agent:12:00']);
   });
 });

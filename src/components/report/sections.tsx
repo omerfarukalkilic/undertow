@@ -38,7 +38,7 @@ export function SignalsSection({ signals, availability }: { signals: Signal[]; a
   const events = signals.filter((s) => s.id.startsWith('event_'));
   const sources = Object.entries(availability) as Array<[AvailabilityKey, Availability]>;
   return (
-    <Expander title="Signals" meta={`${n('ok')} checked · ${n('unavailable')} unavailable · ${n('not_checked')} not checked`}>
+    <Expander id="rs-signals" title="Signals" meta={`${n('ok')} checked · ${n('unavailable')} unavailable · ${n('not_checked')} not checked`}>
       <h3 className="mt-1 text-sm font-semibold text-muted">Current state</h3>
       <ul>
         {snapshot.map((s) => (
@@ -65,7 +65,7 @@ export function SignalsSection({ signals, availability }: { signals: Signal[]; a
   );
 }
 
-function EvidenceValue({ value }: { value: unknown }) {
+export function EvidenceValue({ value }: { value: unknown }) {
   const j = evidenceJson(value);
   return (
     <details className="mt-2">
@@ -105,7 +105,7 @@ export function EvidenceSection({ evidence }: { evidence: Evidence[] }) {
 
 export function TraceSection({ trace, ran }: { trace: TraceEntry[]; ran: boolean }) {
   return (
-    <Expander title="Agent trace" meta={`${trace.length} tool call${trace.length === 1 ? '' : 's'}`}>
+    <Expander id="rs-trace" title="Agent trace" meta={`${trace.length} tool call${trace.length === 1 ? '' : 's'}`}>
       {!trace.length ? (
         <p className="text-sm text-muted">{ran ? 'The agent made no tool calls.' : 'The agent did not run for this result.'}</p>
       ) : (
@@ -141,7 +141,7 @@ export function TraceSection({ trace, ran }: { trace: TraceEntry[]; ran: boolean
 
 export function RejectedSection({ rejected }: { rejected: VerifiedReport['rejected'] }) {
   return (
-    <Expander title="Rejected claims" meta={`${rejected.length}`}>
+    <Expander id="rs-rejected" title="Rejected claims" meta={`${rejected.length}`}>
       <p className="text-sm text-muted">
         The agent wrote these, but our code could not match their numbers to the evidence, so they were removed from the report.
       </p>
