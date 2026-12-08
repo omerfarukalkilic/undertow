@@ -15,13 +15,19 @@ Paste a mint, search by name, or scan a wallet, and get an answer to one questio
 4. **No level from partial data.** A coverage line by the level says how many checks completed and which are missing. When mint/freeze authority or the pool list could not be checked, the report says **Not rated** instead of giving a confident level from what is left.
 5. **What changed since you last looked.** Opening a token again shows, above the report, the level change, the signals whose rating moved (with the rule's summary and evidence) and the events that are new since your earlier look. A **watchlist** (Free 3 tokens, Pro 12) re-checks followed tokens with code-only signals (no AI) and lists the changes worth a look: a higher level, a signal that turned high or critical, a new large sell, developer sell or liquidity drop. Pro lists are checked daily by a cron job and the header shows the unread count; every item asks "worth knowing? yes/no", which is logged as the feature's success measure.
 
-6. **Case files.** `/cases` holds real analyses of real tokens (four that pumped and crashed in early December 2026, and JUP for contrast), archived as they came out with their timeline, AI report and rejected claims. They are captured with `scripts/find-cases.mjs` (finds pump-then-crash pools via the pool megafilter and hourly OHLCV) and `scripts/capture-cases.capture.ts` (runs the real pipeline; see `vitest.capture.config.mts`). The card headlines only restate numbers from each report's own timeline, which a test checks, and never call a token a scam. The `/example` page is different: a guided layout sample with a sample AI report.
+6. **What happened, on the chart.** The report draws the top pool's hourly candles from its own evidence as a price line over its area, with volume bars by hour direction, and pins every timeline event on the line at its hour in its severity colour. Clicking a pin opens the event, its evidence and the rule that found it. Nothing in the chart is fetched again or smoothed into a shape the data does not have.
+7. **Ask about this report.** A question about a report goes to the agent, which answers from the report's evidence and may fetch a little more with the same tools. The answer goes through the same verifier: figures that do not match are dropped and listed. Free 3 questions a day, Pro 20.
+8. **Case files.** `/cases` holds real analyses of real tokens (four that pumped and crashed in early December 2026, and JUP for contrast), archived as they came out with their timeline, AI report and rejected claims. They are captured with `scripts/find-cases.mjs` (finds pump-then-crash pools via the pool megafilter and hourly OHLCV) and `scripts/capture-cases.capture.ts` (runs the real pipeline; see `vitest.capture.config.mts`). The card headlines only restate numbers from each report's own timeline, which a test checks, and never call a token a scam. Each card draws the case's archived price line with three figures computed from the same candles (largest drop from an earlier high close, high close, recorded hours). Reports also have share cards (Open Graph images) built from the cached report, never from a new analysis. The `/example` page is different: a guided layout sample with a sample AI report.
 
 Existing token-safety demos mostly score a snapshot (GT Score, mint/freeze authority, top-10 share) or let an LLM cite its calls. Here the focus is on what happened to the token over time, with a verifier that refuses ungrounded figures.
 
+## Are the signals right? (running)
+
+On 2026-12-07 the code signals and levels of 300 Solana tokens (up to 150 new pools and 150 trending tokens) were recorded with the production code path and committed together with the method (`calibration/METHOD.md`) before any outcome existed. On 2026-12-14 the outcome is measured: the crash rate per level, and for each signal how often it fired, how often it was right and how much it raised the odds, each with a 95% interval. The record comes first because CoinGecko keeps no history of holders and only a day of trades, so signals computed after a crash would "predict" what had already happened. See `ROADMAP.md`.
+
 ## Screenshots
 
-<!-- screenshots added after smoke test -->
+<!-- taken from the deployed site, after deploy -->
 
 ## Deploy
 

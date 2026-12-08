@@ -18,7 +18,9 @@ This roadmap is a plan, not a promise. Each item starts from a limit the current
 - **Markets:** trending and new Solana tokens from CoinGecko, each with a quick check. A quick check never shows "Low"; a cached full analysis takes priority.
 - **Token page:** price, market numbers and a candle chart before anything is analysed.
 - **What changed since you last looked**, a watchlist with a daily check for Pro, and a wallet scan.
-- **Case files** of real pump-and-crash tokens, and share cards for reports.
+- **Case files** of real pump-and-crash tokens, each card with its archived price line, and share cards for reports.
+- **A report chart that reads like a market chart:** price line, volume by hour direction, and every timeline event pinned on the line at its hour.
+- **One design across the site,** checked at desktop width and at 390 px on a phone, with a visible keyboard focus.
 - **Sign-in and Pro:** sign in with a Solana wallet, and a Pro pass paid in USDC (currently a devnet test payment).
 
 ## Running now: are the signals right?
@@ -40,7 +42,7 @@ Method: `calibration/METHOD.md`. The rules get tuned from these numbers, not fro
 | Markets refreshes every 60 s | A live feed of new tokens from CoinGecko's WebSocket (`OnchainNewToken`), through a small server-side relay so the API key never reaches the browser. Each new token gets a quick check within seconds of its first pool. |
 | Watchlist changes are seen only in the app | Alerts by Telegram, email or push, with the same evidence links. Pro checks move from daily to hourly. |
 | A report is cached for 15 minutes, then gone | A kept history per token, so the timeline and "what changed" cover weeks, not one visit |
-| Layout is built desktop-first | A mobile pass and an installable app (PWA) |
+| The phone layout is checked at 390 px, but it is a website | An installable app (PWA) with alerts |
 
 ## Later: better signals
 
