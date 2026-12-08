@@ -75,6 +75,15 @@ describe('configProblems', () => {
     }
   });
 
+  it("production accepts Vercel's Upstash integration names, but not its read-only token", () => {
+    const { UPSTASH_REDIS_REST_URL: url, UPSTASH_REDIS_REST_TOKEN: token, ...rest } = full;
+    expect(configProblems('public', { ...rest, KV_REST_API_URL: url, KV_REST_API_TOKEN: token }, 'production')).toEqual([]);
+    expect(configProblems('public', { ...rest, KV_REST_API_URL: url, KV_REST_API_READ_ONLY_TOKEN: token }, 'production')).toEqual(['UPSTASH_REDIS_REST_TOKEN']);
+    // our own names win when both are set
+    expect(parseEnv({ ...full, KV_REST_API_URL: 'https://other.example' }).UPSTASH_REDIS_REST_URL).toBe(url);
+    expect(parseEnv({ ...rest, KV_REST_API_URL: url, KV_REST_API_TOKEN: token }).UPSTASH_REDIS_REST_TOKEN).toBe(token);
+  });
+
   it('production treats empty strings as unset', () => {
     expect(configProblems('public', { ...full, UPSTASH_REDIS_REST_TOKEN: '' }, 'production')).toEqual(['UPSTASH_REDIS_REST_TOKEN']);
   });

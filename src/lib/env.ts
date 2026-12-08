@@ -32,8 +32,19 @@ export type Env = z.infer<typeof schema>;
 
 type RawEnv = Record<string, string | undefined>;
 
+// Vercel's Upstash integration names its variables KV_REST_API_URL / KV_REST_API_TOKEN; they stand in for
+// ours when ours are unset (never the read-only token: the store writes)
+const ALIASES = [
+  ['UPSTASH_REDIS_REST_URL', 'KV_REST_API_URL'],
+  ['UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_TOKEN'],
+] as const;
+
 // empty strings (e.g. from `.env.example` copies) count as unset
-const clean = (raw: RawEnv) => Object.fromEntries(Object.entries(raw).filter(([, v]) => v !== undefined && v !== '')) as Record<string, string>;
+const clean = (raw: RawEnv) => {
+  const env = Object.fromEntries(Object.entries(raw).filter(([, v]) => v !== undefined && v !== '')) as Record<string, string>;
+  for (const [ours, theirs] of ALIASES) if (!env[ours] && env[theirs]) env[ours] = env[theirs];
+  return env;
+};
 
 /** Validate a raw env record. Error text names variables only, never values. */
 export function parseEnv(raw: RawEnv): Env {
