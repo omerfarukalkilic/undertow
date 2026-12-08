@@ -542,10 +542,11 @@ section.home-example p a {color:var(--accent)}
 .case-card-figs dt {font-size:.75rem;color:var(--muted)}
 .case-card-figs dd {font:600 .9375rem var(--font-mono);font-variant-numeric:tabular-nums}
 .case-card-figs div:first-child dd {color:var(--c)}
-/* the line draws itself as the card scrolls in, where the browser ties animation to scroll; otherwise it is just there */
+/* the line draws itself as the card scrolls in and is complete once the card is fully in view (also at the page's end);
+   where the browser cannot tie animation to scroll, it is just there */
 @supports (animation-timeline:view()) {
   @media (prefers-reduced-motion:no-preference) {
-    .case-spark-line {stroke-dasharray:1;animation:vl-trace linear both;animation-timeline:view();animation-range:entry 20% cover 45%}
+    .case-spark-line {stroke-dasharray:1;animation:vl-trace linear both;animation-timeline:view();animation-range:entry 10% entry 100%}
   }
 }
 @media (prefers-reduced-motion:reduce) {.case-card {transition:none} .case-card:hover,.case-card:focus-within {transform:none}}
@@ -596,3 +597,14 @@ section.home-example p a {color:var(--accent)}
 /* Pro: the comparison and the payment side by side on a wide screen */
 .pro-board {display:grid;gap:clamp(24px,3vw,40px);grid-template-columns:minmax(0,1fr)}
 @media (min-width:1280px) {.pro-board {grid-template-columns:minmax(0,64rem) minmax(0,30rem);align-items:start} .pro-board>div:first-child {grid-column:1/-1}}
+/* phone header: brand and wallet on top, search full width, the menu on its own row that scrolls sideways */
+@media (max-width:640px) {
+  .studio-header {grid-template-columns:minmax(0,1fr) auto;row-gap:10px}
+  .studio-search {grid-column:1/-1;grid-row:2;max-width:none}
+  .studio-search input {font-size:16px}
+  .studio-header nav {grid-column:1/-1;grid-row:3;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 14px;gap:14px;font-size:.875rem}
+  .studio-header nav::-webkit-scrollbar {display:none}
+  .chart-tools {flex-wrap:wrap;row-gap:6px}
+  .chart-tools small {flex-basis:100%;margin-left:0}
+  .event-list button {grid-template-columns:12px 5.8rem minmax(0,1fr) 32px}
+}

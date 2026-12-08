@@ -74,7 +74,9 @@ export function VolumeLandscape({ evidence, generatedAt, archived, marks = [] }:
       return [{ ...m, hx: cx(i), x: cx(i) + (cx(i) > plotW * 0.8 ? -k : k) * 16, y: closeY(i), p: i / Math.max(1, shown.length - 1) }];
     });
     const n = shown.length;
-    const tickIdx = [...new Set(Array.from({ length: Math.min(5, n) }, (_, i) => Math.round(i * (n - 1) / Math.max(1, Math.min(5, n) - 1))))];
+    // as many time labels as fit (about 120 px each, 'Dec 04 05:00'), from 2 on a phone to 5
+    const want = Math.min(n, Math.max(2, Math.min(5, Math.floor(plotW / 120))));
+    const tickIdx = [...new Set(Array.from({ length: want }, (_, i) => Math.round(i * (n - 1) / Math.max(1, want - 1))))];
     const span = (shown[n - 1].t - shown[0].t) / HOUR;
     const label = (t: number) => span > 24 ? `${day(t)} ${hhmm(t)}` : hhmm(t);
     return { cx, closeY, slot, pins, tickIdx, label };
