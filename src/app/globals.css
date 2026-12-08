@@ -140,7 +140,6 @@ main:has(.report-workspace),main:has(.wallet-workspace) { max-width:100%;padding
 .archive-wave button {position:absolute;left:76%;top:0;padding:0 8px;color:#f4fc9a;background:#071416;border-radius:4px;font-weight:600;font-size:clamp(14px,1.4vw,22px);cursor:pointer;}
 .chart-axis {display:flex;justify-content:space-between;gap:4px;padding:5px 3% 18px;color:#ccdbd9;font-size:clamp(12px,1.1vw,15px);}
 .chart-axis span:before {content:'';height:7px;width:1px;background:var(--border);display:block;margin:0 auto 5px;}
-.recorded-wave svg {display:block;width:100%;height:auto}
 .hour-reader {display:grid;gap:8px;padding:4px 3% 15px;font-size:.8rem;color:var(--muted);}
 .hour-reader input {accent-color:var(--accent)}.chart-empty {padding:4rem 3%;color:var(--muted)}
 .event-list {padding:14px 2.6% 18px;border-top:1px solid var(--rule);}
@@ -468,20 +467,24 @@ main:has(.token-state) {max-width:100%;padding:0;}
 .recorded-bars::after {content:'';position:absolute;top:-6%;bottom:0;width:14%;left:-14%;pointer-events:none;opacity:0;
   background:linear-gradient(90deg,transparent,rgb(134 236 226/.12) 70%,rgb(214 255 250/.5));}
 @media (prefers-reduced-motion:no-preference) and (scripting:enabled) {
-  .studio-chart[data-enter=wait] :is(.recorded-bars button,.wave-ridge,.chart-axis span,.archive-wave,.hour-reader) {opacity:0}
+  .studio-chart[data-enter=wait] :is(.recorded-bars button,.bars-gap,.chart-axis span,.archive-wave,.hour-reader) {opacity:0}
   .studio-chart[data-enter=play] .recorded-bars::before {animation:vl-draw .5s cubic-bezier(.16,1,.3,1) both}
   .studio-chart[data-enter=play] .recorded-bars::after {animation:vl-sheen 1.3s cubic-bezier(.45,.05,.35,1) .35s both}
-  .studio-chart[data-enter=play] .recorded-bars button {animation:vl-rise .75s cubic-bezier(.3,1.4,.55,1) both;animation-delay:calc(.15s + var(--i) * 38ms)}
-  .studio-chart[data-enter=play] .recorded-bars button[aria-pressed=true] {animation:vl-rise .75s cubic-bezier(.3,1.4,.55,1) both,vl-glow .9s ease-out both;animation-delay:calc(.15s + var(--i) * 38ms),1.2s}
-  .studio-chart[data-enter=play] .wave-ridge {stroke-dasharray:1;animation:vl-trace 1.1s cubic-bezier(.4,0,.2,1) both;animation-delay:calc(var(--i) * 22ms)}
+  .studio-chart[data-enter=play] .recorded-bars button {animation:vl-rise .75s cubic-bezier(.3,1.4,.55,1) both;animation-delay:calc(.15s + var(--p) * 1.1s)}
+  .studio-chart[data-enter=play] .recorded-bars button[aria-pressed=true] {animation:vl-rise .75s cubic-bezier(.3,1.4,.55,1) both,vl-glow .9s ease-out both;animation-delay:calc(.15s + var(--p) * 1.1s),1.3s}
+  .studio-chart[data-enter=play] .bars-gap {animation:vl-up .5s cubic-bezier(.16,1,.3,1) both .2s}
   .studio-chart[data-enter=play] .archive-wave {animation:vl-wipe 1.3s cubic-bezier(.4,0,.2,1) both}
   .studio-chart[data-enter=play] .chart-axis span {animation:vl-up .5s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(.3s + var(--i) * 70ms)}
   .studio-chart[data-enter=play] .hour-reader {animation:vl-up .5s cubic-bezier(.16,1,.3,1) both 1.1s}
 }
 @keyframes vl-draw {from{transform:scaleX(0)}}
 @keyframes vl-rise {from{transform:scaleY(0)}}
-@keyframes vl-trace {from{stroke-dashoffset:1}}
 @keyframes vl-wipe {from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 @keyframes vl-up {from{opacity:0;transform:translateY(6px)}}
 @keyframes vl-sheen {0%{opacity:0;transform:translateX(0)}10%,85%{opacity:1}100%{opacity:0;transform:translateX(820%)}}
 @keyframes vl-glow {from{box-shadow:inset 0 1px 0 #fff,0 0 0 0 rgb(230 250 113/.9)}}
+/* 7D: the same hourly bars, thinner; the hours before the first recorded hour are named, not left as a blank */
+.recorded-bars[data-range="7D"] button {width:max(2px,.42%);border-radius:1px 1px 0 0}
+.bars-gap {position:absolute;left:0;top:0;bottom:0;display:grid;place-items:center;padding:0 12px;text-align:center;
+  color:var(--muted);font-size:.78rem;border-right:1px dashed var(--rule);
+  background:repeating-linear-gradient(135deg,transparent 0 7px,rgb(134 236 226/.035) 7px 8px)}
