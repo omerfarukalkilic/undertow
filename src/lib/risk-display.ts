@@ -29,3 +29,41 @@ export function quickDisplay(it: QuickLike | undefined): RiskDisplay {
 export function fullDisplay(level: RiskLevel | null): RiskDisplay {
   return level ? { kind: 'level', level, source: 'analysed' } : { kind: 'not_rated', source: 'analysed' };
 }
+
+/**
+ * The Markets level filter. A Low group exists only for full analyses: a quick check that found nothing is "No flags
+ * yet", never Low. Tokens without market data or with a failed check belong to no group (they still count in All).
+ */
+export type RiskGroup = 'critical' | 'high' | 'medium' | 'low' | 'no_flags' | 'not_rated';
+
+export const RISK_GROUPS: ReadonlyArray<{ id: RiskGroup; label: string }> = [
+  { id: 'critical', label: 'Critical' },
+  { id: 'high', label: 'High' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'low', label: 'Low (analysed)' },
+  { id: 'no_flags', label: 'No flags yet' },
+  { id: 'not_rated', label: 'Not rated' },
+];
+
+export const isRiskGroup = (v: unknown): v is RiskGroup => RISK_GROUPS.some((g) => g.id === v);
+
+export function riskGroup(d: RiskDisplay): RiskGroup | null {
+  switch (d.kind) {
+    case 'level':
+      return d.level === 'Low' && d.source === 'quick' ? 'no_flags' : (d.level.toLowerCase() as RiskGroup);
+    case 'no_flags':
+      return 'no_flags';
+    case 'not_rated':
+      return 'not_rated';
+    default:
+      return null;
+  }
+}
+
+/** "just now", "4 min ago", "2 h ago": how old a check is, measured against the list's own fetch time. */
+export function checkedAgo(at: string | undefined, now: number): string | null {
+  const t = at ? Date.parse(at) : NaN;
+  if (!Number.isFinite(t)) return null;
+  const min = Math.floor((now - t) / 60_000);
+  return min < 1 ? 'just now' : min < 60 ? `${min} min ago` : `${Math.floor(min / 60)} h ago`;
+}

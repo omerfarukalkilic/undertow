@@ -12,7 +12,7 @@ import { quickResults, type QuickResult } from '@/lib/wallet-scan';
  * (computeLevel takes the most severe), so a quick Medium or higher is a floor, and a quick Low is not a rating:
  * holders, trades and price history were never looked at.
  */
-export type MarketRisk = { kind: 'full'; level: RiskLevel | null } | { kind: 'quick'; item: QuickResult };
+export type MarketRisk = { kind: 'full'; level: RiskLevel | null; at?: string } | { kind: 'quick'; item: QuickResult };
 
 // Markets and the home list share one cached column per list, so a page view is one KV read, not ~40
 const RISK_TTL_SEC = 60;
@@ -40,7 +40,7 @@ async function resolve(mints: string[], kv: KV): Promise<Map<string, MarketRisk>
   const rest: string[] = [];
   mints.forEach((m, i) => {
     const r = full[i].status === 'fulfilled' ? full[i].value : null;
-    if (r) out.set(m, { kind: 'full', level: checkCoverage(r.signals).rated ? r.level : null });
+    if (r) out.set(m, { kind: 'full', level: checkCoverage(r.signals).rated ? r.level : null, at: r.generatedAt });
     else rest.push(m);
   });
   if (rest.length) {

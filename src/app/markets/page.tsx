@@ -9,6 +9,7 @@ import { COINGECKO_API_URL } from '@/lib/site';
 import { utcLong } from '@/lib/format';
 import { marketList, type MarketKind } from '@/lib/markets';
 import { marketRisk } from '@/lib/market-risk';
+import { isRiskGroup, type RiskGroup } from '@/lib/risk-display';
 
 export const metadata: Metadata = {
   title: 'Markets',
@@ -40,14 +41,19 @@ export default function MarketsPage({ searchParams }: PageProps<'/markets'>) {
 async function Markets({ searchParams }: Pick<PageProps<'/markets'>, 'searchParams'>) {
   // live data on every request (the list itself is cached 60 s in KV), never prerendered
   await connection();
-  const tab = (await searchParams).tab;
+  const { tab, level: rawLevel } = await searchParams;
   const kind: MarketKind = tab === 'new' ? 'new' : 'trending';
+  const level = isRiskGroup(rawLevel) ? rawLevel : null;
+  const hrefFor = (k: MarketKind, l: RiskGroup | null) => {
+    const q = new URLSearchParams({ ...(k === 'new' ? { tab: k } : {}), ...(l ? { level: l } : {}) }).toString();
+    return q ? `/markets?${q}` : '/markets';
+  };
   const list = await marketList(kind).catch(() => null);
   return (
     <div className="space-y-4">
       <nav aria-label="Market lists" className="markets-tabs">
         {TABS.map((t) => (
-          <Link key={t.kind} href={t.kind === 'trending' ? '/markets' : `/markets?tab=${t.kind}`} aria-current={t.kind === kind ? 'page' : undefined}>
+          <Link key={t.kind} href={hrefFor(t.kind, level)} aria-current={t.kind === kind ? 'page' : undefined}>
             {t.label}
           </Link>
         ))}
@@ -63,6 +69,8 @@ async function Markets({ searchParams }: Pick<PageProps<'/markets'>, 'searchPara
           rows={list.rows}
           fetchedAt={list.fetchedAt}
           caption={kind === 'trending' ? 'Trending Solana tokens' : 'Newest Solana pools'}
+          level={level}
+          hrefFor={(l) => hrefFor(kind, l)}
           quick={marketRisk(list.rows.map((r) => r.mint), { cacheKey: `risk:${kind}` }).catch(() => new Map())}
         />
       )}

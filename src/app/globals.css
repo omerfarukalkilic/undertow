@@ -608,3 +608,14 @@ section.home-example p a {color:var(--accent)}
   .chart-tools small {flex-basis:100%;margin-left:0}
   .event-list button {grid-template-columns:12px 5.8rem minmax(0,1fr) 32px}
 }
+
+/* Markets: level filter (counts over the whole list; each one filters the table) */
+.markets-levels {display:flex;flex-wrap:wrap;gap:8px;}
+.markets-levels a {display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:6px 12px;border:1px solid var(--rule);border-radius:999px;font-size:.875rem;color:var(--muted);transition:color .15s,border-color .15s,background-color .15s;}
+.markets-levels a b {font-family:var(--font-mono,ui-monospace),monospace;font-weight:600;color:var(--foreground);font-variant-numeric:tabular-nums;}
+.markets-levels a:hover {color:var(--foreground);border-color:color-mix(in oklab,var(--foreground) 40%,var(--rule));}
+.markets-levels a[aria-current="true"] {color:var(--foreground);border-color:var(--accent);background:color-mix(in oklab,var(--accent) 10%,transparent);}
+.markets-levels a[data-level="critical"] b {color:var(--critical);}
+.markets-levels a[data-level="high"] b {color:var(--high);}
+.markets-levels a[data-level="medium"] b {color:var(--medium);}
+.markets-levels-wait {min-height:36px;display:flex;align-items:center;}

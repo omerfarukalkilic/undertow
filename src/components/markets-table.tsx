@@ -2,28 +2,94 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { LevelBadge, NotRatedBadge } from '@/components/level-badge';
 import { TokenIcon } from '@/components/token-icon';
-import { formatAge, formatNum, formatPrice, formatUsd } from '@/lib/format';
+import { formatAge, formatNum, formatPrice, formatUsd, utcLong } from '@/lib/format';
 import type { MarketRow } from '@/lib/markets';
 import type { MarketRisk } from '@/lib/market-risk';
-import { fullDisplay, quickDisplay } from '@/lib/risk-display';
+import { checkedAgo, fullDisplay, quickDisplay, RISK_GROUPS, riskGroup, type RiskDisplay, type RiskGroup } from '@/lib/risk-display';
 
 /*
  * Rows render at once; the risk column streams in. A token with a cached full analysis shows that level (the same
  * one its page shows). Otherwise the quick check (cached 15 min per token), which reads only authorities and market
  * data: it shows a level only when it found something (a floor, labelled "quick"), never a quick Low.
  */
+type RiskMap = Map<string, MarketRisk>;
+
+const displayOf = (r: MarketRisk | undefined): RiskDisplay => (r?.kind === 'full' ? fullDisplay(r.level) : quickDisplay(r?.item));
+const groupOf = (r: MarketRisk | undefined) => riskGroup(displayOf(r));
+
 export function MarketsTable({
   rows,
   fetchedAt,
   quick,
   caption,
+  level = null,
+  hrefFor,
 }: {
   rows: MarketRow[];
   fetchedAt: string;
-  quick: Promise<Map<string, MarketRisk>>;
+  quick: Promise<RiskMap>;
   caption: string;
+  /** Show only the tokens in this risk group (the list waits for the risk column first). */
+  level?: RiskGroup | null;
+  /** The page URL for a level filter (null = all), keeping the current tab. Without it there is no filter (the home list). */
+  hrefFor?: (level: RiskGroup | null) => string;
 }) {
   const at = Date.parse(fetchedAt);
+  return (
+    <div className="space-y-3">
+      {hrefFor && (
+        <Suspense fallback={<p className="markets-levels-wait text-sm text-muted">Counting risk levels…</p>}>
+          <LevelFilter quick={quick} rows={rows} level={level} hrefFor={hrefFor} />
+        </Suspense>
+      )}
+      {level && hrefFor ? (
+        <Suspense fallback={<p role="status" className="text-sm text-muted">Sorting the list by risk level…</p>}>
+          <FilteredTable rows={rows} at={at} quick={quick} caption={caption} level={level} hrefFor={hrefFor} />
+        </Suspense>
+      ) : (
+        <Table rows={rows} at={at} quick={quick} caption={caption} />
+      )}
+    </div>
+  );
+}
+
+/** Level counts over the whole list; each one filters the table. Empty groups are left out (unless selected). */
+async function LevelFilter({ quick, rows, level, hrefFor }: { quick: Promise<RiskMap>; rows: MarketRow[]; level: RiskGroup | null; hrefFor: (l: RiskGroup | null) => string }) {
+  const risk = await quick;
+  const count = new Map<RiskGroup, number>();
+  for (const r of rows) {
+    const g = groupOf(risk.get(r.mint));
+    if (g) count.set(g, (count.get(g) ?? 0) + 1);
+  }
+  const shown = RISK_GROUPS.filter((g) => (count.get(g.id) ?? 0) > 0 || g.id === level);
+  return (
+    <nav aria-label="Filter by risk level" className="markets-levels">
+      <Link href={hrefFor(null)} aria-current={level === null ? 'true' : undefined}>
+        All <b>{rows.length}</b>
+      </Link>
+      {shown.map((g) => (
+        <Link key={g.id} href={hrefFor(g.id)} data-level={g.id} aria-current={g.id === level ? 'true' : undefined}>
+          {g.label} <b>{count.get(g.id) ?? 0}</b>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+async function FilteredTable(props: { rows: MarketRow[]; at: number; quick: Promise<RiskMap>; caption: string; level: RiskGroup; hrefFor: (l: RiskGroup | null) => string }) {
+  const risk = await props.quick;
+  const rows = props.rows.filter((r) => groupOf(risk.get(r.mint)) === props.level);
+  const label = RISK_GROUPS.find((g) => g.id === props.level)!.label;
+  if (!rows.length)
+    return (
+      <p className="text-sm text-muted">
+        No token in this list is at {label} right now. <Link href={props.hrefFor(null)} className="text-accent underline underline-offset-2">Show all</Link>
+      </p>
+    );
+  return <Table rows={rows} at={props.at} quick={props.quick} caption={`${props.caption}, ${label} only`} />;
+}
+
+function Table({ rows, at, quick, caption }: { rows: MarketRow[]; at: number; quick: Promise<RiskMap>; caption: string }) {
   return (
     <div className="markets-scroll">
       <table className="markets-table">
@@ -62,7 +128,7 @@ export function MarketsTable({
               </td>
               <td data-label="Risk">
                 <Suspense fallback={<span className="text-sm text-muted">Checking…</span>}>
-                  <QuickCell quick={quick} mint={r.mint} />
+                  <QuickCell quick={quick} mint={r.mint} now={at} />
                 </Suspense>
               </td>
             </tr>
@@ -80,9 +146,12 @@ export function Change({ v }: { v: number | null }) {
   return <span className={tone}>{`${v > 0 ? '+' : ''}${formatNum(v, 1)}%`}</span>;
 }
 
-async function QuickCell({ quick, mint }: { quick: Promise<Map<string, MarketRisk>>; mint: string }) {
+async function QuickCell({ quick, mint, now }: { quick: Promise<RiskMap>; mint: string; now: number }) {
   const r = (await quick).get(mint);
-  const d = r?.kind === 'full' ? fullDisplay(r.level) : quickDisplay(r?.item);
+  const d = displayOf(r);
+  const when = r?.kind === 'full' ? r.at : r?.item.checkedAt;
+  const ago = checkedAgo(when, now);
+  const age = ago && when ? <> · <time dateTime={when} title={utcLong(when)}>{ago}</time></> : null;
   switch (d.kind) {
     case 'failed':
       return <span className="text-sm text-muted">Check failed</span>;
@@ -93,13 +162,14 @@ async function QuickCell({ quick, mint }: { quick: Promise<Map<string, MarketRis
       return (
         <span className="text-sm text-muted">
           No flags yet<span className="sr-only">: the quick check found nothing, which is not a Low rating</span>
+          <span className="markets-risk-src">{age}</span>
         </span>
       );
     case 'not_rated':
       return d.source === 'analysed' ? (
         <span className="markets-risk">
           <NotRatedBadge size="sm" />
-          <span className="markets-risk-src">analysed</span>
+          <span className="markets-risk-src">analysed{age}</span>
         </span>
       ) : (
         <span className="text-sm text-muted">Not rated</span>
@@ -111,6 +181,7 @@ async function QuickCell({ quick, mint }: { quick: Promise<Map<string, MarketRis
           <span className="markets-risk-src">
             {d.source}
             {d.source === 'quick' && <span className="sr-only"> check, at least this level</span>}
+            {age}
           </span>
         </span>
       );

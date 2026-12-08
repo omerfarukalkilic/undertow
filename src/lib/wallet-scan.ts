@@ -50,6 +50,8 @@ export interface QuickItem {
   /** Critical quick signals (mint/freeze authority) missing: no confident level is shown. */
   partial?: true;
   error?: true;
+  /** When the Markets quick check ran (ISO); the per-mint cache can make it up to 15 min old. */
+  checkedAt?: string;
 }
 
 type Cached = Omit<QuickItem, 'uiAmount'>;
@@ -221,7 +223,7 @@ export async function quickResults(mints: string[], deps: { rpc?: RpcLike; kv?: 
   const collected = await mapLimit(missing, CONCURRENCY, (m) => quickOne(m, deps.rpc));
   for (const [i, r] of collected.entries()) {
     const mint = missing[i];
-    const item = r.status === 'fulfilled' ? r.value.item : { ...empty(mint), error: true as const };
+    const item = { ...(r.status === 'fulfilled' ? r.value.item : { ...empty(mint), error: true as const }), checkedAt: new Date().toISOString() };
     out.set(mint, item);
     await kv.set(`quick:${mint}`, item, { ttlSec: r.status === 'fulfilled' ? r.value.ttlSec : PARTIAL_TTL_SEC }).catch(() => {});
   }
