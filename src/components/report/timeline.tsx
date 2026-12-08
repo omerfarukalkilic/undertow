@@ -48,10 +48,9 @@ export function Timeline({ events, signals, evidence, generatedAt, archived }: {
     return () => window.removeEventListener(SELECT_EVENT, on);
   }, [events]);
   const event = events[index];
-  const spike = events.findIndex(e=>e.kind==='volume_spike');
   const marks: ChartMark[] = events.map((e, i) => ({ at: e.at, severity: e.origin === 'agent' ? 'none' : severity(e), active: i === index,
     label: `${titles[e.kind]} · ${utcLong(e.at)}`, onSelect: () => select(i) }));
-  const chart = <VolumeLandscape evidence={evidence} generatedAt={generatedAt} archived={archived} marks={marks} onPeak={spike>=0?()=>select(spike):undefined}/>;
+  const chart = <VolumeLandscape evidence={evidence} generatedAt={generatedAt} archived={archived} marks={marks}/>;
   if (!event) {
     const missing = signals.filter(s => s.id.startsWith('event_') && s.status !== 'ok').length;
     return <div className="studio-grid"><div>{chart}</div><aside className="studio-paper"><h3>No detected events</h3>

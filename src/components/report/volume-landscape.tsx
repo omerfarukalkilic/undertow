@@ -30,8 +30,8 @@ export type ChartMark = { at: string; severity: string; label: string; active: b
 const hhmm = (t: number) => utcLong(new Date(t).toISOString()).slice(11, 16);
 const day = (t: number) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: '2-digit', timeZone: 'UTC' });
 
-export function VolumeLandscape({ evidence, generatedAt, archived, onPeak, marks = [] }: {
-  evidence: Evidence[]; generatedAt: string; archived: boolean; onPeak?: () => void; marks?: ChartMark[];
+export function VolumeLandscape({ evidence, generatedAt, archived, marks = [] }: {
+  evidence: Evidence[]; generatedAt: string; archived: boolean; marks?: ChartMark[];
 }) {
   const id = useId();
   const [range, setRange] = useState('7D');
@@ -85,9 +85,6 @@ export function VolumeLandscape({ evidence, generatedAt, archived, onPeak, marks
       {fitted && !archived && <small>Recorded since {day(shown[0].t)} {hhmm(shown[0].t)} UTC · {shown.length} h</small>}
       {archived && <small>Archived example</small>}</div>
     {!g || !view ? <p className="chart-empty">Hourly prices unavailable for this period.</p> :
-      archived && range === '7D' ? <><div key={'archive'+range} className="archive-wave" role="group" aria-label="Illustrated profile of the archived Jupiter volume spike">
-        <button disabled={!onPeak} onClick={onPeak} aria-label="Inspect volume spike">{formatUsd(Math.max(...shown.map(s=>s.volumeUsd)))}</button></div>
-        <small className="chart-note">Illustration of the recorded volume. The peak figure comes from the hourly data; switch to 24H for the recorded candles.</small></> :
       <svg key={'chart'+range} className="pv-chart" viewBox={`0 0 ${BOX.width} ${BOX.height + AXIS_H}`} role="img" aria-labelledby={`${id}-cap`}
         data-dir={g.changePct < 0 ? 'down' : 'up'}>
         <defs>
@@ -130,7 +127,7 @@ export function VolumeLandscape({ evidence, generatedAt, archived, onPeak, marks
         {view.tickIdx.map((i, k) => <text key={i} className="pv-time" x={view.cx(i)} y={BOX.height + 18}
           textAnchor={k === 0 ? 'start' : k === view.tickIdx.length - 1 ? 'end' : 'middle'} style={{ '--i': k } as CSSProperties}>{view.label(shown[i].t)}</text>)}
       </svg>}
-    {g && c && !(archived && range === '7D') && <label className="hour-reader">
+    {g && c && <label className="hour-reader">
       <span>{utcLong(new Date(c.t).toISOString())} · <b>C {formatPrice(c.close)}</b> · O {formatPrice(c.open)} H {formatPrice(c.high)} L {formatPrice(c.low)} · Vol {formatUsd(c.volumeUsd)}</span>
       <input aria-label="Inspect recorded hour" type="range" min="0" max={shown.length-1} value={active} onChange={e=>setHour(Number(e.target.value))}/></label>}
     {g && <p id={`${id}-cap`} className="sr-only">Hourly closes of the top pool in USD, {utcLong(new Date(g.first.t).toISOString())} to {utcLong(new Date(g.last.t).toISOString())}.
