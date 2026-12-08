@@ -288,7 +288,7 @@
    "status": "ok",
    "severity": "high",
    "value": 1,
-   "summary": "Price rose 119% to a peak, then fell 99% from it within 72 hours",
+   "summary": "Price rose 119% to a peak, then fell 99% from it; the rise and fall took 72 hours",
    "evidence": [
     "E13",
     "E33"
@@ -399,7 +399,7 @@
    "at": "2026-12-06T21:00:00.000Z",
    "kind": "pump_dump",
    "magnitude": 99.48053247120123,
-   "summary": "Price rose 119% to a peak, then fell 99% from it within 72 hours",
+   "summary": "Price rose 119% to a peak, then fell 99% from it; the rise and fall took 72 hours",
    "evidence": [
     "E13",
     "E39"
@@ -11718,7 +11718,7 @@
   {
    "id": "E33",
    "source": "derived:event_pump_dump",
-   "label": "Price rose 119% to a peak, then fell 99% from it within 72 hours",
+   "label": "Price rose 119% to a peak, then fell 99% from it; the rise and fall took 72 hours",
    "fetchedAt": "2026-12-07T11:23:08.912Z",
    "value": {
     "risePct": 118.67951157375191,
@@ -11807,7 +11807,7 @@
   {
    "id": "E39",
    "source": "derived:event:pump_dump",
-   "label": "pump_dump magnitude 99.48053247120123: Price rose 119% to a peak, then fell 99% from it within 72 hours",
+   "label": "pump_dump magnitude 99.48053247120123: Price rose 119% to a peak, then fell 99% from it; the rise and fall took 72 hours",
    "fetchedAt": "2026-12-07T11:23:08.912Z",
    "value": {
     "risePct": 118.67951157375191,
