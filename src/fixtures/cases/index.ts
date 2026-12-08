@@ -28,7 +28,7 @@ export const CASES: readonly CaseFile[] = [
   { slug: 'jesus', headline: 'Price rose 1,701% in the pool’s first hours, then fell 92%; holders went from 81 to 6,810 in a day.', result: asResult(jesus) },
   { slug: 'acr', headline: 'Holders went from 6 to 4,390 in 24h while the price rose 232%, then fell 93%.', result: asResult(acr) },
   { slug: 'vida', headline: 'Price rose 119%, then fell 99%; the busiest hour traded 264.1x the 7d hourly median.', result: asResult(vida) },
-  { slug: 'jup', headline: 'For contrast, an established token: still rated High, because one wallet made 23 sells in 58 minutes.', reference: true, result: asResult(jup) },
+  { slug: 'jup', headline: 'For contrast, an established token: still rated High; one of its signals: a wallet made 23 sells in 58 minutes.', reference: true, result: asResult(jup) },
 ];
 
 export function caseBySlug(slug: string): CaseFile | undefined {

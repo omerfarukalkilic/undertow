@@ -35,7 +35,7 @@ export function DepthHero({ scene, slug, archivedAt, search }: { scene: DepthSce
           <p className="depth-sub">
             {open ? (
               <>
-                from the peak, within {hours(s.dropHours)}.<br />
+                from the peak; the rise and fall took {hours(s.dropHours)}.<br />
                 <span>Underneath: {s.recorded} recorded events.</span>
               </>
             ) : (

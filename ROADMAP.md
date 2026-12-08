@@ -8,7 +8,7 @@ This roadmap is a plan, not a promise. Each item starts from a limit the current
 
 - **Code sets the risk level.** The AI explains it and cannot change it.
 - **The verifier checks every claim.** Each figure is compared with the record it cites. Claims that fail are dropped and shown as rejected, not hidden.
-- **No advice and no accusations.** Undertow never says buy, sell or hold, never calls a token safe, and never says who did what or why. It only says what the data shows.
+- **No advice and no accusations.** Undertow never says buy, sell or hold, never calls a token safe, and never judges anyone's intent. It only says what the data shows.
 - **Missing data is shown.** When a critical check is missing, the result is "Not rated", not a confident guess.
 
 ## Shipped (hackathon version, December 2026)

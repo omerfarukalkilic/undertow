@@ -244,7 +244,7 @@ export function detectEvents(s: TokenSnapshot, now: number = Date.now()): { even
         // skip p when a higher close inside the same swing exists (the true peak is reported instead)
         if (after.some((c) => c.t < dn.t && c.close > p.close)) continue;
         const rise = (p.close / lo.close - 1) * 100;
-        evs.push(mkEvent('pump_dump', p.t, drop, `Price rose ${num(rise, 0)}% to a peak, then fell ${num(drop, 0)}% from it within ${formatDuration(dn.t - lo.t)}`, candleEv, 'high', { risePct: rise, dropPct: drop, ...dur('duration', dn.t - lo.t) }));
+        evs.push(mkEvent('pump_dump', p.t, drop, `Price rose ${num(rise, 0)}% to a peak, then fell ${num(drop, 0)}% from it; the rise and fall took ${formatDuration(dn.t - lo.t)}`, candleEv, 'high', { risePct: rise, dropPct: drop, ...dur('duration', dn.t - lo.t) }));
         lastEnd = dn.t;
       }
     }

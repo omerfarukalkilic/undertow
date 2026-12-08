@@ -67,6 +67,8 @@ describe('detectEvents', () => {
     const s = base({ ohlcvHour: { items: closes.map((c, i) => candle(t0 + i * HOUR, c)).reverse(), evidenceId: 'E22' }, availability: { ...base().availability, ohlcv: 'ok' } });
     const r = detectEvents(s, NOW);
     expect(sig(r, 'event_pump_dump')).toMatchObject({ severity: 'high', value: 1 });
+    // the duration runs from the low before the rise to the bottom, and the text says so (not 'fell within N from the peak')
+    expect(r.events.find((e) => e.kind === 'pump_dump')!.summary).toMatch(/^Price rose 150% to a peak, then fell 60% from it; the rise and fall took 6 ?h/);
   });
 
   it('event summaries use the shared USD formatter (M1)', () => {

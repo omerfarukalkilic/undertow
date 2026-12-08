@@ -184,7 +184,7 @@ export function WatchList() {
       <p className="max-w-prose text-muted">
         {view.tokens.length} of {view.limit} tokens.{' '}
         {view.plan === 'pro'
-          ? 'Checked every day at 06:00 UTC; the header shows new changes.'
+          ? 'Checked by a daily job at 06:00 UTC (up to 60 tokens per run across all Pro lists); the header shows new changes.'
           : 'Checked when you open this page. Pro watches 12 tokens and checks them every day.'}{' '}
         Checks use code-computed signals only (no AI) and report a change once: a higher risk level, a signal that turned high or critical, or a
         new large sell, developer sell or liquidity drop.

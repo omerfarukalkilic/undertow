@@ -30,7 +30,7 @@ export default function Home() {
       <div className="home-cases-head">
         <h2 id="cases-h">Case files</h2>
         <p>
-          Real tokens, analysed and archived as the analysis came out, with the claims the verifier rejected. <Link href="/cases" className="text-accent underline underline-offset-2">All case files</Link>
+          Real tokens, analysed and archived as the analysis came out, with any claims the verifier rejected. <Link href="/cases" className="text-accent underline underline-offset-2">All case files</Link>
         </p>
       </div>
       <CaseCards cases={CASES} />

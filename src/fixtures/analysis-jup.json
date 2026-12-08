@@ -40,7 +40,7 @@
    "status": "ok",
    "severity": "none",
    "value": 3185862.318399999,
-   "summary": "Total liquidity is $3185862 across 20 pools",
+   "summary": "Total liquidity is $3.19M across 20 pools",
    "evidence": [
     "E2",
     "E3",
@@ -70,7 +70,7 @@
    "status": "ok",
    "severity": "none",
    "value": 1.3179717858798197,
-   "summary": "24h volume is 1.3x liquidity ($1853795 vs $1406551)",
+   "summary": "24h volume is 1.3x liquidity ($1.85M vs $1.41M)",
    "evidence": [
     "E2",
     "E31"
@@ -114,7 +114,7 @@
    "status": "ok",
    "severity": "medium",
    "value": 445.92485086003035,
-   "summary": "FDV is 445.9x liquidity ($1420655179 vs $3185862)",
+   "summary": "FDV is 445.9x liquidity ($1.42B vs $3.19M)",
    "evidence": [
     "E2",
     "E3",
@@ -2141,7 +2141,7 @@
   {
    "id": "E30",
    "source": "derived:liquidity",
-   "label": "Total liquidity is $3185862 across 20 pools",
+   "label": "Total liquidity is $3.19M across 20 pools",
    "fetchedAt": "2026-12-06T13:55:20.343Z",
    "value": {
     "value": 3185862.318399999,
@@ -2165,7 +2165,7 @@
   {
    "id": "E31",
    "source": "derived:vol_liq_ratio",
-   "label": "24h volume is 1.3x liquidity ($1853795 vs $1406551)",
+   "label": "24h volume is 1.3x liquidity ($1.85M vs $1.41M)",
    "fetchedAt": "2026-12-06T13:55:20.343Z",
    "value": {
     "value": 1.3179717858798197,
@@ -2213,7 +2213,7 @@
   {
    "id": "E35",
    "source": "derived:fdv_liq_ratio",
-   "label": "FDV is 445.9x liquidity ($1420655179 vs $3185862)",
+   "label": "FDV is 445.9x liquidity ($1.42B vs $3.19M)",
    "fetchedAt": "2026-12-06T13:55:20.343Z",
    "value": {
     "value": 445.92485086003035,
