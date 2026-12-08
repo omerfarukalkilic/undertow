@@ -10,8 +10,8 @@ export default function RouteError({ error, retry }: { error: unknown; retry: ()
     console.error('[ui] render error', error instanceof Error ? error.message : '');
   }, [error]);
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight">This page could not be shown</h1>
+    <div className="max-w-3xl space-y-4">
+      <h1 className="page-title">This page could not be shown</h1>
       <Notice
         tone="error"
         title="Something on this page failed to render"

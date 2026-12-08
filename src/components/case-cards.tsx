@@ -21,8 +21,9 @@ export function CaseCards({ cases, headingLevel = 'h3' }: { cases: readonly Case
         return (
           <li key={slug} className={reference ? 'case-card case-card-reference' : 'case-card'} data-level={result.level.toLowerCase()}>
             {g && (
+              // coloured by the drawn line (first close to last close), not by the launch candle's open
               <svg className="case-spark" viewBox={`0 0 ${SPARK.width} ${SPARK.height}`} preserveAspectRatio="none" aria-hidden="true"
-                data-dir={g.changePct < 0 ? 'down' : 'up'}>
+                data-dir={g.last.close < g.first.close ? 'down' : 'up'}>
                 <defs>
                   <linearGradient id={`spark-${slug}`} x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0" className="pv-stop" stopOpacity=".28" /><stop offset="1" className="pv-stop" stopOpacity="0" />

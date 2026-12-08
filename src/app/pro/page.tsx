@@ -31,10 +31,10 @@ export default function ProPage() {
         </p>
       </div>
 
-      <table className="plan-table w-full border-collapse text-left">
+      <table className="plan-table w-full text-left">
         <caption className="sr-only">Free and Pro plans compared</caption>
         <thead>
-          <tr className="border-b border-rule">
+          <tr>
             <th scope="col" className="py-2 pr-4 font-normal text-muted">
               <span className="sr-only">Feature</span>
             </th>
@@ -48,7 +48,7 @@ export default function ProPage() {
         </thead>
         <tbody>
           {ROWS.map((r) => (
-            <tr key={r.label} className="border-b border-rule">
+            <tr key={r.label}>
               <th scope="row" className="py-3 pr-4 font-normal">
                 {r.label}
               </th>
@@ -56,7 +56,7 @@ export default function ProPage() {
               <td className="py-3 font-medium tabular-nums">{r.pro}</td>
             </tr>
           ))}
-          <tr className="border-b border-rule">
+          <tr>
             <th scope="row" className="py-3 pr-4 font-normal">
               Price
             </th>

@@ -28,8 +28,8 @@ async function Report({ params, searchParams }: Pick<PageProps<"/token/[mint]">,
   const { mint } = await params;
   if (!isAddress(mint)) {
     return (
-      <div className="space-y-4">
-        <h1 className="text-2xl font-bold tracking-tight">Token analysis</h1>
+      <div className="max-w-3xl space-y-4">
+        <h1 className="page-title">Token analysis</h1>
         <Notice tone="error" title="This is not a valid Solana address" actions={<LinkButton href="/">Search by name</LinkButton>}>
           A Solana mint address is 32 to 44 letters and digits. Copy it from the project’s official site or search for the token by name.
         </Notice>

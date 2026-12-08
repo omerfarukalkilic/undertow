@@ -136,8 +136,6 @@ main:has(.report-workspace) { max-width:100%;padding:0; }
 .chart-tools h2,.event-list h2 {font-size:clamp(18px,1.6vw,25px);font-weight:530;}
 .chart-tools small {margin-left:auto;color:var(--muted);font-size:.76rem;}
 .chart-tools select {background:var(--background);border:1px solid var(--border);border-radius:4px;padding:3px 6px;cursor:pointer;}
-.chart-axis {display:flex;justify-content:space-between;gap:4px;padding:5px 3% 18px;color:#ccdbd9;font-size:clamp(12px,1.1vw,15px);}
-.chart-axis span:before {content:'';height:7px;width:1px;background:var(--border);display:block;margin:0 auto 5px;}
 .hour-reader {display:grid;gap:8px;padding:4px 3% 15px;font-size:.8rem;color:var(--muted);}
 .hour-reader input {accent-color:var(--accent)}.chart-empty {padding:4rem 3%;color:var(--muted)}
 .event-list {padding:14px 2.6% 18px;border-top:1px solid var(--rule);}
@@ -239,13 +237,13 @@ main:has(.report-workspace) { max-width:100%;padding:0; }
 .record-detail {overflow-wrap:anywhere;margin-top:20px}.record-detail h3 {font-weight:550;margin-bottom:10px;}
 .record-detail pre {max-height:38vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:var(--surface);padding:12px;margin:12px 0;}
 .record-detail summary,.record-stack form button {cursor:pointer}
-.wallet-workspace {}.wallet-workspace form {max-width:44rem}
+.wallet-workspace form {max-width:44rem}
 .holdings-grid {border:1px solid var(--rule);}.wallet-holdings {padding:16px 2.6%;}
 .wallet-holdings button,.hold-head {grid-template-columns:1.2fr 1fr 1fr;overflow-wrap:anywhere;}
 .wallet-holdings button {cursor:pointer}.wallet-holdings button[aria-pressed=true] {background:var(--highlight);box-shadow:inset 2px 0 var(--accent);}
 .holding-detail {padding-top:20px;display:grid;gap:20px;}.hold-head,.paper-kicker {font-size:.88rem;}
 @media(max-width:820px){.studio-header{flex-wrap:wrap}.studio-grid{grid-template-columns:minmax(0,1.65fr) minmax(220px,1fr)}.studio-brand{border:0}.studio-search{min-width:155px}}
-@media(max-width:640px){.studio-header{display:grid;grid-template-columns:1fr auto;gap:10px;padding:12px 16px}.studio-header nav{grid-column:1;grid-row:2;font-size:14px}.studio-wallet-action,.studio-header>span{grid-column:2;grid-row:1}.studio-search{grid-column:2;grid-row:2;width:100%;min-width:0;max-width:180px}.studio-search form button{padding:4px 8px;font-size:.8rem}.studio-search input{font-size:.8rem}.studio-connect{padding:6px 9px}.studio-grid{grid-template-columns:1fr}.studio-title{padding:14px 16px;gap:10px}.studio-token{width:32px;height:32px}.studio-network{padding-left:9px}.studio-paper{padding:22px}.event-list button{font-size:.87rem;gap:7px}.chart-axis span:nth-child(even){visibility:hidden}.wallet-holdings button,.hold-head{font-size:14px}}
+@media(max-width:640px){.studio-header{display:grid;grid-template-columns:1fr auto;gap:10px;padding:12px 16px}.studio-header nav{grid-column:1;grid-row:2;font-size:14px}.studio-wallet-action,.studio-header>span{grid-column:2;grid-row:1}.studio-search{grid-column:2;grid-row:2;width:100%;min-width:0;max-width:180px}.studio-search form button{padding:4px 8px;font-size:.8rem}.studio-search input{font-size:.8rem}.studio-connect{padding:6px 9px}.studio-grid{grid-template-columns:1fr}.studio-title{padding:14px 16px;gap:10px}.studio-token{width:32px;height:32px}.studio-network{padding-left:9px}.studio-paper{padding:22px}.event-list button{font-size:.87rem;gap:7px}.wallet-holdings button,.hold-head{font-size:14px}}
 
 /* Home: what the tool does, then search, then the archived example. */
 .home-intro {padding:clamp(32px,5vw,72px) 2% clamp(28px,4vw,56px);border-bottom:1px solid var(--rule);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:end;}
@@ -259,7 +257,6 @@ main:has(.report-workspace) { max-width:100%;padding:0; }
 /* case files */
 .case-cards {display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;}
 .case-card {display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid var(--rule);border-radius:6px;background:var(--surface);position:relative;}
-.case-card:hover,.case-card:focus-within {border-color:var(--accent);}
 .case-card-reference {border-style:dashed;}
 .case-card-top {display:flex;justify-content:space-between;align-items:center;gap:8px;}
 .case-card-title {font-size:1.125rem;font-weight:600;letter-spacing:-.01em;}
@@ -284,7 +281,6 @@ main:has(.report-workspace) { max-width:100%;padding:0; }
 .markets-table th, .markets-table td {padding:10px 12px;border-bottom:1px solid var(--rule);text-align:left;white-space:nowrap;}
 .markets-table thead th {font-weight:500;color:var(--muted);font-size:.8125rem;background:var(--surface);position:sticky;top:0;}
 .markets-table tbody tr:last-child th, .markets-table tbody tr:last-child td {border-bottom:none;}
-.markets-table tbody tr:hover {background:var(--highlight);}
 .markets-table .num {text-align:right;font-family:var(--font-mono, ui-monospace, monospace);font-variant-numeric:tabular-nums;}
 .markets-table tbody th {font-weight:400;}
 .markets-token {display:inline-flex;align-items:baseline;gap:8px;min-height:32px;align-items:center;}
@@ -496,6 +492,7 @@ main:has(.token-state) {max-width:100%;padding:0;}
 .pv-pin:hover .pv-pin-ring,.pv-pin:focus-visible .pv-pin-ring {stroke-opacity:1;stroke-width:2}
 .pv-pin[aria-pressed=true] .pv-pin-ring {stroke:var(--foreground);stroke-opacity:1;stroke-width:2}
 .pv-pin[aria-pressed=true] line {stroke-opacity:.8}
+.pv-pin:focus-visible .pv-pin-ring {stroke:var(--accent);stroke-width:3;stroke-opacity:1}
 .pv-pin :is(.pv-pin-ring,.pv-pin-dot) {transform-box:fill-box;transform-origin:center}
 .hour-reader b {color:var(--foreground);font-weight:600}
 /* entrance: the line draws left to right, volume rises under it, the pins land as the line reaches them.
@@ -589,6 +586,7 @@ section.home-example p a {color:var(--accent)}
 .plan-table tr>:last-child {background:rgb(230 250 113/.045);box-shadow:inset 1px 0 0 rgb(230 250 113/.18)}
 .plan-table thead th {padding-block:14px;font:700 1.05rem var(--font-display)}
 .plan-table thead th:last-child {color:var(--accent)}
+.plan-table th,.plan-table td {border-bottom:1px solid var(--rule)}
 .plan-table tbody tr:last-child>* {border-bottom:0}
 .plan-pay {max-width:44rem}
 /* watchlist: the inbox and the watched tokens as two water panels, side by side when there is room */
