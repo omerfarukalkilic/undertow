@@ -9,7 +9,7 @@ import { priceCard, usageCostUsd } from '@/lib/store/limits';
 import { verifyClaims } from '@/lib/verify';
 import { buildAskSystemPrompt, buildAskUserMessage, MAX_ASK_TOOL_CALLS } from './prompt';
 import { claimSchema, type Claim, type VerifiedReport } from './report-schema';
-import { type AgentUsage, type AnthropicLike, buildDigest, getClient, type TraceEntry, usageOf } from './run';
+import { type AgentUsage, type AnthropicLike, buildDigest, feedbackText, getClient, type TraceEntry, usageOf } from './run';
 import { dataTools, formatIssues, inputSchema, runTool } from './tools';
 
 /*
@@ -33,6 +33,9 @@ const SUBMIT = 'submit_answer';
 const TOOL_LIMIT_RESULT = 'TOOL_LIMIT_REACHED: call submit_answer now';
 const NOT_EXECUTED = 'NOT_EXECUTED';
 const REMINDER = 'You have not called submit_answer. Answer now by calling submit_answer; do not write it as text.';
+const FEEDBACK_END = 'Call submit_answer again with the full answer. Keep the claims that passed unchanged; fix or remove the listed ones. Do not call any data tool.';
+// a verifier-feedback round starts only while there is time for one more call before the deadline
+const FEEDBACK_BY_MS = 35_000;
 
 export const DECLINED = ['advice', 'off_topic', 'no_data'] as const;
 export type AskDeclined = (typeof DECLINED)[number];
@@ -117,10 +120,15 @@ export async function runAsk(input: AskInput): Promise<AskResult> {
   let toolCalls = 0;
   let reminded = false;
   let corrected = false;
+  // one verifier-feedback round, like the report agent: the first draft is the fallback if anything fails after it
+  let firstDraft: AskAnswer | null = null;
   let sinceChars = JSON.stringify({ system, tools, messages }).length;
   let lastTokens = 0;
 
-  const done = (answer: AskAnswer | null, error?: AskError): AskResult => (error ? { answer, error, costUsd, usage } : { answer, costUsd, usage });
+  const done = (answer: AskAnswer | null, error?: AskError): AskResult => {
+    if (!answer && firstDraft) return { answer: firstDraft, costUsd, usage };
+    return error ? { answer, error, costUsd, usage } : { answer, costUsd, usage };
+  };
   // worst case of the next call: every input token at the full rate, full max_tokens out
   const worst = () => {
     const tokens = lastTokens + sinceChars / CHARS_PER_TOKEN;
@@ -180,7 +188,20 @@ export async function runAsk(input: AskInput): Promise<AskResult> {
         const cited = new Set(verified.claims.flatMap((c) => c.figures.map((f) => f.evidence as string)));
         for (const c of verified.claims) for (const m of c.text.matchAll(/\bE[1-9]\d*\b/g)) cited.add(m[0]);
         const evidence = store.list().slice(baseCount).filter((e) => cited.has(e.id));
-        return done({ claims: verified.claims, ...(declined ? { declined } : {}), rejected: verified.rejected, evidence, trace });
+        const answer: AskAnswer = { claims: verified.claims, ...(declined ? { declined } : {}), rejected: verified.rejected, evidence, trace };
+        // the rewrite is kept only if it keeps at least as many claims: a worse one never replaces a better first draft
+        if (firstDraft) return done(answer.claims.length >= firstDraft.claims.length ? answer : firstDraft);
+        if (!declined && verified.rejected.length > 0 && now() - startedAt < FEEDBACK_BY_MS) {
+          firstDraft = answer;
+          const content: Anthropic.ToolResultBlockParam[] = uses.map((b) =>
+            b.id === submit.id
+              ? { type: 'tool_result', tool_use_id: b.id, is_error: true, content: feedbackText(verified.rejected, FEEDBACK_END) }
+              : { type: 'tool_result', tool_use_id: b.id, is_error: true, content: NOT_EXECUTED },
+          );
+          append({ role: 'user', content });
+          continue;
+        }
+        return done(answer);
       }
     }
 
@@ -201,7 +222,7 @@ export async function runAsk(input: AskInput): Promise<AskResult> {
         corrected = true;
         const parsed = answerSchema.safeParse(b.input);
         results.push({ type: 'tool_result', tool_use_id: b.id, is_error: true, content: parsed.success ? NOT_EXECUTED : formatIssues(parsed.error) });
-      } else if (toolCalls >= MAX_ASK_TOOL_CALLS || now() - startedAt > TOOL_DEADLINE_MS) {
+      } else if (firstDraft || toolCalls >= MAX_ASK_TOOL_CALLS || now() - startedAt > TOOL_DEADLINE_MS) {
         results.push({ type: 'tool_result', tool_use_id: b.id, is_error: true, content: TOOL_LIMIT_RESULT });
       } else {
         toolCalls += 1;

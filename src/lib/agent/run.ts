@@ -155,13 +155,13 @@ function fixHint(r: VerifiedReport['rejected'][number]): string {
   return 'give this number a figure with the same value, or remove it; clock times and dates must not be written in text, and a duration other than the standard windows (24h, 7d, "24 hours", "7 days") needs a figure or must be removed';
 }
 
-function feedbackText(rejected: VerifiedReport['rejected']): string {
+export function feedbackText(rejected: VerifiedReport['rejected'], end = FEEDBACK_END): string {
   const lines = rejected.map((r, i) => {
     const claim = escapeUntrusted(r.claim.length > CLAIM_CHARS ? `${r.claim.slice(0, CLAIM_CHARS - 1)}…` : r.claim);
     const detail = r.detail ? ` (${escapeUntrusted(r.detail)})` : '';
     return `${i + 1}. "${claim}" -> ${r.reason}${detail}: ${fixHint(r)}`;
   });
-  return `VERIFICATION_FAILED: ${rejected.length} claim(s) were rejected by the evidence verifier:\n${lines.join('\n')}\n${FEEDBACK_END}`;
+  return `VERIFICATION_FAILED: ${rejected.length} claim(s) were rejected by the evidence verifier:\n${lines.join('\n')}\n${end}`;
 }
 
 export const usageOf = (u: Anthropic.Usage) => ({

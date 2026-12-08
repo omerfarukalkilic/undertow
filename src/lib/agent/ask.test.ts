@@ -56,6 +56,66 @@ describe('runAsk', () => {
     expect(out.answer?.rejected.map((r) => r.reason).sort()).toEqual(['advice', 'value_mismatch']);
   });
 
+  describe('verifier feedback', () => {
+    const unbacked = { text: `${goodClaim.text} It took 17 hours.`, figures: goodClaim.figures };
+    const other = result.report!.keyPoints[0];
+
+    it('sends the rejected claims back once and keeps the fixed answer', async () => {
+      const { client, requests } = fake([
+        msg([use('submit_answer', { claims: [other, unbacked] })]),
+        msg([use('submit_answer', { claims: [other, goodClaim] })]),
+      ]);
+      const out = await runAsk({ result, question: 'q', client });
+      expect(out.error).toBeUndefined();
+      expect(out.answer?.claims.map((c) => c.text)).toEqual([other.text, goodClaim.text]);
+      expect(out.answer?.rejected).toEqual([]);
+      const back = requests[1].messages.at(-1)!.content as Anthropic.ToolResultBlockParam[];
+      expect(back[0]).toMatchObject({ is_error: true });
+      expect(back[0].content).toMatch(/^VERIFICATION_FAILED: 1 claim/);
+      expect(back[0].content).toMatch(/submit_answer/);
+      expect(back[0].content).not.toMatch(/submit_report/);
+    });
+
+    it('keeps the first draft when the rewrite keeps fewer claims', async () => {
+      const { client } = fake([
+        msg([use('submit_answer', { claims: [other, unbacked] })]),
+        msg([use('submit_answer', { claims: [unbacked] })]),
+      ]);
+      const out = await runAsk({ result, question: 'q', client });
+      expect(out.answer?.claims.map((c) => c.text)).toEqual([other.text]);
+      expect(out.answer?.rejected.map((r) => r.reason)).toEqual(['unbacked_number']);
+    });
+
+    it('returns the first draft without an error when the second call fails', async () => {
+      const { client } = fake([msg([use('submit_answer', { claims: [other, unbacked] })])]);
+      const out = await runAsk({ result, question: 'q', client });
+      expect(out.error).toBeUndefined();
+      expect(out.answer?.claims.map((c) => c.text)).toEqual([other.text]);
+    });
+
+    it('refuses data tools after the feedback', async () => {
+      const { client, requests } = fake([
+        msg([use('submit_answer', { claims: [unbacked] })]),
+        msg([use('get_pool_details', { pool: 'NOTAPOOL' })]),
+        msg([use('submit_answer', { claims: [goodClaim] })]),
+      ]);
+      const out = await runAsk({ result, question: 'q', client });
+      expect(out.answer?.claims.map((c) => c.text)).toEqual([goodClaim.text]);
+      expect(out.answer?.trace).toEqual([]);
+      const refused = requests[2].messages.at(-1)!.content as Anthropic.ToolResultBlockParam[];
+      expect(refused[0].content).toMatch(/TOOL_LIMIT/);
+    });
+
+    it('gives no feedback round late in the time budget', async () => {
+      let t = 0;
+      const inner = fake([msg([use('submit_answer', { claims: [other, unbacked] })])]);
+      const client: AnthropicLike = { messages: { create: async (p) => ((t += 40_000), inner.client.messages.create(p)) } };
+      const out = await runAsk({ result, question: 'q', client, now: () => t });
+      expect(inner.requests).toHaveLength(1);
+      expect(out.answer?.claims.map((c) => c.text)).toEqual([other.text]);
+    });
+  });
+
   it('passes a decline through with no claims', async () => {
     const { client } = fake([msg([use('submit_answer', { claims: [], declined: 'advice' })])]);
     const out = await runAsk({ result, question: 'Should I buy?', client });
