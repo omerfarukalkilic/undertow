@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { type ReactNode, useId, useState } from 'react';
+import { type CSSProperties, type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react';
 import { LevelBadge } from '@/components/level-badge';
-import { type DepthScene, SCENE_H, SCENE_W } from '@/lib/depth-scene';
+import { type DepthScene, SCENE_H } from '@/lib/depth-scene';
 import { utcLong } from '@/lib/format';
 
 const pct = (n: number) => Math.round(n).toLocaleString('en-US') + '%';
@@ -14,15 +14,42 @@ const SEV_LABEL = { medium: 'Medium', high: 'High', critical: 'Critical' } as co
  * Home hero: an archived case shown as surface (the price people saw, up to its peak) and depth (what the data recorded
  * underneath). "Look underneath" draws the fall and lowers the events to depths set by their severity. Every figure and
  * label comes from the case (lib/depth-scene); the page passes the search box in.
+ * `scenes` is the same case at several widths, narrowest first. The scene's height follows the viewport height (it must
+ * fit the first screen), so on a wide, short screen the narrow scene leaves empty margins; after mount the widest scene
+ * that still fits beside the copy is used. The server renders the narrowest.
  */
-export function DepthHero({ scene, slug, archivedAt, search }: { scene: DepthScene; slug: string; archivedAt: string; search: ReactNode }) {
+export function DepthHero({ scenes, slug, archivedAt, search }: { scenes: DepthScene[]; slug: string; archivedAt: string; search: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const [pick, setPick] = useState(0);
+  const ref = useRef<HTMLElement>(null);
   const id = useId();
   const deepId = `${id}-deep`;
-  const s = scene;
-  const fogLeft = ((s.peak.x + 8) / SCENE_W) * 100;
+  const s = scenes[pick];
+  const fogLeft = ((s.peak.x + 8) / s.width) * 100;
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const choose = () => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const cs = getComputedStyle(el);
+      const inner = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      // scene height = viewport height - 120px (as in the CSS), a 64px gap, and at least 34rem left for the copy
+      const room = inner - 64 - 34 * rem - 8;
+      const h = window.innerHeight - 120;
+      let i = 0;
+      if (window.matchMedia('(min-width:1024px)').matches) scenes.forEach((sc, k) => { if ((h * sc.width) / SCENE_H <= room) i = k; });
+      setPick(i);
+    };
+    choose();
+    const ro = new ResizeObserver(choose);
+    ro.observe(el);
+    window.addEventListener('resize', choose);
+    return () => { ro.disconnect(); window.removeEventListener('resize', choose); };
+  }, [scenes]);
+
   return (
-    <section className="depth-hero" data-open={open || undefined} aria-labelledby={`${id}-h`}>
+    <section ref={ref} className="depth-hero" data-open={open || undefined} aria-labelledby={`${id}-h`} style={{ '--sw': s.width } as CSSProperties}>
       <div className="depth-copy">
         <h1 id={`${id}-h`}>
           The chart shows the surface. <em>Undertow shows the current.</em>
@@ -60,7 +87,7 @@ export function DepthHero({ scene, slug, archivedAt, search }: { scene: DepthSce
       </div>
 
       <div className="depth-scene">
-        <svg viewBox={`0 0 ${SCENE_W} ${SCENE_H}`} role="img" aria-label={`Hourly price of ${s.name ?? s.symbol}, log scale${open ? ', with the recorded events below it by severity' : ', up to its peak'}`}>
+        <svg viewBox={`0 0 ${s.width} ${SCENE_H}`} role="img" aria-label={`Hourly price of ${s.name ?? s.symbol}, log scale${open ? ', with the recorded events below it by severity' : ', up to its peak'}`}>
           <defs>
             <linearGradient id={`${id}-rise`} x1="0" y1="0" x2="0" y2="1">
               <stop stopColor="var(--accent)" stopOpacity=".26" />
@@ -78,13 +105,13 @@ export function DepthHero({ scene, slug, archivedAt, search }: { scene: DepthSce
               <feGaussianBlur stdDeviation="6" />
             </filter>
           </defs>
-          <rect className="depth-water" x="0" y={s.waterline} width={SCENE_W} height={SCENE_H - s.waterline} rx="12" fill={`url(#${id}-deep)`} />
-          <line className="depth-line" x1="0" x2={SCENE_W} y1={s.waterline} y2={s.waterline} />
+          <rect className="depth-water" x="0" y={s.waterline} width={s.width} height={SCENE_H - s.waterline} rx="12" fill={`url(#${id}-deep)`} />
+          <line className="depth-line" x1="0" x2={s.width} y1={s.waterline} y2={s.waterline} />
           <path className="depth-volume" d={s.volume} />
           <g className="depth-below">
             {s.lanes.map((l) => (
               <g key={l.severity} className={`depth-lane depth-${l.severity}`}>
-                <line x1="72" x2={SCENE_W} y1={l.y} y2={l.y} />
+                <line x1="72" x2={s.width} y1={l.y} y2={l.y} />
                 <text x="8" y={l.y + 4}>
                   {l.severity}
                 </text>
@@ -122,7 +149,7 @@ export function DepthHero({ scene, slug, archivedAt, search }: { scene: DepthSce
         </div>
         <ol id={deepId} className="depth-cards" aria-hidden={!open} aria-label="Recorded events, worst of each kind">
           {s.cards.map((c) => (
-            <li key={c.events[0].kind} className={`depth-card depth-${c.severity}`} style={{ left: `${c.left}%`, top: `${c.top}%` }}>
+            <li key={c.events[0].kind} className={`depth-card depth-${c.severity}`} style={{ left: `${c.left}%`, top: `${c.top}%`, '--cw': `${(s.cardShare * 100).toFixed(2)}%` } as CSSProperties}>
               {c.events.map((e) => (
                 <p key={e.kind}>
                   <time dateTime={e.at}>{utcLong(e.at)}</time>

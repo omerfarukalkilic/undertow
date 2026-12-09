@@ -9,10 +9,14 @@ import { smoothPath } from '@/lib/smooth-path';
  * Below it: the case's code events, each hanging from its hour on the price line down to a depth set by its severity
  * (medium shallow, critical deepest). Only figures from the case itself are used: the price and volume come from its
  * hourly OHLCV evidence, every label is the event's own summary, and the big numbers are the pump_dump event's details.
- * Coordinates are in a fixed viewBox (W x H) so the SVG scales uniformly; cards are placed in % of the same box.
+ * Coordinates are in a viewBox (width x SCENE_H) so the SVG scales uniformly; cards are placed in % of the same box.
+ * The height is fixed; the width is a parameter, so a wide screen gets a longer time axis instead of empty margins.
  */
 
+/** the default (narrowest) scene width; wider ones keep the same height and stretch the time axis */
 export const SCENE_W = 760;
+/** widths the page renders for, narrowest first */
+export const SCENE_WIDTHS = [760, 960, 1200, 1500] as const;
 export const SCENE_H = 720;
 const WATERLINE = 330;
 const SURFACE_TOP = 24;
@@ -20,9 +24,9 @@ const SURFACE_BOTTOM = WATERLINE - 16;
 // lanes far enough apart that a two-event card in one lane clears the next lane's cards
 const DEPTH: Record<DeepSeverity, number> = { medium: 400, high: 540, critical: 645 };
 const LEFT = 120; // room for the depth gauge labels
-const RIGHT = SCENE_W - 16;
-/** width of an event card as a share of the scene (CSS uses the same value) */
+/** width of an event card as a share of the default scene; in scene units it is the same at every width */
 export const CARD_SHARE = 0.34;
+const CARD_W = CARD_SHARE * SCENE_W;
 
 export type DeepSeverity = 'medium' | 'high' | 'critical';
 const RANK: Record<Severity, number> = { none: 0, low: 1, medium: 2, high: 3, critical: 4 };
@@ -48,6 +52,10 @@ export interface SceneCard {
 }
 
 export interface DepthScene {
+  /** viewBox width; the height is always SCENE_H */
+  width: number;
+  /** an event card's width as a share of this scene */
+  cardShare: number;
   name: string | null;
   symbol: string | null;
   level: RiskLevel | null;
@@ -101,13 +109,13 @@ export function deepEvents(timeline: readonly TimelineEvent[]): TimelineEvent[] 
 export const CARD_ENTRY_H = 62;
 const CARD_PAD_H = 14;
 const GAP = 0.02;
-/** the depth gauge's labels sit left of this share of the scene; a moved card never covers them */
-const LANE_LABELS = 80 / SCENE_W;
+/** the depth gauge's labels sit left of this many scene units; a moved card never covers them */
+const LANE_LABELS = 80;
 
 /** A card's box in scene fractions: [left, top, right, bottom]. */
-export function cardBox(c: SceneCard): [number, number, number, number] {
+export function cardBox(c: SceneCard, width: number = SCENE_W): [number, number, number, number] {
   const top = c.top / 100;
-  return [c.left / 100, top, c.left / 100 + CARD_SHARE, top + (c.events.length * CARD_ENTRY_H + CARD_PAD_H) / SCENE_H];
+  return [c.left / 100, top, c.left / 100 + CARD_W / width, top + (c.events.length * CARD_ENTRY_H + CARD_PAD_H) / SCENE_H];
 }
 const hits = (a: number[], b: number[]) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 
@@ -116,30 +124,33 @@ const hits = (a: number[], b: number[]) => a[0] < b[2] && b[0] < a[2] && a[1] < 
  * another depth to make room. A card sits right of its first event (left of it near the right edge); if it would cover
  * a card of another lane, it moves to the other side of its event when that side is free and inside the scene.
  */
-export function placeCards(events: readonly SceneEvent[]): SceneCard[] {
-  const right = (x: number) => x / SCENE_W + GAP;
-  const left = (x: number) => x / SCENE_W - GAP - CARD_SHARE;
-  const first = (x: number) => (right(x) + CARD_SHARE > 1 ? left(x) : right(x));
+export function placeCards(events: readonly SceneEvent[], width: number = SCENE_W): SceneCard[] {
+  const share = CARD_W / width, gap = (GAP * SCENE_W) / width;
+  const right = (x: number) => x / width + gap;
+  const left = (x: number) => x / width - gap - share;
+  const first = (x: number) => (right(x) + share > 1 ? left(x) : right(x));
   const cards: SceneCard[] = [];
   for (const e of events) {
     const at = first(e.x);
-    const hit = cards.find((c) => c.severity === e.severity && Math.abs(c.left / 100 - at) < CARD_SHARE + GAP);
+    const hit = cards.find((c) => c.severity === e.severity && Math.abs(c.left / 100 - at) < share + gap);
     if (hit) hit.events.push(e);
     else cards.push({ severity: e.severity, left: r1(at * 100), top: r1(((e.depthY - 14) / SCENE_H) * 100), events: [e] });
   }
   for (const c of cards) {
     const others = cards.filter((o) => o !== c && o.severity !== c.severity);
-    if (!others.some((o) => hits(cardBox(c), cardBox(o)))) continue;
+    const box = (k: SceneCard) => cardBox(k, width);
+    if (!others.some((o) => hits(box(c), box(o)))) continue;
     const x = c.events[0].x;
     const alt = c.left / 100 === r1(right(x) * 100) / 100 ? left(x) : right(x);
     const moved = { ...c, left: r1(alt * 100) };
-    if (alt >= LANE_LABELS && alt + CARD_SHARE <= 1 && !others.some((o) => hits(cardBox(moved), cardBox(o)))) c.left = moved.left;
+    if (alt >= LANE_LABELS / width && alt + share <= 1 && !others.some((o) => hits(box(moved), box(o)))) c.left = moved.left;
   }
   return cards;
 }
 
 /** null when the case has no hourly prices or no pump_dump event to split the surface at. */
-export function depthScene(result: AnalysisResult): DepthScene | null {
+export function depthScene(result: AnalysisResult, width: number = SCENE_W): DepthScene | null {
+  const RIGHT = width - 16;
   const hours = hourly(result);
   const pump = result.timeline.find((e) => e.kind === 'pump_dump' && e.origin === 'code' && e.details);
   if (hours.length < 3 || !pump?.details) return null;
@@ -167,6 +178,8 @@ export function depthScene(result: AnalysisResult): DepthScene | null {
   });
   const drain = result.timeline.find((e) => e.kind === 'new_pool_drain' && e.origin === 'code');
   return {
+    width,
+    cardShare: CARD_W / width,
     name: result.name,
     symbol: result.symbol ?? null,
     level: result.level,
@@ -179,7 +192,7 @@ export function depthScene(result: AnalysisResult): DepthScene | null {
     peak: { x: r1(pts[peakI][0]), y: r1(pts[peakI][1]), at: pump.at },
     lanes: (['medium', 'high', 'critical'] as const).map((severity) => ({ severity, y: DEPTH[severity] })),
     events,
-    cards: placeCards(events),
+    cards: placeCards(events, width),
     recorded: result.timeline.filter((e) => e.origin === 'code').length,
     risePct: pump.details.risePct,
     dropPct: pump.details.dropPct,

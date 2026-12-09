@@ -277,6 +277,8 @@ main:has(.report-workspace) { max-width:100%;padding:0; }
 .markets-tabs a:hover {color:var(--foreground);}
 .markets-tabs a[aria-current="page"] {color:var(--foreground);border-bottom-color:var(--accent);}
 .markets-scroll {overflow-x:auto;border:1px solid var(--rule);border-radius:8px;}
+/* a grid item defaults to min-width:auto, which would let a wide table widen the page instead of scrolling in its box */
+.home-cases > * {min-width:0;}
 .markets-table {width:100%;min-width:860px;border-collapse:collapse;font-size:.875rem;}
 .markets-table th, .markets-table td {padding:10px 12px;border-bottom:1px solid var(--rule);text-align:left;white-space:nowrap;}
 .markets-table thead th {font-weight:500;color:var(--muted);font-size:.8125rem;background:var(--surface);position:sticky;top:0;}
@@ -373,7 +375,7 @@ main:has(.token-state) {max-width:100%;padding:0;}
 .depth-note {margin-top:.6rem;font-size:.8rem;color:var(--muted);}
 .depth-verdict {margin-top:1.5rem;display:flex;gap:.8rem;align-items:center;font-size:.9rem;color:var(--muted);max-width:30rem;}
 .depth-verdict a {color:var(--accent);text-decoration:underline;text-underline-offset:3px;}
-.depth-scene {position:relative;aspect-ratio:760/720;}
+.depth-scene {position:relative;aspect-ratio:var(--sw,760)/720;}
 .depth-scene svg {position:absolute;inset:0;width:100%;height:100%;overflow:visible;}
 .depth-line {stroke:var(--aqua);stroke-opacity:.5;transition:stroke-opacity .6s;}
 .depth-water {opacity:.55;transition:opacity .6s;}
@@ -408,8 +410,9 @@ main:has(.token-state) {max-width:100%;padding:0;}
 .depth-card p {color:var(--foreground);}
 .depth-card p + p {border-top:1px solid #1d3236;margin-top:.4rem;padding-top:.4rem;}
 .depth-card time {display:block;font:500 .68rem var(--font-mono);color:var(--muted);}
-@media (min-width:1024px){.depth-card{position:absolute;width:34%;}}
-@media (max-width:1023px){.depth-scene{aspect-ratio:auto;}.depth-scene svg{position:relative;aspect-ratio:760/720;height:auto;}.depth-cards{display:grid;gap:.5rem;margin-top:1rem;}.depth-teaser{position:static;margin-top:.8rem;}}
+/* card text follows the scene's scale (scene units per px), so a card keeps the size its placement assumed */
+@media (min-width:1024px){.depth-scene{container-type:inline-size;}.depth-card{position:absolute;width:var(--cw);font-size:clamp(.66rem,calc(100cqi * 12.8 / var(--sw,760)),.8rem);}.depth-card time{font-size:.85em;}}
+@media (max-width:1023px){.depth-scene{aspect-ratio:auto;}.depth-scene svg{position:relative;aspect-ratio:var(--sw,760)/720;height:auto;}.depth-cards{display:grid;gap:.5rem;margin-top:1rem;}.depth-teaser{position:static;margin-top:.8rem;}}
 /* open */
 .depth-hero[data-open] .depth-fall {stroke-dashoffset:0;}
 .depth-hero[data-open] .depth-after path:first-child:not(.depth-fall) {opacity:1;}
@@ -435,11 +438,11 @@ main:has(.token-state) {max-width:100%;padding:0;}
   .token-grid-main > .overview > .price-chart, .token-grid-main > .overview > .overview-foot {grid-column:1 / -1;}
   .token-grid-side {grid-column:2;grid-row:1 / span 2;align-self:start;position:static;}
 }
-/* the whole scene, down to the deepest lane, fits the first screen: its width follows the viewport height.
-   The copy column stops at a readable width and the pair is centred, so on wide, short screens the spare width
-   goes to both sides instead of opening a gap between the copy and the scene. */
+/* the whole scene, down to the deepest lane, fits the first screen: its height follows the viewport height and its
+   width is that height times the scene's aspect (--sw / 720, set by the hero, which picks a wider scene when there is
+   room beside the copy). The copy column stops at a readable width and the pair is centred. */
 @media (min-width:1024px){
-  .depth-hero{--scene-w:min(60vw, calc((100svh - 120px) * 760 / 720));grid-template-columns:minmax(0,40rem) var(--scene-w);justify-content:center;}
+  .depth-hero{--scene-w:min(calc((100svh - 120px) * var(--sw,760) / 720), max(60vw, calc(96vw - 64px - 30rem)));grid-template-columns:minmax(0,40rem) var(--scene-w);justify-content:center;}
   .depth-scene{width:var(--scene-w);}
   .depth-copy h1{font-size:clamp(2.2rem,3.3vw,3.6rem);max-width:17ch;}
   .depth-search,.depth-verdict{max-width:34rem;}

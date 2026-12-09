@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AnalysisResult } from '@/lib/analyze';
 import jesus from '@/fixtures/cases/jesus.json';
 import jup from '@/fixtures/cases/jup.json';
-import { CARD_SHARE, cardBox, deepEvents, depthScene, placeCards, SCENE_H, SCENE_W, type SceneEvent } from './depth-scene';
+import { CARD_SHARE, cardBox, deepEvents, depthScene, placeCards, SCENE_H, SCENE_W, SCENE_WIDTHS, type SceneEvent } from './depth-scene';
 
 const J = jesus as unknown as AnalysisResult;
 
@@ -52,6 +52,27 @@ describe('depthScene (So Did Jesus case)', () => {
     for (const a of s.cards) for (const b of s.cards) {
       if (a === b) continue;
       const [al, at, ar, ab] = cardBox(a), [bl, bt, br, bb] = cardBox(b);
+      expect(al < br && bl < ar && at < bb && bt < ab).toBe(false);
+    }
+  });
+});
+
+describe('depthScene at wider widths', () => {
+  it.each(SCENE_WIDTHS.slice(1))('width %i: same height and events, longer time axis, cards inside and apart', (w) => {
+    const narrow = depthScene(J)!, s = depthScene(J, w)!;
+    expect(s.width).toBe(w);
+    expect(s.cardShare * w).toBeCloseTo(CARD_SHARE * SCENE_W, 6);
+    expect(s.events.map((e) => [e.kind, e.depthY, e.surfaceY])).toEqual(narrow.events.map((e) => [e.kind, e.depthY, e.surfaceY]));
+    expect(s.peak.x).toBeGreaterThan(narrow.peak.x);
+    for (const e of s.events) expect(e.x).toBeLessThanOrEqual(w);
+    for (const c of s.cards) {
+      expect(c.left).toBeGreaterThanOrEqual(0);
+      expect(c.left + s.cardShare * 100).toBeLessThanOrEqual(100.01);
+    }
+    expect(s.cards.flatMap((c) => c.events)).toHaveLength(s.events.length);
+    for (const a of s.cards) for (const b of s.cards) {
+      if (a === b) continue;
+      const [al, at, ar, ab] = cardBox(a, w), [bl, bt, br, bb] = cardBox(b, w);
       expect(al < br && bl < ar && at < bb && bt < ab).toBe(false);
     }
   });

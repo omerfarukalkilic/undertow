@@ -7,7 +7,7 @@ import { ReportView } from '@/components/report/report-view';
 import { DepthHero } from '@/components/depth-hero';
 import { SearchBox } from '@/components/search-box';
 import { CASES, caseBySlug } from '@/fixtures/cases';
-import { depthScene } from '@/lib/depth-scene';
+import { type DepthScene, depthScene, SCENE_WIDTHS } from '@/lib/depth-scene';
 import { exampleReport } from '@/fixtures/example-report';
 import { marketList } from '@/lib/markets';
 import { marketRisk } from '@/lib/market-risk';
@@ -51,8 +51,8 @@ export default function Home() {
 const HERO_CASE = 'jesus';
 function Hero() {
   const c = caseBySlug(HERO_CASE);
-  const scene = c && depthScene(c.result);
-  if (!c || !scene) {
+  const scenes = c ? SCENE_WIDTHS.map((w) => depthScene(c.result, w)).filter((x): x is DepthScene => x != null) : [];
+  if (!c || !scenes.length) {
     return (
       <section className="home-intro" aria-labelledby="home-h">
         <div>
@@ -66,7 +66,7 @@ function Hero() {
       </section>
     );
   }
-  return <DepthHero scene={scene} slug={c.slug} archivedAt={c.result.generatedAt} search={<SearchBox />} />;
+  return <DepthHero scenes={scenes} slug={c.slug} archivedAt={c.result.generatedAt} search={<SearchBox />} />;
 }
 
 // the five top trending tokens; the page around it stays static, this part streams in per request
