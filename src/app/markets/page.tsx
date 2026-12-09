@@ -7,7 +7,7 @@ import { MarketsTable } from '@/components/markets-table';
 import { Notice } from '@/components/notice';
 import { COINGECKO_API_URL } from '@/lib/site';
 import { utcLong } from '@/lib/format';
-import { marketList, type MarketKind } from '@/lib/markets';
+import { loadMarketList, type MarketKind } from '@/lib/markets';
 import { marketRisk } from '@/lib/market-risk';
 import { isRiskGroup, type RiskGroup } from '@/lib/risk-display';
 
@@ -48,7 +48,8 @@ async function Markets({ searchParams }: Pick<PageProps<'/markets'>, 'searchPara
     const q = new URLSearchParams({ ...(k === 'new' ? { tab: k } : {}), ...(l ? { level: l } : {}) }).toString();
     return q ? `/markets?${q}` : '/markets';
   };
-  const list = await marketList(kind).catch(() => null);
+  const result = await loadMarketList(kind);
+  const list = result.ok ? result.list : null;
   return (
     <div className="space-y-4">
       <nav aria-label="Market lists" className="markets-tabs">
@@ -58,7 +59,11 @@ async function Markets({ searchParams }: Pick<PageProps<'/markets'>, 'searchPara
           </Link>
         ))}
       </nav>
-      {!list ? (
+      {!result.ok && result.reason === 'misconfigured' ? (
+        <Notice tone="error" title="The market list is unavailable">
+          This site is not fully set up yet, so the market list cannot be loaded. Try again later.
+        </Notice>
+      ) : !list ? (
         <Notice tone="error" title="The market list could not be loaded">
           CoinGecko did not answer. The page tries again on its own every minute; you can still search for a token by name or address.
         </Notice>

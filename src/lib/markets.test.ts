@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { cg } from '@/lib/coingecko/client';
 import type { Pool } from '@/lib/coingecko/schemas';
+import { ConfigError } from '@/lib/env';
 import { MemoryKV } from '@/lib/store/kv';
-import { marketList, safeImageUrl, toRows } from './markets';
+import { loadMarketList, marketList, safeImageUrl, toRows } from './markets';
 
 vi.mock('@/lib/coingecko/client', () => ({ cg: { trendingPools: vi.fn(), newPools: vi.fn() } }));
 
@@ -69,5 +70,31 @@ describe('marketList', () => {
     expect(first.fetchedAt).toBe('2026-12-07T12:00:00.000Z');
     expect(cg.trendingPools).toHaveBeenCalledTimes(1);
     expect(cg.newPools).not.toHaveBeenCalled();
+  });
+});
+
+describe('loadMarketList', () => {
+  const list = { kind: 'trending' as const, rows: [], fetchedAt: '2026-12-07T12:00:00.000Z' };
+
+  it('says the site is not set up, without calling CoinGecko, when a required variable is missing', async () => {
+    const load = vi.fn();
+    const r = await loadMarketList('trending', { problems: () => ['UPSTASH_REDIS_REST_URL'], load });
+    expect(r).toEqual({ ok: false, reason: 'misconfigured' });
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('treats a config error thrown while loading as misconfigured, not as CoinGecko failing', async () => {
+    const r = await loadMarketList('trending', { problems: () => [], load: () => Promise.reject(new ConfigError(['UPSTASH_REDIS_REST_TOKEN'])) });
+    expect(r).toEqual({ ok: false, reason: 'misconfigured' });
+  });
+
+  it('reports CoinGecko as unavailable for any other failure', async () => {
+    const r = await loadMarketList('trending', { problems: () => [], load: () => Promise.reject(new Error('HTTP 429')) });
+    expect(r).toEqual({ ok: false, reason: 'unavailable' });
+  });
+
+  it('returns the list when it loads', async () => {
+    const r = await loadMarketList('trending', { problems: () => [], load: () => Promise.resolve(list) });
+    expect(r).toEqual({ ok: true, list });
   });
 });

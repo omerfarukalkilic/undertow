@@ -9,6 +9,7 @@ import { chartGeometry } from '@/lib/chart';
 import { formatAge, formatNum, formatPrice, formatUsd, utcLong, utcShort } from '@/lib/format';
 import { COINGECKO_API_URL } from '@/lib/site';
 import { clientIp } from '@/lib/auth/request';
+import { ConfigError, configProblems } from '@/lib/env';
 import { getKV } from '@/lib/store/kv';
 import { rateLimitIp } from '@/lib/store/limits';
 import { type ChartRange, OverviewRateLimited, overviewChart, overviewHeader, RANGES, type UpstreamGate } from '@/lib/token-overview';
@@ -40,7 +41,19 @@ function Stat({ label, children }: { label: string; children: ReactNode }) {
 export async function TokenOverview({ mint, range }: { mint: string; range: ChartRange }) {
   await connection();
   const gate = await ipGate();
-  const header = await overviewHeader(mint, undefined, undefined, gate).catch((e: unknown) => (e instanceof OverviewRateLimited ? ('limited' as const) : undefined));
+  // a missing setting (e.g. Upstash) is not CoinGecko failing, and the analysis cannot run either
+  const header = configProblems('public').length
+    ? ('misconfigured' as const)
+    : await overviewHeader(mint, undefined, undefined, gate).catch((e: unknown) =>
+        e instanceof OverviewRateLimited ? ('limited' as const) : e instanceof ConfigError ? ('misconfigured' as const) : undefined,
+      );
+  if (header === 'misconfigured') {
+    return (
+      <Notice tone="error" title="Market data is unavailable">
+        This site is not fully set up yet, so market data and analyses are unavailable. Try again later.
+      </Notice>
+    );
+  }
   if (header === 'limited') {
     return (
       <Notice title="Too many token pages at once">

@@ -1,5 +1,6 @@
 import 'server-only';
 import { cg } from '@/lib/coingecko/client';
+import { ConfigError, configProblems } from '@/lib/env';
 import type { Pool } from '@/lib/coingecko/schemas';
 import { QUOTE_MINTS } from '@/lib/search';
 import { TOKEN_IMAGE_HOSTS } from '@/lib/security-headers';
@@ -85,4 +86,33 @@ export async function marketList(kind: MarketKind, kv: KV = getKV(), now: () => 
   const list: MarketList = { kind, rows: toRows(pools), fetchedAt: new Date(now()).toISOString() };
   await kv.set(key, list, { ttlSec: LIST_TTL_SEC }).catch(() => {});
   return list;
+}
+
+export type MarketListResult = { ok: true; list: MarketList } | { ok: false; reason: 'misconfigured' | 'unavailable' };
+const loggedConfig = new Set<string>();
+
+/**
+ * The list for the Markets page, with why it is missing when it is: a missing setting (e.g. Upstash) is not
+ * CoinGecko failing, and the page must not say it is. Logs variable names only, once per set, never values.
+ */
+export async function loadMarketList(
+  kind: MarketKind,
+  deps: { problems?: () => string[]; load?: () => Promise<MarketList> } = {},
+): Promise<MarketListResult> {
+  const misconfigured = (names: string[]): MarketListResult => {
+    const key = names.join(', ');
+    if (!loggedConfig.has(key)) {
+      loggedConfig.add(key);
+      console.error(`[config] markets: missing or invalid environment variables: ${key}`);
+    }
+    return { ok: false, reason: 'misconfigured' };
+  };
+  const names = (deps.problems ?? (() => configProblems('public')))();
+  if (names.length) return misconfigured(names);
+  try {
+    return { ok: true, list: await (deps.load ?? (() => marketList(kind)))() };
+  } catch (e) {
+    if (e instanceof ConfigError) return misconfigured(e.names);
+    return { ok: false, reason: 'unavailable' };
+  }
 }
