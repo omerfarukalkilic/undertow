@@ -7,6 +7,10 @@ Paste a mint, search by name, or scan a wallet, and get an answer to one questio
 - The **reasons** are written by an AI agent that investigates the token with a limited set of tools. Every figure it states is checked against evidence, and unsupported claims are dropped and listed. So is any sentence that gives buy/sell/hold advice, calls the token safe, or states an overall level other than the computed one: checked in code, not only asked for in the prompt.
 - Not financial advice. The risk level is ours, not a CoinGecko rating.
 
+**Live:** https://undertowscan.vercel.app · **Demo video:** 88 s promo (link added after upload; made with Remotion from captures of the live site, source in [`video/`](video/README.md))
+
+![Undertow home: the archived So Did Jesus case, -92% from the peak, with its events pinned on the price line](docs/screenshots/home.png)
+
 ## Why it is different
 
 1. **Deterministic level.** Rule-based signals produce the level in code (`src/lib/signals/level.ts`). Same data, same level, every time. The agent only explains it.
@@ -27,7 +31,23 @@ On 2026-12-07 the code signals and levels of 300 Solana tokens (up to 150 new po
 
 ## Screenshots
 
-<!-- taken from the deployed site, after deploy -->
+Taken from https://undertowscan.vercel.app on 2026-12-09, signed out.
+
+**Markets.** Trending tokens and new pools, each with a quick code-only check (mint and freeze authority, liquidity, market signals); filter by level.
+
+![Markets page with the risk column and level filters](docs/screenshots/markets.png)
+
+**Report.** Level computed by code with its coverage line, the AI summary and three key points, each citing evidence ids. This is the archived VIDA case file.
+
+![VIDA report: Critical risk, AI summary and three key points with evidence ids](docs/screenshots/report.png)
+
+**What happened, on the chart.** Timeline events pinned on the pool's hourly price line; the selected event links to its evidence. The full incident timeline follows below the chart.
+
+![Price and volume chart with pinned events and the selected pump and dump event](docs/screenshots/chart.png)
+
+**Case files.** Real analyses of tokens that pumped and crashed, archived as they came out, with JUP for contrast.
+
+![Case files page with five archived analyses](docs/screenshots/cases.png)
 
 ## Deploy
 

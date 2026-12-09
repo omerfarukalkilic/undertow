@@ -1,0 +1,14 @@
+import { BASE, openCrisp, startRec, stopRec, clickOn, move, mark } from './lib.mjs';
+const s = await openCrisp({ dsf: 2 });
+const { page } = s;
+await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+await page.waitForTimeout(1500);
+await move(page, 1500, 900, 10);
+await startRec(s);
+await page.waitForTimeout(2500);
+mark(page, 'click');
+await clickOn(page, page.getByRole('button', { name: /look underneath/i }), { ms: 1200, pause: 500 });
+await move(page, 1750, 1040, 1000);
+await page.waitForTimeout(6000);
+mark(page, 'end');
+await stopRec(s, 'hero');

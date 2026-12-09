@@ -1,0 +1,8 @@
+{
+  "name": "undertow-video-capture",
+  "private": true,
+  "description": "Screen captures of the live site for the promo video (see README.md)",
+  "dependencies": {
+    "playwright": "^1.65.2"
+  }
+}

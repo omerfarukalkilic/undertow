@@ -1,0 +1,17 @@
+import { chromium } from 'playwright';
+const BASE = 'https://undertowscan.vercel.app';
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 3, colorScheme: 'dark' });
+const p = await ctx.newPage();
+await p.goto(BASE + '/cases', { waitUntil: 'networkidle' });
+const cards = p.locator('main article, main li').filter({ hasText: 'Archived' });
+const n = await cards.count();
+console.log('cards', n);
+for (let i = 0; i < n; i++) await cards.nth(i).screenshot({ path: `promo/public/case${i}.png` });
+await p.goto(BASE + '/cases/vida', { waitUntil: 'networkidle' });
+const rej = p.getByText('Rejected claims', { exact: false }).first();
+await rej.scrollIntoViewIfNeeded();
+await rej.click().catch(() => {});
+await p.waitForTimeout(800);
+await p.screenshot({ path: 'check/vida_rej.png' });
+await b.close();

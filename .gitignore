@@ -48,3 +48,14 @@ tests/fixtures/raw/
 .agents/
 .claude/skills/
 skills-lock.json
+
+# promo video (video/): dependencies, recordings, renders and media stay local
+video/node_modules/
+video/promo/node_modules/
+video/clips/
+video/frames/
+video/out/
+video/promo/public/*.mp4
+video/promo/public/*.mp3
+video/promo/public/*.wav
+video/promo/public/*.png
