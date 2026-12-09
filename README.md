@@ -13,7 +13,7 @@ Paste a mint, search by name, or scan a wallet, and get an answer to one questio
 
 ## Why it is different
 
-1. **Deterministic level.** Rule-based signals produce the level in code (`src/lib/signals/level.ts`). Same data, same level, every time. The agent only explains it.
+1. **Deterministic level, and why.** Rule-based signals produce the level in code (`src/lib/signals/level.ts`). Same data, same level, every time. The same function returns the rule it applied (any critical signal, or two independent high ones, make Critical; one high or three medium make High) and the signals it counted, so every badge can say why: the report shows a "Why Critical" block with each deciding signal, its figure, its evidence and one plain sentence on what it means for a holder (`src/lib/level-why.ts`, fixed text, not AI); Markets and the watchlist show the short form under the badge ("2 high: Pump and dump, Holder spikes"). The agent then explains the same signals in 1 to 3 everyday sentences, checked by the verifier like every other claim. It cannot change the level.
 2. **The agent really investigates.** It starts from the signals and decides where to dig: pool trades, OHLCV, top holders with PnL, holder-count history, pool details, or what a selling wallet did with its other tokens. Up to 6 tool calls and a hard per-analysis cost cap. Result: an **incident timeline** (liquidity drops, holder exits, large or repeated sells, volume spikes, pump and dump, dev sells), not just a snapshot.
 3. **Unsupported claims are rejected by code.** The verifier (`src/lib/verify.ts`) compares every number in every claim with the evidence it cites. A claim that does not match is removed from the report and shown under "rejected claims" in the expert layer.
 4. **No level from partial data.** A coverage line by the level says how many checks completed and which are missing. When mint/freeze authority or the pool list could not be checked, the report says **Not rated** instead of giving a confident level from what is left.
@@ -33,13 +33,17 @@ On 2026-12-07 the code signals and levels of 300 Solana tokens (up to 150 new po
 
 Taken from https://undertowscan.vercel.app on 2026-12-09, signed out.
 
-**Markets.** Trending tokens and new pools, each with a quick code-only check (mint and freeze authority, liquidity, market signals); filter by level.
+**Markets.** Trending tokens and new pools, each with a quick code-only check (mint and freeze authority, liquidity, market signals); filter by level. Under each badge, the signals that set it.
 
 ![Markets page with the risk column and level filters](docs/screenshots/markets.png)
 
 **Report.** Level computed by code with its coverage line, the AI summary and three key points, each citing evidence ids. This is the archived VIDA case file.
 
 ![VIDA report: Critical risk, AI summary and three key points with evidence ids](docs/screenshots/report.png)
+
+**Why this level.** The rule code applied and the signals it counted, each with its figure, evidence and what it means in plain words. New analyses add the agent's own plain-language explanation on top, verified like every claim.
+
+![Why Critical: four high signals with figures, evidence ids and a plain sentence each](docs/screenshots/why.png)
 
 **What happened, on the chart.** Timeline events pinned on the pool's hourly price line; the selected event links to its evidence. The full incident timeline follows below the chart.
 
