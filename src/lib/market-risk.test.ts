@@ -27,6 +27,17 @@ describe('marketRisk', () => {
     expect(m.quickResults).toHaveBeenCalledWith(['C'], expect.anything());
   });
 
+  it('a full analysis carries the reason for its level, and none when the reason would disagree with it', async () => {
+    const sig = (id: string, severity: string) => ({ ...ok(id), severity });
+    const critical = [...RATED.filter((x: { id: string }) => x.id !== 'liquidity'), sig('liquidity', 'high'), sig('event_holder_spike', 'high')];
+    m.readCachedAnalysis.mockImplementation(async (mint: string) => (mint === 'A' ? { level: 'Critical', signals: critical } : { level: 'Critical', signals: RATED }));
+    const r = await marketRisk(['A', 'B'], { kv: new MemoryKV() });
+    const a = r.get('A');
+    expect(a?.kind === 'full' && a.why?.rule).toBe('two_high');
+    const b = r.get('B');
+    expect(b?.kind === 'full' && b.why).toBeUndefined();
+  });
+
   it('a failing cache read falls back to the quick check', async () => {
     m.readCachedAnalysis.mockRejectedValue(new Error('kv down'));
     m.quickResults.mockResolvedValue(new Map([['A', { mint: 'A', level: 'High' }]]));

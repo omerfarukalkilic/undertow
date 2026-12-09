@@ -358,6 +358,14 @@ describe('Not rated in between', () => {
     expect((await run()).notified).toBe(1);
     const kinds = (await getInbox(kv, 'W')).items[0].changes.map((c) => (c.kind === 'level' ? `level ${c.from}->${c.to}` : c.kind === 'signal' ? `signal ${c.id}` : c.kind));
     expect(kinds).toEqual(['level Low->Critical', 'signal mint_authority']);
+    const t = (await watchView(kv, 'W', clock)).tokens[0];
+    expect(t.level).toBe('Critical');
+    expect(t.why).toMatchObject({ rule: 'critical', drivers: [{ id: 'mint_authority', severity: 'critical' }] });
+    // Not rated shows no reason
+    clock += 20 * 60_000;
+    state.A = { level: 'Low', mint: 'missing' };
+    await run();
+    expect((await watchView(kv, 'W', clock)).tokens[0].why).toBeUndefined();
   });
 });
 

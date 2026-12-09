@@ -1,6 +1,8 @@
 import 'server-only';
 import { timingSafeEqual } from 'node:crypto';
 import type { Baseline } from '@/lib/revisit/diff';
+import { levelWhy, type LevelWhy } from '@/lib/signals/level';
+import type { SignalId } from '@/lib/signals/types';
 import type { KV } from '@/lib/store/kv';
 import { getPlan } from '@/lib/store/limits';
 import { cachedCheck, type WatchBase } from './check';
@@ -9,6 +11,14 @@ import { baseKey, getInbox, getWatch, healIndex, type InboxItem, markInboxRead, 
 export interface WatchedToken extends WatchEntry {
   level: Baseline['level'] | null; // null until the first check
   checkedAt: string | null;
+  /** the rule and signals behind `level`, when they give that same level */
+  why?: Pick<LevelWhy, 'rule' | 'drivers'>;
+}
+
+function whyOf(base: Baseline, shown: Baseline['level']): WatchedToken['why'] {
+  if (shown === 'Not rated') return undefined;
+  const w = levelWhy(Object.entries(base.signals).map(([id, s]) => ({ id: id as SignalId, status: 'ok' as const, severity: s!.severity })));
+  return w.level === shown ? { rule: w.rule, drivers: w.drivers } : undefined;
 }
 export interface WatchView {
   plan: 'free' | 'pro';
@@ -26,7 +36,9 @@ export async function watchView(kv: KV, wallet: string, now: number): Promise<Wa
     list.mints.map(async (m) => {
       const base = await kv.get<WatchBase>(baseKey(wallet, m.mint));
       const fresh = await cachedCheck(kv, m.mint);
-      return { ...m, name: m.name ?? fresh?.name ?? null, symbol: m.symbol ?? fresh?.symbol ?? null, level: base ? (base.shown ?? base.level) : null, checkedAt: base?.at ?? null };
+      const level = base ? (base.shown ?? base.level) : null;
+      const why = base && level ? whyOf(base, level) : undefined;
+      return { ...m, name: m.name ?? fresh?.name ?? null, symbol: m.symbol ?? fresh?.symbol ?? null, level, checkedAt: base?.at ?? null, ...(why ? { why } : {}) };
     }),
   );
   await markInboxRead(kv, wallet, now);

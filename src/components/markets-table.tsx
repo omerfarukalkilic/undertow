@@ -5,6 +5,7 @@ import { TokenIcon } from '@/components/token-icon';
 import { formatAge, formatNum, formatPrice, formatUsd, utcLong } from '@/lib/format';
 import type { MarketRow } from '@/lib/markets';
 import type { MarketRisk } from '@/lib/market-risk';
+import { driversShort, ruleText } from '@/lib/level-why';
 import { checkedAgo, fullDisplay, quickDisplay, RISK_GROUPS, riskGroup, type RiskDisplay, type RiskGroup } from '@/lib/risk-display';
 
 /*
@@ -152,6 +153,7 @@ async function QuickCell({ quick, mint, now }: { quick: Promise<RiskMap>; mint: 
   const when = r?.kind === 'full' ? r.at : r?.item.checkedAt;
   const ago = checkedAgo(when, now);
   const age = ago && when ? <> · <time dateTime={when} title={utcLong(when)}>{ago}</time></> : null;
+  const why = r?.kind === 'full' ? r.why : r?.item.why;
   switch (d.kind) {
     case 'failed':
       return <span className="text-sm text-muted">Check failed</span>;
@@ -183,6 +185,12 @@ async function QuickCell({ quick, mint, now }: { quick: Promise<RiskMap>; mint: 
             {d.source === 'quick' && <span className="sr-only"> check, at least this level</span>}
             {age}
           </span>
+          {why && why.drivers.length > 0 && (
+            <span className="markets-risk-why" title={ruleText(why)}>
+              <span className="sr-only">Why: </span>
+              {driversShort(why)}
+            </span>
+          )}
         </span>
       );
   }

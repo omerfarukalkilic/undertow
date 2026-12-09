@@ -17,11 +17,46 @@ import { Timeline } from '@/components/report/timeline';
 import { utcLong } from '@/lib/format';
 import { signalLabel } from '@/lib/labels';
 import { checkCoverage } from '@/lib/report-state';
+import { levelWhy } from '@/lib/signals/level';
+import { ruleText, signalMeaning } from '@/lib/level-why';
 import { leadFigure } from '@/lib/lead-figure';
 
 import { COINGECKO_API_URL } from '@/lib/site';
 
 const RANK = { none: 0, low: 1, medium: 2, high: 3, critical: 4 } as const;
+
+/**
+ * Why the level is what it is: the rule code applied and the signals it counted, each with its figure, its evidence and
+ * one plain sentence on what it means. Computed from the report's own signals by the same function as the level.
+ */
+function WhyLevel({ signals }: { signals: Signal[] }) {
+  const why = levelWhy(signals);
+  const byId = new Map(signals.map((s) => [s.id, s]));
+  return (
+    <section className="report-why" aria-labelledby="why-h" data-level={why.level.toLowerCase()}>
+      <h2 id="why-h">
+        Why {why.level} <span>{ruleText(why)}</span>
+      </h2>
+      {why.drivers.length > 0 && (
+        <ul>
+          {why.drivers.map((d) => {
+            const s = byId.get(d.id);
+            return (
+              <li key={d.id}>
+                <p>
+                  <b>{signalLabel(d.id).label}</b> <span className="report-why-sev">{d.severity}</span> {s?.summary}{' '}
+                  {s && <EvidenceTags ids={s.evidence} max={3} />}
+                </p>
+                <p className="report-why-plain">{signalMeaning(d.id)}</p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="report-why-note">Set by code from the checked signals; the AI cannot change it. All signals are listed under Signals below.</p>
+    </section>
+  );
+}
 
 /** Without an AI report: the three highest-severity checked signals, straight from code. */
 function KeySignals({ signals }: { signals: Signal[] }) {
@@ -120,6 +155,8 @@ export function ReportView({ result, noReportAction, actions, archived = false, 
         {result.revisit && <RevisitCard revisit={result.revisit} generatedAt={result.generatedAt} evidenceIds={evidenceIds} />}
         {!r && <NoReportNotice reason={result.reportError} action={noReportAction} />}
       </div>
+
+      {coverage.rated && <WhyLevel signals={result.signals} />}
 
       <section aria-labelledby="summary-h" className="report-keys-wrap">
         <h2 id="summary-h" className="sr-only">

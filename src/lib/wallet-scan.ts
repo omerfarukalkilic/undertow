@@ -3,7 +3,7 @@ import { cg } from '@/lib/coingecko/client';
 import { collectTokenData } from '@/lib/collect';
 import { EvidenceStore } from '@/lib/evidence';
 import { UpstreamError } from '@/lib/http';
-import { computeLevel } from '@/lib/signals/level';
+import { levelWhy, type LevelWhy } from '@/lib/signals/level';
 import { snapshotSignals } from '@/lib/signals/snapshot';
 import type { RiskLevel, Signal, SignalId } from '@/lib/signals/types';
 import { getMintInfos, getWalletTokenBalances, type MintAuthorities, type RpcLike } from '@/lib/solana/rpc';
@@ -52,6 +52,8 @@ export interface QuickItem {
   error?: true;
   /** When the Markets quick check ran (ISO); the per-mint cache can make it up to 15 min old. */
   checkedAt?: string;
+  /** the rule and signals behind `level` (absent on items cached before it existed) */
+  why?: Pick<LevelWhy, 'rule' | 'drivers'>;
 }
 
 type Cached = Omit<QuickItem, 'uiAmount'>;
@@ -97,12 +99,14 @@ async function quickOne(mint: string, rpc: RpcLike | undefined): Promise<{ item:
     const unavailable = ids('unavailable');
     const partial = CRITICAL.some((id) => !checked.includes(id));
     const degraded = Object.values(snap.availability).some((a) => a === 'error' || a === 'plan');
+    const why = partial || !checked.length ? null : levelWhy(signals);
     const item: Cached = {
       ...empty(mint),
       name: cap(snap.name),
       symbol: cap(snap.symbol),
-      // never a confident level without the authority and liquidity signals; computeLevel also says 'Low' on no data
-      level: partial || !checked.length ? null : computeLevel(signals),
+      // never a confident level without the authority and liquidity signals; levelWhy also says 'Low' on no data
+      level: why ? why.level : null,
+      ...(why ? { why: { rule: why.rule, drivers: why.drivers } } : {}),
       authority: authorityOf(signals),
       checked,
       notChecked: ids('not_checked'),

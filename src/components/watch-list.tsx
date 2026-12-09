@@ -10,6 +10,7 @@ import { SignInPanel } from '@/components/wallet-connect';
 import { refreshSession, useWalletContext } from '@/components/wallet-provider';
 import { checkNow, type Failure, fetchWatch, sendInboxFeedback, setWatched, type WatchView } from '@/lib/api-client';
 import { evidenceJson, shortAddress, utcLong, utcShort } from '@/lib/format';
+import { driversShort, ruleText } from '@/lib/level-why';
 import { changeKey, type SavedRecord, txHashOf } from '@/lib/watch/records';
 import type { InboxItem } from '@/lib/watch/store';
 
@@ -216,7 +217,15 @@ export function WatchList() {
                 <Link href={`/token/${t.mint}`} className="font-medium text-accent underline underline-offset-2">
                   {tokenName(t)}
                 </Link>
-                <span>{t.level === null ? <span className="text-sm text-muted">Not checked yet</span> : t.level === 'Not rated' ? <NotRatedBadge size="sm" /> : <LevelBadge level={t.level} size="sm" />}</span>
+                <span className="watch-level">
+                  {t.level === null ? <span className="text-sm text-muted">Not checked yet</span> : t.level === 'Not rated' ? <NotRatedBadge size="sm" /> : <LevelBadge level={t.level} size="sm" />}
+                  {t.why && t.why.drivers.length > 0 && (
+                    <span className="markets-risk-why" title={ruleText(t.why)}>
+                      <span className="sr-only">Why: </span>
+                      {driversShort(t.why)}
+                    </span>
+                  )}
+                </span>
                 <span className="text-sm text-muted">{t.checkedAt ? <>Checked <time dateTime={t.checkedAt}>{utcShort(t.checkedAt)}</time></> : ''}</span>
                 <span className="watch-token-actions">
                   <Button disabled={busy === t.mint} onClick={() => void check(t.mint)}>

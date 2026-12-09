@@ -2,6 +2,7 @@ import 'server-only';
 import { readCachedAnalysis } from '@/lib/analyze';
 import { checkCoverage } from '@/lib/report-state';
 import type { RiskLevel } from '@/lib/signals/types';
+import { levelWhy, type LevelWhy } from '@/lib/signals/level';
 import { getKV, type KV } from '@/lib/store/kv';
 import { mapLimit } from '@/lib/map-limit';
 import { quickResults, type QuickResult } from '@/lib/wallet-scan';
@@ -12,7 +13,7 @@ import { quickResults, type QuickResult } from '@/lib/wallet-scan';
  * (computeLevel takes the most severe), so a quick Medium or higher is a floor, and a quick Low is not a rating:
  * holders, trades and price history were never looked at.
  */
-export type MarketRisk = { kind: 'full'; level: RiskLevel | null; at?: string } | { kind: 'quick'; item: QuickResult };
+export type MarketRisk = { kind: 'full'; level: RiskLevel | null; at?: string; why?: Pick<LevelWhy, 'rule' | 'drivers'> } | { kind: 'quick'; item: QuickResult };
 
 // Markets and the home list share one cached column per list, so a page view is one KV read, not ~40
 const RISK_TTL_SEC = 60;
@@ -40,7 +41,13 @@ async function resolve(mints: string[], kv: KV): Promise<Map<string, MarketRisk>
   const rest: string[] = [];
   mints.forEach((m, i) => {
     const r = full[i].status === 'fulfilled' ? full[i].value : null;
-    if (r) out.set(m, { kind: 'full', level: checkCoverage(r.signals).rated ? r.level : null, at: r.generatedAt });
+    if (r) {
+      const rated = checkCoverage(r.signals).rated;
+      // the reason is shown only when it gives the same level as the stored report (it always should)
+      const w = rated ? levelWhy(r.signals) : null;
+      const why = w && w.level === r.level ? w : null;
+      out.set(m, { kind: 'full', level: rated ? r.level : null, at: r.generatedAt, ...(why ? { why: { rule: why.rule, drivers: why.drivers } } : {}) });
+    }
     else rest.push(m);
   });
   if (rest.length) {
