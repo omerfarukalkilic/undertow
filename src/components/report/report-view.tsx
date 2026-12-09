@@ -3,6 +3,7 @@
 import type { MouseEvent, ReactNode } from 'react';
 import type { AnalysisResult } from '@/lib/analyze';
 import type { Signal } from '@/lib/signals/types';
+import type { Claim } from '@/lib/agent/report-schema';
 import { Address } from '@/components/address';
 import { EvidenceTags } from '@/components/evidence-tag';
 import type { AskTarget } from '@/lib/api-client';
@@ -29,7 +30,7 @@ const RANK = { none: 0, low: 1, medium: 2, high: 3, critical: 4 } as const;
  * Why the level is what it is: the rule code applied and the signals it counted, each with its figure, its evidence and
  * one plain sentence on what it means. Computed from the report's own signals by the same function as the level.
  */
-function WhyLevel({ signals }: { signals: Signal[] }) {
+function WhyLevel({ signals, ai, evidenceIds }: { signals: Signal[]; ai?: Claim[]; evidenceIds: ReadonlySet<string> }) {
   const why = levelWhy(signals);
   const byId = new Map(signals.map((s) => [s.id, s]));
   return (
@@ -37,6 +38,16 @@ function WhyLevel({ signals }: { signals: Signal[] }) {
       <h2 id="why-h">
         Why {why.level} <span>{ruleText(why)}</span>
       </h2>
+      {ai && ai.length > 0 && (
+        <p className="report-why-ai">
+          <span className="report-summary-tag">AI, in plain words</span>
+          {ai.map((c, i) => (
+            <span key={i}>
+              <ProseWithEvidence text={c.text} evidenceIds={evidenceIds} /> <EvidenceTags ids={notInline(c.figures.map((f) => f.evidence), c.text)} />{' '}
+            </span>
+          ))}
+        </p>
+      )}
       {why.drivers.length > 0 && (
         <ul>
           {why.drivers.map((d) => {
@@ -156,7 +167,7 @@ export function ReportView({ result, noReportAction, actions, archived = false, 
         {!r && <NoReportNotice reason={result.reportError} action={noReportAction} />}
       </div>
 
-      {coverage.rated && <WhyLevel signals={result.signals} />}
+      {coverage.rated && <WhyLevel signals={result.signals} ai={r?.whyLevel} evidenceIds={evidenceIds} />}
 
       <section aria-labelledby="summary-h" className="report-keys-wrap">
         <h2 id="summary-h" className="sr-only">

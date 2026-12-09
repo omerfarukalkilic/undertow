@@ -72,7 +72,7 @@ function resolve(e: Evidence, value: unknown, path?: string): number | undefined
  */
 export function keptFigures(report: VerifiedReport | null, draft: ReportDraft | null): Figure[] {
   if (!report) return [];
-  const claims = [...report.keyPoints, ...report.findings].flatMap((c) => c.figures);
+  const claims = [...report.keyPoints, ...(report.whyLevel ?? []), ...report.findings].flatMap((c) => c.figures);
   const kept = new Set(report.agentEvents.map((e) => `${e.at}|${e.kind}|${e.summary}`));
   const events = (draft?.agentEvents ?? []).filter((e) => kept.has(`${e.at}|${e.kind}|${normalizeText(e.summary)}`)).flatMap((e) => e.figures);
   return [...claims, ...events];

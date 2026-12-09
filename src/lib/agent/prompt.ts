@@ -1,6 +1,8 @@
 import type { Evidence } from '@/lib/evidence';
 import type { TimelineEvent } from '@/lib/signals/events';
 import type { RiskLevel, Signal } from '@/lib/signals/types';
+import { levelWhy } from '@/lib/signals/level';
+import { ruleText } from '@/lib/level-why';
 
 export const MAX_TOOL_CALLS = 6;
 
@@ -48,12 +50,23 @@ export function buildSystemPrompt(): string {
 ${NUMBER_RULES}## Report fields
 - summary: up to 3 sentences, whose numbers match figures of your claims or events.
 - keyPoints: exactly 3 claims { text, figures }.
+- whyLevel: 1 to 3 claims { text, figures } that explain, to someone new to crypto, why the token got the fixed level. Use the signals listed under "Why the level" in the user message, most severe first: one sentence per signal (two closely related signals may share one), up to 3 sentences, so that the most severe ones are all covered. Say in everyday words what each one measured and why it matters for someone holding the token, with its numbers. Do not restate the rule itself or any severity word (the app shows those); describe what happened. Same number rules as every claim. Leave it empty when the token is NOT RATED.
 - findings: expert claims { text, figures }, each about one verifiable observation.
 - agentEvents: notable events you found with tools: { at (ISO), kind, magnitude, summary, evidence (ids), figures }. Take "at" from a record's at field, and list that record's evidence id: an event whose time is not within a day of a time in its cited evidence is rejected.
   - at must be a full ISO datetime ending in Z (example 2026-12-05T14:00:00Z), taken from an evidence timestamp within the last 30 days.
   - magnitude must equal one of the event's figure values.
   - Every event needs at least one figure; events that break these rules are dropped.
 `;
+}
+
+/**
+ * The rule code applied and the signals it counted, for whyLevel. Only ids, severities and evidence ids go here, outside
+ * the untrusted block: a signal summary can quote outside text (a pool name), so the agent reads those in the data block.
+ */
+function whyLine(signals: UserMessageSignal[]): string {
+  const w = levelWhy(signals);
+  const lines = w.drivers.map((d) => `- ${d.id} (${d.severity}), evidence ${(signals.find((x) => x.id === d.id)?.evidence ?? []).join(', ')}; its summary is in the signals list below`);
+  return [`Why the level (computed by code): ${ruleText(w)}`, ...lines].join('\n');
 }
 
 export interface UserMessageSignal extends Pick<Signal, 'id' | 'status' | 'severity' | 'summary' | 'evidence'> {
@@ -80,6 +93,7 @@ export function buildUserMessage(
   );
   return [
     `Risk level (fixed by code, do not change): ${level}`,
+    ...(criticalMissing.length ? [] : [whyLine(signals)]),
     ...(criticalMissing.length
       ? [`The level is provisional and the app shows the token as NOT RATED: these critical checks could not be completed: ${criticalMissing.join(', ')}. Say in the summary that the result is incomplete for that reason. Do not state any risk level (the app shows none), and never describe the token as safe or low risk.`]
       : []),

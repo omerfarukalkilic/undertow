@@ -242,7 +242,7 @@ function logAnalysis(mint: string, deps: AnalyzeDeps, out: AnalyzeOutcome | unde
       outTok: u?.outputTokens ?? 0,
       cacheReadTok: u?.cacheReadTokens ?? 0,
       cacheWriteTok: u?.cacheWriteTokens ?? 0,
-      kept: { keyPoints: report?.keyPoints.length ?? 0, findings: report?.findings.length ?? 0, events: report?.agentEvents.length ?? 0 },
+      kept: { keyPoints: report?.keyPoints.length ?? 0, whyLevel: report?.whyLevel?.length ?? 0, findings: report?.findings.length ?? 0, events: report?.agentEvents.length ?? 0 },
       rejected: report?.rejected.length ?? 0,
       feedback: log.agent?.feedback ?? false,
       rejectedFirst: log.agent?.feedback ? (log.agent.rejectedFirst ?? null) : null,

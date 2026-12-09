@@ -295,6 +295,7 @@ export function verifyReport(draft: ReportDraft, store: EvidenceStore, tol = 0.0
     });
 
   const keyPoints = filterClaims(draft.keyPoints);
+  const whyLevel = filterClaims(draft.whyLevel ?? []);
   const findings = filterClaims(draft.findings);
 
   const agentEvents: TimelineEvent[] = [];
@@ -321,7 +322,7 @@ export function verifyReport(draft: ReportDraft, store: EvidenceStore, tol = 0.0
     summary = SUMMARY_WITHHELD;
   }
 
-  return { summary, keyPoints, findings, agentEvents, rejected };
+  return { summary, keyPoints, whyLevel, findings, agentEvents, rejected };
 }
 
 /** Q&A answers: the same number and tone checks as report claims, claim by claim. */

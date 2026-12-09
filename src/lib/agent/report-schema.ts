@@ -33,6 +33,8 @@ export const reportDraftSchema = z.object({
     .min(1)
     .refine((s) => sentenceCount(s) <= 3, 'summary must be at most 3 sentences'),
   keyPoints: z.array(claimSchema).length(3),
+  // why the fixed level is what it is, in plain words; optional so a draft without it is still a report
+  whyLevel: z.array(claimSchema).max(3).optional(),
   findings: z.array(claimSchema),
   agentEvents: z.array(
     z.object({
@@ -56,6 +58,8 @@ export type RejectReason = 'unknown_evidence' | 'value_mismatch' | 'unbacked_num
 export interface VerifiedReport {
   summary: string;
   keyPoints: Claim[];
+  /** the AI's plain-language reason for the level; absent on reports made before it existed */
+  whyLevel?: Claim[];
   findings: Claim[];
   agentEvents: TimelineEvent[];
   /** `detail`: the offending number token or evidence reference; used for the agent feedback round; it is also kept in the cached report and sent to the client. */

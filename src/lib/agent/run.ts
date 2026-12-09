@@ -208,7 +208,7 @@ export async function runAgent(input: RunAgentInput): Promise<AgentResult> {
   // how much of a draft survives verification (claims, findings, events, and the summary)
   const kept = (d: ReportDraft): number => {
     const r = verifyReport(d, store, undefined, now(), shownLevel);
-    return r.keyPoints.length + r.findings.length + r.agentEvents.length + (r.summary === SUMMARY_WITHHELD ? 0 : 1);
+    return r.keyPoints.length + (r.whyLevel?.length ?? 0) + r.findings.length + r.agentEvents.length + (r.summary === SUMMARY_WITHHELD ? 0 : 1);
   };
   const done = (draft: ReportDraft | null, error?: AgentError): AgentResult => {
     // after a feedback round the result is never worse than the first draft: any failure returns it without an error

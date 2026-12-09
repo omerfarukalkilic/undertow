@@ -176,6 +176,26 @@ describe('verifyReport', () => {
   });
 });
 
+describe('verifyReport, whyLevel', () => {
+  it('checks the plain-language reason like any claim: backed sentences stay, a wrong figure or advice is dropped and listed', () => {
+    const { store, e1, e2 } = setup();
+    const good = { text: 'Only $1.2M sits in the pools, so one big sale moves the price a lot.', figures: [{ value: 1_200_000, evidence: e1, path: 'usd' }] };
+    const wrong = { text: 'The largest holders own 60% of supply.', figures: [{ value: 60, evidence: e2, path: 'share', unit: 'pct' as const }] };
+    const advice = { text: `You should sell while liquidity is $1.2M.`, figures: [{ value: 1_200_000, evidence: e1, path: 'usd' }] };
+    const r = verifyReport(draft({ whyLevel: [good, wrong, advice] }), store, undefined, NOW, 'High');
+    expect(r.whyLevel).toEqual([good]);
+    expect(r.rejected.map((x) => x.reason).sort()).toEqual(['advice', 'value_mismatch']);
+  });
+
+  it('a stated level must match the computed one; a draft without whyLevel gives an empty list', () => {
+    const { store, e1 } = setup();
+    const c = { text: 'The risk level is low because liquidity is $1.2M.', figures: [{ value: 1_200_000, evidence: e1, path: 'usd' }] };
+    expect(verifyReport(draft({ whyLevel: [c] }), store, undefined, NOW, 'Critical').rejected[0].reason).toBe('level_conflict');
+    expect(verifyReport(draft(), store).whyLevel).toEqual([]);
+    expect(reportDraftSchema.safeParse({ ...draft(), keyPoints: draft().keyPoints }).success).toBe(false); // keyPoints still needs 3
+  });
+});
+
 describe('verifier regressions', () => {
   const one = (text: string, value: number, v: unknown, unit?: 'pct') => {
     const store = new EvidenceStore();

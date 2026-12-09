@@ -229,6 +229,7 @@ main:has(.report-workspace) { max-width:100%;padding:0; }
 .report-why li p {font-size:.9rem;line-height:1.45;}
 .report-why-sev {font:500 .7rem var(--font-mono);text-transform:uppercase;color:var(--muted);margin-right:.2rem;}
 .report-why-plain {color:var(--muted);}
+.report-why-ai {margin-top:10px;font-size:.95rem;line-height:1.5;max-width:90ch;}
 .report-why-note {margin-top:10px;font-size:.75rem;color:var(--muted);}
 .studio-revisit {margin-inline:2%;border:1px solid var(--rule);border-left:3px solid var(--accent);padding:16px 20px;max-width:110ch;}
 .studio-revisit.quiet {border:0;padding:0 0 0 2px;}
