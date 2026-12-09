@@ -9,6 +9,10 @@ Paste a mint, search by name, or scan a wallet, and get an answer to one questio
 
 **Live:** https://undertowscan.vercel.app · **Demo video:** [88 s promo on YouTube](https://youtu.be/GoelcCrIfUI) (made with Remotion from captures of the live site, source in [`video/`](video/README.md))
 
+[![Watch the 88 s demo on YouTube](https://i.ytimg.com/vi/GoelcCrIfUI/maxresdefault.jpg)](https://youtu.be/GoelcCrIfUI)
+
+*Click the image to watch the demo on YouTube.*
+
 ![Undertow home: the archived So Did Jesus case, -92% from the peak, with its events pinned on the price line](docs/screenshots/home.png)
 
 ## Why it is different
