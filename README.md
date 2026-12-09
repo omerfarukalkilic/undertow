@@ -7,7 +7,7 @@ Paste a mint, search by name, or scan a wallet, and get an answer to one questio
 - The **reasons** are written by an AI agent that investigates the token with a limited set of tools. Every figure it states is checked against evidence, and unsupported claims are dropped and listed. So is any sentence that gives buy/sell/hold advice, calls the token safe, or states an overall level other than the computed one: checked in code, not only asked for in the prompt.
 - Not financial advice. The risk level is ours, not a CoinGecko rating.
 
-**Live:** https://undertowscan.vercel.app · **Demo video:** 88 s promo (link added after upload; made with Remotion from captures of the live site, source in [`video/`](video/README.md))
+**Live:** https://undertowscan.vercel.app · **Demo video:** [88 s promo on YouTube](https://youtu.be/GoelcCrIfUI) (made with Remotion from captures of the live site, source in [`video/`](video/README.md))
 
 ![Undertow home: the archived So Did Jesus case, -92% from the peak, with its events pinned on the price line](docs/screenshots/home.png)
 
