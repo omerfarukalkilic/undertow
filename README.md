@@ -1,4 +1,34 @@
-# Undertow
+<p align="center">
+  <img src="docs/readme/logo.svg" width="112" alt="Undertow logo">
+</p>
+
+<h1 align="center">Undertow</h1>
+
+<p align="center"><strong>The chart shows the surface. Undertow shows the current.</strong></p>
+
+<p align="center">A Solana token risk agent: code sets the level, an AI agent finds what happened,<br>and every number it writes is checked against evidence.</p>
+
+<p align="center">
+  <a href="https://undertowscan.vercel.app"><img src="https://img.shields.io/badge/live-undertowscan.vercel.app-e6fa71?labelColor=050606&style=flat" alt="Live: undertowscan.vercel.app"></a>
+  <img src="https://img.shields.io/badge/track-AI%20Agents-8ab4f8?labelColor=050606&style=flat" alt="Track: AI Agents">
+  <img src="https://img.shields.io/badge/data-CoinGecko%20API-8dc63f?labelColor=050606&style=flat" alt="Data: CoinGecko API">
+  <img src="https://img.shields.io/badge/chain-Solana-9945ff?labelColor=050606&style=flat" alt="Chain: Solana">
+  <img src="https://img.shields.io/badge/agent-Claude%20Haiku%205.5-d97757?labelColor=050606&style=flat" alt="Agent: Claude Haiku 5.5">
+  <img src="https://img.shields.io/badge/tests-877%20passing-3fb950?labelColor=050606&style=flat" alt="Tests: 877 passing">
+</p>
+
+<p align="center">
+  <a href="https://undertowscan.vercel.app"><b>Live app</b></a> ·
+  <a href="https://youtu.be/GoelcCrIfUI"><b>Demo video</b></a> ·
+  <a href="https://undertowscan.vercel.app/cases"><b>Case files</b></a> ·
+  <a href="#why-it-is-different"><b>How it works</b></a> ·
+  <a href="#are-the-signals-right-running"><b>Calibration</b></a>
+</p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/divider.svg">
+  <img src="docs/readme/divider-light.svg" width="100%" alt="">
+</picture>
 
 Undertow is a Solana token risk agent for the CoinGecko x Superteam "Long Tail" hackathon (AI Agents track).
 Paste a mint, search by name, or scan a wallet, and get an answer to one question: **how risky is this token, and why?**
@@ -7,11 +37,9 @@ Paste a mint, search by name, or scan a wallet, and get an answer to one questio
 - The **reasons** are written by an AI agent that investigates the token with a limited set of tools. Every figure it states is checked against evidence, and unsupported claims are dropped and listed. So is any sentence that gives buy/sell/hold advice, calls the token safe, or states an overall level other than the computed one: checked in code, not only asked for in the prompt.
 - Not financial advice. The risk level is ours, not a CoinGecko rating.
 
-**Live:** https://undertowscan.vercel.app · **Demo video:** [88 s promo on YouTube](https://youtu.be/GoelcCrIfUI) (made with Remotion from captures of the live site, source in [`video/`](video/README.md))
-
 https://github.com/user-attachments/assets/598257ca-13eb-435d-91dc-682f2c9b0019
 
-*Also on [YouTube](https://youtu.be/GoelcCrIfUI).*
+<sub>88 s demo, also on [YouTube](https://youtu.be/GoelcCrIfUI). Made with Remotion from captures of the live site; source in [`video/`](video/README.md).</sub>
 
 ![Undertow home: the archived So Did Jesus case, -92% from the peak, with its events pinned on the price line](docs/screenshots/home.png)
 
