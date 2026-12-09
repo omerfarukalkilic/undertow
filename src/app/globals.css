@@ -435,10 +435,12 @@ main:has(.token-state) {max-width:100%;padding:0;}
   .token-grid-main > .overview > .price-chart, .token-grid-main > .overview > .overview-foot {grid-column:1 / -1;}
   .token-grid-side {grid-column:2;grid-row:1 / span 2;align-self:start;position:static;}
 }
-/* the whole scene, down to the deepest lane, fits the first screen: its width follows the viewport height */
-@media (min-width:1024px){.depth-scene{width:min(60vw, calc((100svh - 120px) * 760 / 720));justify-self:end;}}
+/* the whole scene, down to the deepest lane, fits the first screen: its width follows the viewport height.
+   The copy column stops at a readable width and the pair is centred, so on wide, short screens the spare width
+   goes to both sides instead of opening a gap between the copy and the scene. */
 @media (min-width:1024px){
-  .depth-hero{grid-template-columns:minmax(0,1fr) auto;}
+  .depth-hero{--scene-w:min(60vw, calc((100svh - 120px) * 760 / 720));grid-template-columns:minmax(0,40rem) var(--scene-w);justify-content:center;}
+  .depth-scene{width:var(--scene-w);}
   .depth-copy h1{font-size:clamp(2.2rem,3.3vw,3.6rem);max-width:17ch;}
   .depth-search,.depth-verdict{max-width:34rem;}
 }
