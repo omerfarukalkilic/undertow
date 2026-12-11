@@ -43,7 +43,12 @@ export function SiteFooter() {
             CoinGecko API
           </a>
         </p>
-        <p>Not financial advice. Risk levels are computed by Undertow, not by CoinGecko.</p>
+        <p>
+          Not financial advice. Risk levels are computed by Undertow, not by CoinGecko.{' '}
+          <Link href="/calibration" className="text-accent underline underline-offset-2">
+            Are the signals right?
+          </Link>
+        </p>
       </div>
     </footer>
   );

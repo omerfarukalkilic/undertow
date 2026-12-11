@@ -4,7 +4,7 @@
 //        -c vitest.capture.config.mts scripts/calibration-outcome.capture.ts
 import { readFileSync, writeFileSync } from 'node:fs';
 import { it } from 'vitest';
-import { classifyOutcome, type Joined, METHOD_VERSION, type OutcomeInput, type SnapshotRecord, summarize } from '@/lib/calibration';
+import { type CalibrationPageData, classifyOutcome, dayZero, type Joined, METHOD_VERSION, outcomeDueAt, type OutcomeInput, type SnapshotRecord, summarize } from '@/lib/calibration';
 import { cg } from '@/lib/coingecko/client';
 import { countedLiquidity } from '@/lib/coingecko/top-pool';
 import { UpstreamError } from '@/lib/http';
@@ -48,6 +48,9 @@ it('calibration outcome', async () => {
   const { records } = JSON.parse(readFileSync(`${DIR}/snapshot.json`, 'utf8')) as { records: SnapshotRecord[] };
   const now = Date.now();
   const at = new Date(now).toISOString();
+  // a week means a week for every token: measuring earlier would change the method after the snapshot was committed
+  const due = outcomeDueAt(records);
+  if (!due || now < Date.parse(due)) throw new Error(`too early: the outcome may be measured from ${due ?? '(no record times)'}, now is ${at}`);
   const res = await mapLimit(records, CONCURRENCY, async (s) => {
     if (s.error) return { mint: s.mint, input: null, outcome: { status: 'unknown' as const, reason: 'snapshot_failed' } };
     const input = await measure(s, now);
@@ -61,5 +64,8 @@ it('calibration outcome', async () => {
   const joined: Joined[] = records.map((snap, i) => ({ snap, outcome: rows[i].outcome }));
   const report = { at, snapshotAt: records[0]?.at ?? null, primary: summarize(joined, 'primary'), anyTime: summarize(joined, 'anyTime') };
   writeFileSync(`${DIR}/report.json`, JSON.stringify(report, null, 1) + '\n');
+  // the /calibration page reads this small file, not the 0.9 MB snapshot
+  const page: CalibrationPageData = { ...dayZero(records), report: { at, primary: report.primary, anyTime: report.anyTime } };
+  writeFileSync('src/fixtures/calibration.json', JSON.stringify(page, null, 1) + '\n');
   console.log(JSON.stringify({ measured: report.primary.measured, excluded: report.primary.excluded, base: report.primary.base, byLevel: report.primary.byLevel }));
 });

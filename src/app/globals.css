@@ -638,3 +638,8 @@ section.home-example p a {color:var(--accent)}
 .markets-levels a[data-level="high"] b {color:var(--high);}
 .markets-levels a[data-level="medium"] b {color:var(--medium);}
 .markets-levels-wait {min-height:36px;display:flex;align-items:center;}
+.calibration-status {max-width:70ch;padding:12px 16px;border:1px solid var(--rule);border-left:3px solid var(--accent);border-radius:8px;background:var(--surface);}
+.calibration-status[data-state="pending"] {border-left-style:dashed;}
+@media (min-width:641px) {.calibration-table {min-width:640px;}}
+.calibration-method {max-width:80ch;}
+@media (max-width:640px) {.calibration-table tbody tr {grid-template-columns:1fr}}

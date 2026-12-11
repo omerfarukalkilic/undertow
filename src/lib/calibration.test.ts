@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { classifyOutcome, selectCohort, summarize, wilson, type Joined, type SnapshotRecord } from './calibration';
+import { readFileSync } from 'node:fs';
+import { classifyOutcome, dayZero, outcomeDueAt, selectCohort, summarize, wilson, type CalibrationPageData, type Joined, type SnapshotRecord } from './calibration';
 
 const pool = (address: string, mint: string | null, o: Record<string, unknown> = {}) =>
   ({ address, poolCreatedAt: null, baseTokenId: mint ? `solana_${mint}` : null, ...o }) as never;
@@ -102,5 +103,20 @@ describe('summarize', () => {
     const top = r.signals.find((s) => s.id === 'top10_share')!;
     expect(top.notChecked).toBe(6);
     expect(top.fired.n).toBe(0);
+  });
+});
+
+describe('outcome timing and the page data', () => {
+  it('the outcome is due a week after the last record, never before', () => {
+    expect(outcomeDueAt([{ at: '2026-12-07T13:07:00.000Z' }, { at: '2026-12-07T13:13:00.000Z' }])).toBe('2026-12-14T13:13:00.000Z');
+    expect(outcomeDueAt([])).toBeNull();
+  });
+
+  it('the committed page data says exactly what the committed snapshot says', () => {
+    const { records } = JSON.parse(readFileSync('calibration/2026-12-07/snapshot.json', 'utf8')) as { records: SnapshotRecord[] };
+    const page = JSON.parse(readFileSync('src/fixtures/calibration.json', 'utf8')) as CalibrationPageData;
+    const { report, ...day0 } = page;
+    expect(day0).toEqual(dayZero(records));
+    if (report) expect(report.primary.measured + Object.values(report.primary.excluded).reduce((a, b) => a + b, 0)).toBe(records.length);
   });
 });

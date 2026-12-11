@@ -200,3 +200,42 @@ export function summarize(rows: Joined[], key: 'primary' | 'anyTime' = 'primary'
     signals,
   };
 }
+
+/** The outcome is measured a week after the snapshot: no token may be measured earlier than that. */
+export const OUTCOME_AFTER_MS = 7 * 24 * 3_600_000;
+
+/** When the outcome run may start: a week after the last record was taken (each record keeps its own time). */
+export function outcomeDueAt(records: ReadonlyArray<Pick<SnapshotRecord, 'at'>>): string | null {
+  const last = Math.max(...records.map((r) => Date.parse(r.at)).filter(Number.isFinite));
+  return Number.isFinite(last) ? new Date(last + OUTCOME_AFTER_MS).toISOString() : null;
+}
+
+export interface DayZero {
+  methodVersion: number;
+  snapshotAt: string | null;
+  dueAt: string | null;
+  total: number;
+  failed: number;
+  bySource: Record<CohortSource, number>;
+  /** day-0 level of each recorded token; 'Not rated' when a critical check was missing */
+  byLevel: Record<string, number>;
+}
+
+/** What the snapshot alone says, before any outcome: shown while the measurement is pending. */
+export function dayZero(records: readonly SnapshotRecord[]): DayZero {
+  const byLevel: Record<string, number> = { Low: 0, Medium: 0, High: 0, Critical: 0, 'Not rated': 0 };
+  const bySource: Record<CohortSource, number> = { new: 0, trending: 0 };
+  let failed = 0;
+  for (const r of records) {
+    bySource[r.source]++;
+    if (r.error) failed++;
+    else byLevel[r.rated ? (r.level ?? 'Not rated') : 'Not rated']++;
+  }
+  const first = records.map((r) => r.at).sort()[0] ?? null;
+  return { methodVersion: METHOD_VERSION, snapshotAt: first, dueAt: outcomeDueAt(records), total: records.length, failed, bySource, byLevel };
+}
+
+/** What the calibration page shows: the day-0 summary, and the outcome report once it was measured. */
+export interface CalibrationPageData extends DayZero {
+  report: { at: string; primary: Report; anyTime: Report } | null;
+}

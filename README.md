@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/data-CoinGecko%20API-8dc63f?labelColor=050606&style=flat" alt="Data: CoinGecko API">
   <img src="https://img.shields.io/badge/chain-Solana-9945ff?labelColor=050606&style=flat" alt="Chain: Solana">
   <img src="https://img.shields.io/badge/agent-Claude%20Haiku%205.5-d97757?labelColor=050606&style=flat" alt="Agent: Claude Haiku 5.5">
-  <img src="https://img.shields.io/badge/tests-877%20passing-3fb950?labelColor=050606&style=flat" alt="Tests: 877 passing">
+  <img src="https://img.shields.io/badge/tests-879%20passing-3fb950?labelColor=050606&style=flat" alt="Tests: 879 passing">
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
   <a href="https://youtu.be/GoelcCrIfUI"><b>Demo video</b></a> ·
   <a href="https://undertowscan.vercel.app/cases"><b>Case files</b></a> ·
   <a href="#why-it-is-different"><b>How it works</b></a> ·
-  <a href="#are-the-signals-right-running"><b>Calibration</b></a>
+  <a href="https://undertowscan.vercel.app/calibration"><b>Calibration</b></a>
 </p>
 
 <picture>
@@ -59,7 +59,7 @@ Existing token-safety demos mostly score a snapshot (GT Score, mint/freeze autho
 
 ## Are the signals right? (running)
 
-On 2026-12-07 the code signals and levels of 300 Solana tokens (up to 150 new pools and 150 trending tokens) were recorded with the production code path and committed together with the method (`calibration/METHOD.md`) before any outcome existed. On 2026-12-14 the outcome is measured: the crash rate per level, and for each signal how often it fired, how often it was right and how much it raised the odds, each with a 95% interval. The record comes first because CoinGecko keeps no history of holders and only a day of trades, so signals computed after a crash would "predict" what had already happened. See `ROADMAP.md`.
+On 2026-12-07 the code signals and levels of 300 Solana tokens (up to 150 new pools and 150 trending tokens) were recorded with the production code path and committed together with the method (`calibration/METHOD.md`) before any outcome existed. On 2026-12-14 the outcome is measured: the crash rate per level, and for each signal how often it fired, how often it was right and how much it raised the odds, each with a 95% interval. The record comes first because CoinGecko keeps no history of holders and only a day of trades, so signals computed after a crash would "predict" what had already happened. Results: https://undertowscan.vercel.app/calibration (day-0 record now; crash rates from 2026-12-14 13:13 UTC, a week after the last record; the outcome script refuses to run earlier). See `ROADMAP.md`.
 
 ## Screenshots
 
