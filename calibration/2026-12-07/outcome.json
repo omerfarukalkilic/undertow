@@ -1,0 +1,4812 @@
+{
+ "methodVersion": 1,
+ "at": "2026-12-14T13:15:38.768Z",
+ "rows": [
+  {
+   "mint": "215aHoi7SgJR8xbMwieDckd5grQ8u96xMMDHeSGWpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001236097912767002,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "21AiJ3pqU4fQ1hz5RCqg3vmJzZgVEkdybnqzPXwpEeQP",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00002324208678,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "22GgWb2Fco5kEXLYQA96RHitYDmcC3k58VKqBi8Mpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000010861916062832587,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "unknown",
+    "reason": "no_start_price"
+   }
+  },
+  {
+   "mint": "25VwE6PmU43EVoYXLRMoerZGAZBf7fTVQyS185bxpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000003344699717,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "27G8MtK7VtTcCHkpASjSDdkWWYfoqT6ggEuKidVJidD4",
+   "input": {
+    "noPools": false,
+    "priceUsd": 3.2248910714,
+    "liquidityUsd": 1906782.2652,
+    "minPriceUsd": 3.1671956839171074,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "283XHubWMbEVQNvqAK3qrmYu3JhShk4gWGF23EoCpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000017639030694682624,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "28Zh91MLDSrtpesgDWmp1rdyLUb3XemUdY5FpiRMpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001670460176,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.0000016704601761754742,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "28ZhBqrhBLuk7LHWm3ucpF4iAi5GSa47fk2izXtypump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001670440391,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.0000016704403913226512,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "28ZhMdNvquNs9ZKLbzJ8aLzdHGriDvDvY5QBVTjGpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001669797817,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.0000016697978173399155,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "28ZhWabxxQgjRf4os9sD8oY8VGogvvQ91uJLamqKpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001669797817,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.0000016697978173399155,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "2BYuw2ayNEARWWazjna9sZKsMQnSqMDXJNvoZRjApump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000002422900169955226,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "2CbZzNKrmbPJePZWJFbNoYaAF8BCUmeXvCFdRmtPpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 6.951611395400516e-7,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "2fHZU4SrM17UnHrXibPkbz22exEVpMLx8cxNcfXApump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000017247005545258754,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.01248961649,
+    "liquidityUsd": 866114.1229999999,
+    "minPriceUsd": 0.00985802659186801,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "2JHtZwuapVDVU4a9abRX1uCg1HFwSgJeoF4xaKusTpcz",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000003481063736,
+    "liquidityUsd": 0,
+    "minPriceUsd": 2.1274146387695155e-8,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": true,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "2naBgAnbGtB8yJg7sd4YJ7Mnc9L5SvU4X2iZU152TGR6",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000017787246670200012,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "2p4LixNgSkQTDDJRBYigqLuhCeVqpRynJbr1PEhjpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000017368317041847964,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "2pP8NaVnpo455v1pKrP5MDUrVLnj2V82aTmZSuJspump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 3.0660819494750914e-7,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "2qEHjDLDLbuBgRYvsxhc5D6uDWAivNFZGan56P1tpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.02239925068,
+    "liquidityUsd": 1667412.8016999997,
+    "minPriceUsd": 0.022152504325099194,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "2S3Lc6NjeExasbvc2SDq6m1aqYv2mdQ7DpbmT8NNpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000018346476445262832,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "2tXvrymvZcGexc2KxPpvVUrSEoZpDnmyjLHeu6Z7C4nr",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000009540738610048591,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "2V1VcRwbu9qpdfApnZ8iMwX8dTjZJK8eRy55jR5Upump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00004979461159,
+    "liquidityUsd": 21411.5469,
+    "minPriceUsd": 0.000028755212857940375,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": true,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.003221943316,
+    "liquidityUsd": 2792879.2245,
+    "minPriceUsd": 0.003135630449318429,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "315J1wNLDavySEx31yKEmZeZuvrpGSxtFnhfYKHzpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 1.793229374e-7,
+    "liquidityUsd": 0,
+    "minPriceUsd": 1.7930059228283497e-7,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": true,
+    "reasons": [
+     "price",
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "33jENUQnjoitkMFpvNJcSHyLAHFWJuHwT6E3E8CNpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0002969780994,
+    "liquidityUsd": 60467.573899999996,
+    "minPriceUsd": 0.0002878121943983832,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "38M2z4UCfZEkUHFzD48vhKQhFhNyRGto8pZbLjNipump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00008145829561,
+    "liquidityUsd": 26423.3057,
+    "minPriceUsd": 0.00005837311290142443,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "3CKWYHwZhKxzAnjMpmj1ypdAuQMKASJ9wx7gNHFJpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001683266123,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.000001683266122786128,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": false,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "3fyyR4XHQcZ2pxBGaSX2zoxkTRvdm5n74amk24wPoREr",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000006464986386,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.000051296321962681245,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": false,
+    "reasons": [
+     "price",
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "3g8DhdvQEKJwXojJQLgqyWjybkxNV5xnQtDnkwVGdMJn",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0002830170169,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.00028301701690466163,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": false,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "3kpJiBpbg5ytrDL2B9AD4JEnegFvv26eBxGSsoJWpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 2.749357683787936e-7,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "3LytgMEmEoyS9g8Dpq671RdekjDiULZnm49aRzjUpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000014063215691375713,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
+   "input": {
+    "noPools": false,
+    "priceUsd": 46789.0656455383,
+    "liquidityUsd": 4694320.004100001,
+    "minPriceUsd": 45554.37734923475,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "3NZJuhkDEuTKsBL2H51Yw8zt2p6jbXx4yfHSPxMdpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001488181777019439,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "3Z5Ezc1kdqgRh2cy8qhqD59XmcXcmyMKf1NUVtXupump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00000207461888836533,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "42jc8pgxcMgQfYw8qkWsocd6Bp9yTPYH6iLrMgncCkzd",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001708758688,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.0000017087586877777825,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": false,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "43vze2cLy6f6FmJZWhPmL8wuLZd8sjbwcVwJEZtkEd1V",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00001474776013,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "467MibxQuzAGcHPCyCrisDMkgq457Do2fR42E12qpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001220335391,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.0000012203353909371327,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": true,
+    "reasons": [
+     "price",
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "4aqz93uawnR9vrQnQejwcPUvoy6njrGNP5m5a9Crpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 1.277684223e-9,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "price",
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "4bom4uevYKV2n3hGGQUqsQjYHkpoPy1KsxmBofcySeRC",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001756157163342562,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "4btUt5tQrN9MSfiHzZMdHf2ognjQZrWErjSJ9aiApump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0001062352056,
+    "liquidityUsd": 30834.1149,
+    "minPriceUsd": 0.00004971791345109826,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "4BvkWp9ARDiBGd2GiGMhn74G2zwjSmGQeSUakKd3pump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001683662692,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.0000016836626917067822,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": false,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00296771109,
+    "liquidityUsd": 450248.5046,
+    "minPriceUsd": 0.002181616373331222,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "4jfRNGVvZCCe98hWLPtizGxMAGrCDCVgLzdBHgM2pump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000922047395,
+    "liquidityUsd": 93060.8073,
+    "minPriceUsd": 0.0006526710141279465,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R",
+   "input": {
+    "noPools": false,
+    "priceUsd": 1.1004056973,
+    "liquidityUsd": 11337514.725999994,
+    "minPriceUsd": 1.0930581095370842,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "4kFoHKSRk5ZfHdv72jvMgr3NtSZFsm2w6qgkDvvppump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000002140051733521836,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "4nudep46jxo3zfFX17dtVGDSrw2PGGHuVioxXLbypump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00007486997356,
+    "liquidityUsd": 25436.065300000002,
+    "minPriceUsd": 0.00006374837809286289,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "4Qtv1HCiFcG1EjwmvWXEQVT5s4uY6xZ7hYuuEoxApump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001716156878,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "4rLwhYo6zkX1TrLafppbsxHuyLJNs49Cr1vxQkQfpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 2.336355218e-7,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "4SqHcrWKjh9Kojv26GqEDHeMNVN73X9vqHoRZiVapump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000010477810946583555,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "4vMsoUT2BWatFweudnQM1xedRLfJgJ7hswhcpz4xgBTy",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000364400211,
+    "liquidityUsd": 18711.156799999997,
+    "minPriceUsd": 0.00003467256477277407,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "58QyXQ1UDgHh64EiTsCeevVM9cLPqBDNf3qZE6EdfUhZ",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.8170883254,
+    "liquidityUsd": 214989.4070000001,
+    "minPriceUsd": 0.7575384199197058,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "596ZoAtX9h8pHTTyCpbZHLXyBDoaLkUaNuY817UyR5k8",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000017830259769543661,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "5Bca3oUBDCawrf5WCShW25d2jLJ6hVLXXTn9kpLspump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0001202092203,
+    "liquidityUsd": 24653.3011,
+    "minPriceUsd": 0.00008943208678237363,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "5DLMQuAJdQp4sWvPoNqNqLx8uEjWcFBaTLxLDRCBpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00001252528508,
+    "liquidityUsd": 6662.2104,
+    "minPriceUsd": 0.000008580790616615872,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "5dvXTZ5qwgafnHtwu3Ls3QrWx1U4LQsFeCuJgkk4QEC6",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0006017460462,
+    "liquidityUsd": 77852.86940000001,
+    "minPriceUsd": 0.0005032429778176761,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "5HvNanDt573ZbiqSXEtJVq8fjrawQyu9fgBtB3VZpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 9.665046569417613e-8,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "5i16D5J2bWLvZ3Ra54HvWJwz3KDLQ3fFNEFby5Nppump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001726030940134904,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": null,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "5KFyRK7EJRDTRwjnTctZN94nNNax5J1X9xjua9tFpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001726786529931313,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "5nRbpTCZXzxKiyzCW1CNGWxVSYrkzrGQ1VgUcPbcpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001311218706963255,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "5PLNo4DrJrL3wrz9DFbC8Fqpe3aiVMKAMvb2PW6dpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000017219399529603986,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "5pw5jABqGauY2eM34yij1UxvX2r1HGtkqyWRuZF9pump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000005945835519,
+    "liquidityUsd": 4183.9971,
+    "minPriceUsd": 0.0000059412610312875854,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "5sGWE9AmQpsyV1rpsMYrPh5ARih646MzN4UsZSyqpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000002080845739070143,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "5tCju6YNxHq5zrA6tGndr6F7TK42mpUFmeE31cSFpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0004334504305,
+    "liquidityUsd": 81921.93609999999,
+    "minPriceUsd": 0.00042320703840025985,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "5tCpPprxPFe8dhb3aFYzZq6kVG7y5VcXhKPCp9rmXGmd",
+   "input": {
+    "noPools": false,
+    "priceUsd": 2.6765724491735195e-10,
+    "liquidityUsd": 0,
+    "minPriceUsd": 2.6765724491735195e-10,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": false,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "5UUH9RTDiSpq6HKS6bp4NdU9PNJpXRXuiw6ShBTBhgH2",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.01953767238,
+    "liquidityUsd": 1672524.6901,
+    "minPriceUsd": 0.018686448908292776,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "5wsjHxT5nW5jQuVupXUNnYszF3WoWCfGGk9LMcsCJzY8",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0006463093504,
+    "liquidityUsd": 91018.43100000001,
+    "minPriceUsd": 0.0005060651094121845,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "5xmGgsdkNGxbE57HuSXQiZHZdfoMsNvsDPSFn4U4K2fx",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000017249049855930312,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "5xpFkGq6bQ7YdBu55UNcqv75XUH3KMA5FqqtMgSupump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000003097176555,
+    "liquidityUsd": 3189.4084,
+    "minPriceUsd": 0.000003097176555450067,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "5yC9BM8KUsJTPbWPLfA2N8qH1s9V8DQ3Vcw1G6Jdpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.002296043912,
+    "liquidityUsd": 294802.3118999999,
+    "minPriceUsd": 0.0010190139436662177,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "61V8vBaqAGMpgDQi4JcAwo1dmBGHsyhzodcPqnEVpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.02626804806,
+    "liquidityUsd": 2210061.8942999993,
+    "minPriceUsd": 0.025276457459502005,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "63jDWWFwp25ChLvsofbVRMprRbhiXuWoWVxrwFfypump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0001079745335,
+    "liquidityUsd": 25206.113500000003,
+    "minPriceUsd": 0.00008593188955184392,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "65iH8k736QNhuUHm1tt8X7yJXpJ517HPPq8BrVdwring",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0017166911,
+    "liquidityUsd": 204921.35689999993,
+    "minPriceUsd": 0.0013929249118781416,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "6AJcP7wuLwmRYLBNbi825wgguaPsWzPBEHcHndpRpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.006857864089,
+    "liquidityUsd": 1161252.8201999997,
+    "minPriceUsd": 0.006466429748608707,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.06044306775,
+    "liquidityUsd": 3133237.7207,
+    "minPriceUsd": 0.04465132314461908,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "6NbLeQbCL9Riqp82dQwCft1Ki9B92SZ1xYkFuARV3X6H",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000003240669207,
+    "liquidityUsd": 4159.8035,
+    "minPriceUsd": 0.000003201308432723122,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": true,
+    "reasons": [
+     "price"
+    ]
+   }
+  },
+  {
+   "mint": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.8276348408,
+    "liquidityUsd": 4691671.739399999,
+    "minPriceUsd": 0.7145914377857714,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "6poukRHkMKs2zpH8fB4j6nWYRqyLU4sbrH685h6DBFLs",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00002117144141,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "6sqbUWRHPWTDcNoyd21iL3YQLUt8o2dNprhRx1Sdpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001207588876,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.000001190376678757387,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": true,
+    "reasons": [
+     "price",
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "6XEE4YaxNArfMdh9KMqen9UgpwuMSCydY2mB5o31pump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00001393556756,
+    "liquidityUsd": 6812.8,
+    "minPriceUsd": 0.000012672410213766604,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": true,
+    "reasons": [
+     "price"
+    ]
+   }
+  },
+  {
+   "mint": "6zGZ3Ph2uWjWNwaBmMumkNMn7nUTo2DwoeYhfaqmpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 1.960306978e-7,
+    "liquidityUsd": 0,
+    "minPriceUsd": 1.5912101779780453e-7,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": false,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "71kobFx85UFsvyHpMBAP8zz3DCTDYZs8Sr8Fkc9Vpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000002605411017,
+    "liquidityUsd": 2453.1621,
+    "minPriceUsd": 0.0000023729937061266583,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": true,
+    "reasons": [
+     "price"
+    ]
+   }
+  },
+  {
+   "mint": "74SBV4zDXxTRgv1pEMoECskKBkZHc2yGPnc7GYVepump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00638537521,
+    "liquidityUsd": 1019930.7512,
+    "minPriceUsd": 0.005746698144096511,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "781ja2QjxooMcoLYF1u7LFoCifqjWb9pQsuN8F1xpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000018860148245992515,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "78sdbcGXvEUa7G8JCRuD3W94ZLZFBZFW5i4L5G1Apump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000017781145734352517,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "7dSbBSYgwQqJVdE65HvcrsBaMzddhDzxrsxxTEzMxH2R",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000002903580522,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.0000027051458005577685,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": false,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "7FpHAnStvDQfSTyh7L88iWgSyNUDGZ8Ez1BSuFTJpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001841333663,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.02415852482,
+    "liquidityUsd": 2401676.4391000005,
+    "minPriceUsd": 0.023453777165031213,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "7guTpX42xsYEjoaJatn4EKih94LCApsz7xDZv2Yopump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000010804301775029613,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "7K52aYQW9rWGjwZmQ7o2d1P6E7bji6hSMsqaLy5EcxLh",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00007170460881,
+    "liquidityUsd": 30150.1013,
+    "minPriceUsd": 0.00005999367005935596,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "7KD3FhpDq1mGXPxSCXbmSvYc993dSqD7NasmsCuMpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001455844388328814,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "7L9W9AGymvZMW5Gn5CGNdqUvch8qDi2ha1NtVxoPLtXa",
+   "input": {
+    "noPools": false,
+    "priceUsd": 2.6367637582855574e-7,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "7nrBNxgmvAPmhCL2iFrQGXUiQCha6uc6MZCsh9CTtjBP",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001718369375,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.0000016522838943675086,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": false,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "7R4MP6VX7n3RMNhL9zsk5Zu5ibZvwq8npUYnRq7epump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00002820986243,
+    "liquidityUsd": 13655.538,
+    "minPriceUsd": 0.000017946091216988,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "7SL2VnfYsChvog5oQY9Nmtqu1wceaMiQzWoqoLQpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000905243331,
+    "liquidityUsd": 180387.7549,
+    "minPriceUsd": 0.0008078047308010115,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "7szf254P8CHtLchMrYD7bJ1PVLbShNxM3TMD6D7gpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 6.349740395151268e-7,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": null,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs",
+   "input": {
+    "noPools": false,
+    "priceUsd": 1448.1777408467,
+    "liquidityUsd": 3797137.212200001,
+    "minPriceUsd": 1384.81516956501,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "7wrkDtffVtSLgjDEqi2WBqe4CaLskFgpEHw5Xuvqpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001767911871130144,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "7xJyitSgMkx9uM9Wxsc5bukhXaeRah7W4LwkL3nWkbH5",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00007586917656,
+    "liquidityUsd": 29862.132700000002,
+    "minPriceUsd": 0.00006570242650514015,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "81NLVqoHYuJqyvijG13qm8LTxovhyq5tKQqaheDMGC6V",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001849729621,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "85cQsFgbi8mBZxiPppbpPXuV7j1hA8tBwhjF4gKW6mHg",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00000114069498,
+    "liquidityUsd": 188035.177,
+    "minPriceUsd": 6.190741848540181e-7,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "8CWNyPG9f59Fhm5DThopC9isc2WH2BEV3Fs5ECz9pump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000002841297432,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.000002841297432440545,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": false,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "8LxMghTS7tTwLyH9JUazaban7k2HY1YDUnGKsgvTpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000026818537255633627,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "8mnJGWMPPRm5zCXeqvnHvGZbcWUXkD8QLEBZL5vwpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000002730822616,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.0000027103204143422626,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": false,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "8qaUqpEvLPLL7Yy8Qrh9U3Bm2XfQgaHRRSc3iDe7pump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00002425396651,
+    "liquidityUsd": 14154.156299999999,
+    "minPriceUsd": 0.000023246230838552802,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "8rRkuWMpvt1rWdxc1dcqJerggrQC6mw2H8ju8YpHpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000006517162404096045,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "8sZ6VBxGqfLuGB3iRGn2YTHNgYSaGyBeyoJcfeJBpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000018082028894590634,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "8SZPzjgp9xBGwecMmwLDNzkPWfR981ysPagA5eh8pump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000002560036647,
+    "liquidityUsd": 2787.732,
+    "minPriceUsd": 0.0000024376745362057006,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "8TiMkgvsrat9tM2esko8zVTt99LZLpefUM4SnZaziXaQ",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0002452910169,
+    "liquidityUsd": 60119.92380000001,
+    "minPriceUsd": 0.00024049170086198302,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "8wXtPeU6557ETkp9WHFY1n1EcU6NxDvbAggHGsMYiHsB",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0002723974548,
+    "liquidityUsd": 677271.1776,
+    "minPriceUsd": 0.0002302946824528193,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "8x5VqbHA8D7NkD52uNuS5nnt3PwA8pLD34ymskeSo2Wn",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.02414684631,
+    "liquidityUsd": 2073717.1039000002,
+    "minPriceUsd": 0.021387375000893504,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "8xjMAdd3KKKAgKQdhBrrX92EJgZXZoYRjZ2ZLSZaUqgZ",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00002381824067722576,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "98fag7WfV2HWkBQZMobPMG1VTiRQzfoE9sxYKB7mpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001779436314253179,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
+   "input": {
+    "noPools": false,
+    "priceUsd": 61.7087226611,
+    "liquidityUsd": 6648074.3199,
+    "minPriceUsd": 57.21988298019907,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "9AvytnUKsLxPxFHFqS6VLxaxt5p6BhYNr53SD2Chpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0006841170239,
+    "liquidityUsd": 166483.58909999998,
+    "minPriceUsd": 0.0006463088101324552,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.05825853567,
+    "liquidityUsd": 4260369.546100001,
+    "minPriceUsd": 0.05413230028792796,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.01746247047,
+    "liquidityUsd": 817938.9589000001,
+    "minPriceUsd": 0.01635378431734279,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "9hjBLBrc7WZW2H8UQvBAvG5WiTZotXUv2Bdcn4f4pump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0003532188683,
+    "liquidityUsd": 108185.09060000004,
+    "minPriceUsd": 0.0003373671013376099,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "9nGqq81BZA8WUP98Vj6SeEf3Xe9SLUfvyi7F9Q62pump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001752600094004937,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "9NrYqxtu8iunrtYABoKnYvqX3zxKziVrkBquCmm8pump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00001260929066,
+    "liquidityUsd": 6776.5201,
+    "minPriceUsd": 0.00001038147807350193,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "9Pq7aLAbhDG2tTnS22cm6kuysZVcZpLFE368HWuypump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.001629994023,
+    "liquidityUsd": 147127.02310000002,
+    "minPriceUsd": 0.001561264893020365,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "9s69XxuySmo92vnJpSct2n6P4evh1LmPUw4DJaZUpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001671729167,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.0000016717291667509101,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": false,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "9TKbd3VFaMSXsEAicD9JVQWpWwAoLi4fSgWmZL2cpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00005231585942,
+    "liquidityUsd": 20198.7608,
+    "minPriceUsd": 0.00003847539001134088,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "9tpHqTJ2d8jMZJjZzsf9MCfnCEmbAjsqjPJ56PzSpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000615117449,
+    "liquidityUsd": 17859.9872,
+    "minPriceUsd": 0.00005987322686654617,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "9YeVSmQssATfrNRsCcS8kA87bReB2AJ9L6EQnFdoHCaz",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000030942866,
+    "liquidityUsd": 3718.829,
+    "minPriceUsd": 0.0000020119203801972854,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "A48KeWUuiDSdRQBqAFssgyYATDuBv7cer54V2JSDpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00001275972604,
+    "liquidityUsd": 10720.1548,
+    "minPriceUsd": 0.000012590839072528697,
+    "errors": []
+   },
+   "outcome": {
+    "status": "unknown",
+    "reason": "no_start_price"
+   }
+  },
+  {
+   "mint": "A5dmXTBmHgLnEQaoLTuLLUebq9diCJE6Lp5uveiEpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 1.3529158838033765e-7,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+   "input": {
+    "noPools": false,
+    "priceUsd": 703.1239147499,
+    "liquidityUsd": 8182846.3052,
+    "minPriceUsd": 690.6353367366008,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "A8REdfb4sAKEpCS3YQoE8Da7KDHMu4YqaGSm9Zbbpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 9.56797052305387e-8,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "Acta4Z1rzwyv8ZQxzmqAmjsSGfouJD5Z4EyP1LX8pump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001193545249,
+    "liquidityUsd": 1341.5199,
+    "minPriceUsd": 0.0000011673313986978726,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "Ahnrkh4kuowZpcHPck5hcuocJRauwZALhJ1fh1Sbpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000017239398749716285,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": null,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.01797890803,
+    "liquidityUsd": 1523115.6672,
+    "minPriceUsd": 0.01749669184719435,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "AMC1qwR9KhiyrQBRPrxnfo4JfMeMZqEBvt5tgTytNNoc",
+   "input": {
+    "noPools": false,
+    "priceUsd": 3.7112478164,
+    "liquidityUsd": 260884.2739,
+    "minPriceUsd": 3.1737917134359765,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "ANvsL4A6tJKAXJsPg7XVSHQA7KYmFcpW42jPuhVtpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0001527238797,
+    "liquidityUsd": 93121.17400000001,
+    "minPriceUsd": 0.00012079113287612154,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "APqmPx5QNdwaEuVau6QTGNn3G2q1HYLQv1THBx5Qc1tX",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001390003537,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.0000015669559700966422,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": true,
+    "reasons": [
+     "price",
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "ARggeGDtnrdZZMjLLpg3KLqxvqVo7g1oi5YmewsBpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 4.912426723415928e-7,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "As3rxG4S3zAfWiKfxdJmZNP2YERkif94yio9MZ7Jpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00001945222311,
+    "liquidityUsd": 10553.491899999999,
+    "minPriceUsd": 0.000015549885653612178,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "ATSgEAfycVBsUFTZ4ncryqnpphh6WckJnywc8fEKpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001187644611,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.000001175032898611724,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": true,
+    "reasons": [
+     "price",
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "AUpmNmDVaBs5LZSef978pMwLmWSDXXjcxH23cC9kpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00004171260936,
+    "liquidityUsd": 13917.9006,
+    "minPriceUsd": 0.00002923659769464059,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "AUuCEHQ7sm2i5GmaHrpE961voWcTY8U6mgrkhcV7pump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.001591481934,
+    "liquidityUsd": 132611.334,
+    "minPriceUsd": 0.0014212517785097626,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "Avf9o5hYexXEhTvndBveTWhbECJuKBvbJnGk4SY7Ppc7",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.03883089965,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.000007910771026581513,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": true,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "B2HU7PEkoKmhkMhfZa5tFN3YJdwLeLq6Fg85saoo111",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.001210883063,
+    "liquidityUsd": 253042.47019999998,
+    "minPriceUsd": 0.0003673507959463681,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "B34nXKzCgsJb9ChLuSHPRpXLE3WFSWyeT8Cqkzzmpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0002362726097,
+    "liquidityUsd": 58572.763699999996,
+    "minPriceUsd": 0.00017592490073279758,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "BABRdeXpWHLC3y27TpK5Pv6ey9CmChd5QnTatiuXdCyT",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001727731828899449,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "BdmzKT8rNZeJUEeAPZyVKvzheyr5HkkZrA15PLUsETCH",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00000408441682,
+    "liquidityUsd": 4352.5228,
+    "minPriceUsd": 0.000004084416820226833,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "Bf1AJ1CWtPkWwBRiDSF6vZudb3xF1mxVTw4yWzR6pump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001900105284920025,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "BFCHYbof8tpdRWYmhcYQ9Xxs8seYVUkBUbEn1vw85b42",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001792989278,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.0000017336727120355192,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": false,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "BGAzQKXdaGnJUZvvBjsiB2KisUwLwrML6qgP4jcLpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 2.450295231235943e-7,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "BHUzuNdFnaxbopDuhLqHeyGSXwZmuQSSwMxYXDPMpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00000276207372,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.0000027090210562190384,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": false,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "BJL6UgRceGFc5JVtX7EPrVQdCbertqNtyVdAFWyHETCH",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.001454027895,
+    "liquidityUsd": 163295.77590000007,
+    "minPriceUsd": 0.00039147846599607447,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "Bn9oW3GVKQdgNJG5w5P53dbuZfUtAehwFAniZYry68T8",
+   "input": {
+    "noPools": false,
+    "priceUsd": 27.8602092514,
+    "liquidityUsd": 928239.1184999999,
+    "minPriceUsd": 27.546156443191837,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "BnDKe6ZubRt22bt8ULK7usvsexwFB86qQU2h4hFupump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000024347125197515392,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "BPxxfRCXkUVhig4HS1Lh7kZqV6SPJhzfEk4x6fVBjPCy",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.583016901,
+    "liquidityUsd": 2355001.860999999,
+    "minPriceUsd": 0.5342932673046189,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "BUsqhaR21btEvL3AXqnzf72W55U3jwMWuKF9EoXTpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001619395836,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.0000016193958362889768,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": false,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "Bv1a7cEj5aRnJQhMw4kRQqAFesMSd5LwcDnUzq52BMmr",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.001452602499,
+    "liquidityUsd": 235416.22000000003,
+    "minPriceUsd": 0.0008160040486290575,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "BwNHaRayn2cQ5L3bb8okcjkFUoNnuKdbSdS4noox1CsR",
+   "input": {
+    "noPools": false,
+    "priceUsd": 6.080103942e-8,
+    "liquidityUsd": 0,
+    "minPriceUsd": 6.080103942417421e-8,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": true,
+    "reasons": [
+     "price",
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "Bwu2vEvrAfmF8sjQVREThbMZRWtFpRxbq7ZXfKB2pump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001075550603,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "C3wCv3NwTTLW9czPXgQWEC8DuhYvtwfQTzduxTkppump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000008335259049,
+    "liquidityUsd": 5301.358,
+    "minPriceUsd": 0.0000042118965764262834,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "C4i6zgKJq9Qom8NUN58tvCZ2EXRqqP41uLfyFAsRpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 6.138168145437092e-7,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "C8fU5GdfAt5mnw2RK7HE6XJGFNxHpaskZMkXxdm88888",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.1847209092,
+    "liquidityUsd": 1990593.1478,
+    "minPriceUsd": 0.14622989646792517,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "C8qDUML4BN2nWsSapipoqMsWGgQT6MxjvCTayZvBRmHX",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000029319061088571635,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "CARDSccUMFKoPRZxt5vt3ksUbxEFEcnZ3H2pd3dKxYjp",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.1381352198,
+    "liquidityUsd": 4364926.709,
+    "minPriceUsd": 0.1257317228973192,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "CASHx9KJUStyftLFWGvEVf59SGeG9sh5FfcnZMVPCASH",
+   "input": {
+    "noPools": false,
+    "priceUsd": 1.0009697687,
+    "liquidityUsd": 2711481.0441,
+    "minPriceUsd": 0.9866796508251154,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "CatEvkKVmK2fsiVJZ3EzEBuCW8bmNoHKxsXvbBggdebp",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0994237211,
+    "liquidityUsd": 1379258.3396,
+    "minPriceUsd": 0.07572457900920333,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "CAxcoJSVAKUyubebdeC2sQX8YEakHuwtvHJbcqgtpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001735966805,
+    "liquidityUsd": 1367.4643,
+    "minPriceUsd": 0.0000016564059615681347,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "CCQZyd6WZe3P8b8Rh5kLTAMzfkbGwpkB6b3L9Pd96NEW",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000017263593198832792,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "Ce2gx9KGXJ6C9Mp5b5x1sn9Mg87JwEbrQby4Zqo3pump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0172589301,
+    "liquidityUsd": 1371248.6637,
+    "minPriceUsd": 0.015746813216638955,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "CFKaMT7TbtRhDtYJfoCngWTzsHAf5BiKKrZq1xD1pump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 1.351050464951576e-7,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "price",
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "CfxVqP2mvjtsuTLxcxJEgfXMRyz2BTRSD2vDoAaEpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000034814390124754395,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "CiYjMv6g6QvsAExDtdpcHPraCcZPRNu28Fad4ekEETCH",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0001350450286,
+    "liquidityUsd": 39198.6476,
+    "minPriceUsd": 0.000056588696621357144,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "CjsdMknWRe3xYCWr2MqWcDCVU7RcCeLZYPaxZjGX17s8",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000017287661938703604,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "CKb2QVzqhRx1sGnrLPLaydxD391gGXTqYdCCdNmpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 7.857195503446887e-8,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "CLoUDKc4Ane7HeQcPpE3YHnznRxhMimJ4MyaUqyHFzAu",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.04939976201,
+    "liquidityUsd": 421181.9285,
+    "minPriceUsd": 0.04732908489827728,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "CM65K38bqGePYkNQBjGRRDYMhyxgh9xTQg2HPQTFpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0004879462428,
+    "liquidityUsd": 127514.77920000002,
+    "minPriceUsd": 0.00039243111569732536,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "Cm6fNnMk7NfzStP9CZpsQA2v3jjzbcYGAxdJySmHpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00559013296,
+    "liquidityUsd": 620078.3352999999,
+    "minPriceUsd": 0.0035083093732478127,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "CSLw5JgJRdZMnfYFEdyNcrrwDp4ZumCbDfogtNxWpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001219095293717717,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "CTPoyCwkjMvoJwU4xvZZqoD8tiYk6yDchySiN5gGpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0005734750091,
+    "liquidityUsd": 149359.0928,
+    "minPriceUsd": 0.0005481715734303963,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "CWZ6BsdnjkDVTGkmL6bGbJXXig6ceef12KvyGQW14cMt",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.004881918945,
+    "liquidityUsd": 8224232.881499998,
+    "minPriceUsd": 0.004849778656661699,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "CXMD5tuWAo18RPKGceQ2J6hLxqeHH98uaW63BagHG4j5",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001974799539,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "D1jnbowWjGBSqcAAs2WGD4oreNnFxSYRPsJhPf3ypump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000002304771313510005,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "D1XgmJE9TjKJGqX7hygbXGcruouTR9NKt3E5D1H8pump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000038528835773036325,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": null,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "D6xWgRCSHoMEB5fqPwk3p6Stxirn5ytm2WwboSTTx4oE",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0003003611414,
+    "liquidityUsd": 58974.237499999996,
+    "minPriceUsd": 0.0002978371045486383,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "DdqPiKk4g1QsoCejsAxvGeYV67j2qu6B2KoT7xSkpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 9.283680621622319e-7,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "DEW9dSN6QpWyNthphCpMmAbZP1Q4cEKR9xQXAri98WDP",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.01394635364,
+    "liquidityUsd": 808030.7447000003,
+    "minPriceUsd": 0.0118666482082252,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001883594484,
+    "liquidityUsd": 567563.6302,
+    "minPriceUsd": 0.0000018207782090862583,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "Dfh5DzRgSvvCFDoYc2ciTkMrbDfRKybA4SoFbPmApump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.009532346572,
+    "liquidityUsd": 2206371.1164,
+    "minPriceUsd": 0.009407685986458462,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "DFjeesWNYBwBYez4JZmCZLdTgShd1zswYnncyiaSpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000017530742298096119,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "DjAKbKccUDdv8UCnSRC2UYqB9fFDQq9rM7LyVLxFpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000017248487366839937,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": null,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "DKCsaMyUWcmjw7gqbpq8khFHTNUA6mcTjv4jEpABpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000017498506744996207,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "DKu9kykSfbN5LBfFXtNNDPaX35o4Fv6vJ9FKk7pZpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.007457601772,
+    "liquidityUsd": 914766.4519,
+    "minPriceUsd": 0.006938005796177434,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "DNF2irCNRqrYfLMGet3Raw6iw9ewNmdT1ed3KLoEpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 7.235424158010811e-10,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "price",
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "DNw7XceWrrwg8LyoUqtj85aKTZ8mUPD71Uf1yo63pump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000027324097773955712,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "DPRmEYHaDVdMfxTa8XftTZFayqkbDwWwgX6buuj2pump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 7.395281172972077e-8,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "DtcicPCKTKeAh7TDEzTym3hXeoHAoMiBdYJhMYxZpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00264218006,
+    "liquidityUsd": 186354.8737,
+    "minPriceUsd": 0.0021184687578742092,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "DvjbEsdca43oQcw2h3HW1CT7N3x5vRcr3QrvTUHnXvgV",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.001093553269,
+    "liquidityUsd": 571048.6215,
+    "minPriceUsd": 0.0010188845516826176,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "DWj4uarqLWgVUJWG44L2Er65jw8FQD3TDPX6TEZhafnJ",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000017213662733377956,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": null,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "DYHe8XLXtdDoFHYp5zxjjqqthkN85esNettvdeSgKQhy",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00006622988363,
+    "liquidityUsd": 16303.7734,
+    "minPriceUsd": 0.000013137310025448527,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": true,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.08217604902,
+    "liquidityUsd": 3080011.235099999,
+    "minPriceUsd": 0.07170768606134324,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "DzKbm41ZuztSpwjddZJ9LnKfPm8fgHEheiqQBxKK2PCn",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00007955146558,
+    "liquidityUsd": 20444.770200000003,
+    "minPriceUsd": 0.00002876305352639356,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "E8eFNQfYHh1VWk3azHJDgJNio3ubUz6vUx7RZR4cLcZb",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000012810791157465507,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "Ec5U5mUDvyATZjTkaKQzCGYYHk2vehrmAVJuQz21LYeC",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00007046567527,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.000018612660733342867,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": false,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "ED5nyyWEzpPPiWimP8vYm7sD7TD3LAt3Q3gRTWHzPJBY",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.02431593422,
+    "liquidityUsd": 1554471.4777,
+    "minPriceUsd": 0.02416468525121554,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "EeGhriu3wHA4A9juh6KftH9mBJZVNZHHpXo6RwRWpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000027861494948550985,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "EFAkXNs64j4m672Qo38VXmUwr7crcPszvyxk6qhBdZ5L",
+   "input": {
+    "noPools": false,
+    "priceUsd": 4.306204323e-10,
+    "liquidityUsd": 0,
+    "minPriceUsd": 2.860057602842061e-10,
+    "errors": []
+   },
+   "outcome": {
+    "status": "unknown",
+    "reason": "no_start_price"
+   }
+  },
+  {
+   "mint": "EGPFf8uVLeWLGkcaADhqW77WhbzgoFuhocTqDp9kYa3B",
+   "input": {
+    "noPools": false,
+    "priceUsd": 1.7966812191707818e-7,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "EhsEcn9hAWdpNGf1MRMaDUj43PrqTsEhYGJLiiCUpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 6.544333304394526e-8,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "EJAgvW8PNDFF2stG6LYswUhFBx7VCC3T5bhvt3JHmsMm",
+   "input": {
+    "noPools": false,
+    "priceUsd": 6.829604342114189e-9,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "price",
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.1129142035,
+    "liquidityUsd": 3347322.6445000004,
+    "minPriceUsd": 0.11109381243777854,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "eL5fUxj2J4CiQsmW85k5FG9DvuQjjUoBHoQBi2Kpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.004113321204,
+    "liquidityUsd": 649487.6839000001,
+    "minPriceUsd": 0.003862209716018201,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "ENiqaE3KZmbkMmmr7bZgVp681yQ3wWHjeftRDhhfpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000017255629810570713,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "evp7K4AcgU2j8G6nmzTv39YNSjquNxbHhWtnYnTpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001727797579881662,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": null,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "F48FcVZSX7yj17mN8ig4GQKY6gM4QK3gzRgxTrTegam4",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.004087935037,
+    "liquidityUsd": 36661.881100000006,
+    "minPriceUsd": 0.0021537606167915703,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "F4enU8UsNTVj7qRGoJKm8BTtUhE4vFtETEshSaGapump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 6.720892375067076e-8,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "Fb8Mv6We5hgg7tyNbW9ybEq3DCx6MAqEq2RnaZxvpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 2.634327424408882e-7,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "FeR8VBqNRSUD5NtXAj2n3j1dAHkZHfyDktKuLXD4pump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.05131801906,
+    "liquidityUsd": 3623002.3803000003,
+    "minPriceUsd": 0.03888276110769986,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "FFScjFfYWW9quLRdoV5FtynJoa2ta1zqQcxpHbz7pump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000015094365267400741,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "FGD61MFbV9wMYQQCEWvriMWkyddMqTMwh5Vm8wGguXrz",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001734695566,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.0000017200985806249682,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": false,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "FH151z5ioeWii6u5NGR5r8fURDEpnzs6AoZDBFS8pump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 7.217731971372529e-7,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "FHtRkX7XVZQxpGmc3uyYPDxM3ykwYdWW64fxNqYiV2wi",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000002727162578004608,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "FJiTsdJiD9b4dRYuCKYs4QX5ERvD7dd21UTx7A8RxD6f",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00002505648121,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": null,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "FQEDXTA2XvpuAS2fLQrxhePJ7KGhWtS12fnBs8kCpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00000249659990123893,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "Fso6vt5a1qiZq1TP39zm317GPFLoVkuQkRj6KrJb1gMW",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000027742223465993847,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "FugyvQb7hrg71eL8iWu6cpZvg9HyJBXN761dzxNFpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00001040523732,
+    "liquidityUsd": 7250.0304,
+    "minPriceUsd": 0.00000830474790663466,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": true,
+    "reasons": [
+     "price"
+    ]
+   }
+  },
+  {
+   "mint": "FwHSAEHeUFRJCBXykP7petw6iGzQZmJ6a4rDaYGWpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001723068171589341,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "FY4kpRVAKpNuHsMkskBADz7Qo8fxhjAUYzCM2aFrpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000036911443233597066,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "FZqdw6oSDCbHtKYxmhnfbi97SnyVy8jaYpdCoMrrjKa2",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00008978525673,
+    "liquidityUsd": 33839.002100000005,
+    "minPriceUsd": 0.00007140930097230653,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "G2t9mehqbmxrteJuezmrfuJs7fGyJMummxUmNdaz8Gag",
+   "input": {
+    "noPools": false,
+    "priceUsd": null,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": [
+     "Rate limited: /api/v3/onchain/networks/solana/pools/HhQvVRUbGEXWFMwVDYMM4KbLkypbyufHhLDWmpTqWvKk/ohlcv/hour"
+    ]
+   },
+   "outcome": {
+    "status": "unknown",
+    "reason": "outcome_fetch_failed"
+   }
+  },
+  {
+   "mint": "G7vQWurMkMMm2dU3iZpXYFTHT9Biio4F4gZCrwFpKNwG",
+   "input": {
+    "noPools": false,
+    "priceUsd": null,
+    "liquidityUsd": null,
+    "minPriceUsd": null,
+    "errors": [
+     "Rate limited: /api/v3/onchain/networks/solana/tokens/G7vQWurMkMMm2dU3iZpXYFTHT9Biio4F4gZCrwFpKNwG/pools",
+     "Rate limited: /api/v3/onchain/networks/solana/tokens/G7vQWurMkMMm2dU3iZpXYFTHT9Biio4F4gZCrwFpKNwG",
+     "Rate limited: /api/v3/onchain/networks/solana/pools/GUWFT7bbLphGrcpAPnnEnBbe1uErv9e6LLC2qPx2wZy1/ohlcv/hour"
+    ]
+   },
+   "outcome": {
+    "status": "unknown",
+    "reason": "outcome_fetch_failed"
+   }
+  },
+  {
+   "mint": "G8KecrEj3cmih96Vfsd5nUufAU2xY9YravngiVErpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": null,
+    "liquidityUsd": null,
+    "minPriceUsd": null,
+    "errors": [
+     "Rate limited: /api/v3/onchain/networks/solana/tokens/G8KecrEj3cmih96Vfsd5nUufAU2xY9YravngiVErpump/pools",
+     "Rate limited: /api/v3/onchain/networks/solana/tokens/G8KecrEj3cmih96Vfsd5nUufAU2xY9YravngiVErpump",
+     "Rate limited: /api/v3/onchain/networks/solana/pools/8wptDLPwahifPn7BTPJ5biq5ZhzJmfhd7Vp53cvE2UsY/ohlcv/hour"
+    ]
+   },
+   "outcome": {
+    "status": "unknown",
+    "reason": "outcome_fetch_failed"
+   }
+  },
+  {
+   "mint": "GAWeYM4GnXRam7onRPD6R3ReoQz6S88Prt99YwNWpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00001363367985,
+    "liquidityUsd": 9138.6394,
+    "minPriceUsd": 0.000011392037263268208,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "GdPtN9u9STqXsUgwoGTEyd27eLVGrhuyLQnHL9QBpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 1.20976156e-7,
+    "liquidityUsd": 0,
+    "minPriceUsd": 1.1725521251654305e-7,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": false,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "GFaoJTkJsFzbkqHqPnbxAqJBiyPa86m2VktPJxUTpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000017244384813170564,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "GJAFwWjJ3vnTsrQVabjBVK2TYB1YtRCQXRDfDgUnpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.01067411509,
+    "liquidityUsd": 1140519.0607,
+    "minPriceUsd": 0.008546886087404707,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "GjWQ7NWKWrF1iemSgzpF6Ys9RFf1CyMywhBGomDrjGwn",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000013509491508559388,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "GoA9PtCe33P7S2st8zWd2NxQb2azn5VETNshWbJwJSAg",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000028649259079659343,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "GocXFZi8bRbybVKwC6AwbDJFYba5e4XrN7Yeorbupump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000004440983806,
+    "liquidityUsd": 3849.7831,
+    "minPriceUsd": 0.000004208917195265773,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "GSew2Rfk8UhPEbKD9PbvhsyFxhkp4xaGuvovwBA8NMbY",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00002765496017,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.00002765496016569029,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": false,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "GTBxUiw6wJdmmkCGZgRHLyYxqu1vG4KtRpeox6yDpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.001185636543,
+    "liquidityUsd": 162483.2505,
+    "minPriceUsd": 0.0009112663969805544,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "GVzhPxhxLNBvV7jQJBBa5RvzGexxm6PxcE2NGohLpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0003699306013,
+    "liquidityUsd": 39026.4609,
+    "minPriceUsd": 0.00017885195020621568,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "GXjSWDoMQkDEbhon9ALxz8chUUsVKg3x8V3NajjDpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0002094647087,
+    "liquidityUsd": 59155.1641,
+    "minPriceUsd": 0.00017189983613500232,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "Gy3NVXPdtCQ5L2qUExPDUAbDhR2SBTDCyBXkSopGpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 3.862627111671312e-8,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "GypF641gjmrUcpq7yUscUpqNQa1UVP6fJ8aYAttQiGmT",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00001426617048,
+    "liquidityUsd": 7532.646611864599,
+    "minPriceUsd": 0.0000056043036601544785,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": true,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "GzyqLt7ge81CYhfggNJy6QtWUpR88gYw7sgkKFjFbonk",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.024505840220661785,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.000013196573760891205,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": false,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "H2uxpMkuVXLUVP1dJscWdwCVG2vV2FGy1pw1sCPdpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001723491434299367,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "HaPNBJRytrx27CxZAppiFPbP5JAHzSXHAXfiHKhhpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001315682034,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.0000013156820337680345,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": true,
+    "reasons": [
+     "price",
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "HcRLc9VDgjLeK154xDawfb1dmVJ98DoSqcwTHGqiDeJR",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.01492365726,
+    "liquidityUsd": 764075.868,
+    "minPriceUsd": 0.014356402871750685,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "he1iusmfkpAdwvxLNGV8Y1iSbj4rUy6yMhEA3fotn9A",
+   "input": {
+    "noPools": false,
+    "priceUsd": 67.19141264,
+    "liquidityUsd": 1212594.3365999996,
+    "minPriceUsd": 65.83741086207657,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "HFxh6TkQVcGSp8NwPueGvcMRruW8vFJEa7Sp4tRrF65n",
+   "input": {
+    "noPools": false,
+    "priceUsd": 5.478148371164157e-7,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "Hg5Ja55T5wESq4vyFoiVCMeHXtGyVA69X2UHq8hgpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.003321585813,
+    "liquidityUsd": 425088.7363000001,
+    "minPriceUsd": 0.003076043135300692,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "Hg8bKz4mvs8KNj9zew1cEF9tDw1x2GViB4RFZjVEmfrD",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.01546366809,
+    "liquidityUsd": 30530.995899999994,
+    "minPriceUsd": 0.015384838974116152,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "HGuev58QMGMpepzMar4jMMS6JC3YaGPRdRRmZiWqpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000030874467341234476,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "HGwYQ4YNVunAxiJ5iUtrtNvQUiSFGpBY4gwoajM5tb2J",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001744897797978799,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "HLXa8TgMpY2Q3FCHDRHuYteAgF12H2aeSeweSr72pump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00004973424365,
+    "liquidityUsd": 16933.5603,
+    "minPriceUsd": 0.00004127293908649744,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": true,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "Hmeju3J16Cbx1D6snGFNDGTV32AS9TYPaXyVYHBqpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00006687595592,
+    "liquidityUsd": 17315.6253,
+    "minPriceUsd": 0.000050411192261795835,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "HmYCssKYYFNLcCg6ewFvZF7K2tByUkdKAkEfAq3mpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00000171119886,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.0000016786301656014666,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": false,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "HsRpHQn6VbyMs5b5j5SV6xQ2VvpvvCCzu19GjytVSCoz",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.03926922153,
+    "liquidityUsd": 373691.6351000001,
+    "minPriceUsd": 0.0359048619113941,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "HTt2VrBoCRkXVKFbWq9RS9K4yfw8HaGAjGz63wzUpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001723066419249251,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "HuAXPyDWDaMYFKuwQHpqL1oPnj93zdzWmtvFGzCeCUa7",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.009432244975,
+    "liquidityUsd": 485382.6397,
+    "minPriceUsd": 0.00888619525177653,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "HUfT5Qa3K49pLfjDza1bdBaUFttAFY1t1DPGJqZLL5g4",
+   "input": {
+    "noPools": false,
+    "priceUsd": 1.8221640485574556e-7,
+    "liquidityUsd": 0,
+    "minPriceUsd": 3.6366498302761118e-9,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": true,
+    "reasons": [
+     "price",
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "HYAc9PaaGjUAB61s6akz8usNoXgRVTPTjXtcYCzFcaSs",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001697290429,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.0000016972904291358238,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": false,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.04194952609,
+    "liquidityUsd": 376667.4002999999,
+    "minPriceUsd": 0.03991668438737415,
+    "errors": []
+   },
+   "outcome": {
+    "status": "unknown",
+    "reason": "no_start_price"
+   }
+  },
+  {
+   "mint": "HZTvLqgH72ZYcYQmfSS4dquLdnCFjSdS8ggMwR2jU7t4",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000017433196110144017,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+   "input": {
+    "noPools": false,
+    "priceUsd": 1.0763778044,
+    "liquidityUsd": 520689.87150000007,
+    "minPriceUsd": 1.0532008156577768,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "J1pJaqLDdwZQgauEuRMagr97B4CGK4mqczcRN93PKR7q",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001582912536,
+    "liquidityUsd": 1714.9288,
+    "minPriceUsd": 0.0000015829125361492318,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "J21H7tkCWeny3RfWRYDML1Zs9fKKSA4BW2GA8AhRpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00000174543597,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.000001745435970063871,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": false,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "J3NKxxXZcnNiMjKw9hYb2K4LUxgwB6t1FtPtQVsv3KFr",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.2380481171,
+    "liquidityUsd": 1610578.4196999995,
+    "minPriceUsd": 0.2309041825735456,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "J8PSdNP3QewKq2Z1JJJFDMaqF7KcaiJhR7gbr5KZpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.002105038656,
+    "liquidityUsd": 288590.5387,
+    "minPriceUsd": 0.001593881637356335,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "J97NumgmDHfXt8YK5zTf6mU6GEKcUQdX53pR16iJ1njZ",
+   "input": {
+    "noPools": false,
+    "priceUsd": 7.490079727e-10,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "price",
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "JBAg5VKsHkQSSYqXWLJLq148kvSk9qrvy6qQCietpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00000354681663114948,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": null,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "JdiJr3f7C3HrpsE1XCyQs1gTWVbuLUFkHHSH94t8SB8",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000006465797058,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.000004625656815758591,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": false,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "JDoMFzfZroPeXEDrWvqWGzeZkEQo4L8KGvMmK6gipump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 9.695288730141294e-7,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "JDPSHuaWYX1FHUco8P5EH9EjgGY2BF89gKf3oLVWE6rt",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000002788348807,
+    "liquidityUsd": 0,
+    "minPriceUsd": 0.000002727937411627385,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": false,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "KMNo3nJsBXfcpJTVhZcXLW7RmTwTt4GVFE7suUBo9sS",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.01836060234,
+    "liquidityUsd": 1437239.2303,
+    "minPriceUsd": 0.01766266995088649,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "LRxbtkvPfpctgR6MS52MAwtobrCCY9KiJgKMmpPpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.002953341503,
+    "liquidityUsd": 114265.0806,
+    "minPriceUsd": 0.0029533415025724623,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "METAewgxyPbgwsseH8T16a39CQ5VyVxZi9zXiDPY18m",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.04321454147,
+    "liquidityUsd": 2418577.5754000004,
+    "minPriceUsd": 0.03929614999554389,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.1577493415,
+    "liquidityUsd": 3456715.2756000003,
+    "minPriceUsd": 0.15434036239532503,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "MEW1gQWJ3nEXg2qgERiKu7FAFj79PHvQVREQUzScPP5",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0002534091247,
+    "liquidityUsd": 5150121.1280000005,
+    "minPriceUsd": 0.0002445369801307823,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "MRVLSjkR2ceUBukujaD3xCyHP1H3B2SzpsNTZF546jo",
+   "input": {
+    "noPools": false,
+    "priceUsd": 150.9909507244,
+    "liquidityUsd": 109317.22930000002,
+    "minPriceUsd": 140.40464672814872,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So",
+   "input": {
+    "noPools": false,
+    "priceUsd": 81.3719053791,
+    "liquidityUsd": 2151126.7621,
+    "minPriceUsd": 79.53661057964209,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "MukLDtJ8Cx9DxLbeyLRSWPSposTMWuwHANbuaudpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0007079757127,
+    "liquidityUsd": 131611.4071,
+    "minPriceUsd": 0.0006365566635652412,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "MZabbZ5KpBKtZs7VLSz6ubohsDyrn8CtvNCkvekpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000002295730378,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "ngwxpGYdkauMcxLFrNTKp8qBgK7JV53zVvd7F2spump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00007043781986,
+    "liquidityUsd": 22147.568,
+    "minPriceUsd": 0.00004887684912941134,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "PgFtGGquvnv2zEkjG2N2QPvBTBrafuExGYEqahRpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001665245601,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "unknown",
+    "reason": "no_start_price"
+   }
+  },
+  {
+   "mint": "poLisWXnNRwC6oBu1vHiuKQzFjGL4XDSu4g9qjz9qVk",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.006268725363,
+    "liquidityUsd": 96622.8588,
+    "minPriceUsd": 0.005984880179313436,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "PreweJYECqtQwBtpxHL171nL2K6umo692gTm7Q3rpgF",
+   "input": {
+    "noPools": false,
+    "priceUsd": 1479.8788574725,
+    "liquidityUsd": 539436.4951999999,
+    "minPriceUsd": 1164.596724011804,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "Qd19yNjzj8foUo5L8bizdr9Vj5JWAfE5FEKYUdrD95H",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001724313265353772,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "QX6cwd2PaPRb2hisBEptFypeGSpqib6V6piMZfQpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001255589573,
+    "liquidityUsd": 1265.5904,
+    "minPriceUsd": 0.0000012098406682317698,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": true,
+    "reasons": [
+     "price",
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "RiozVrtMHCBo5mi2er5LmUrNVaaF6QhqFCRMPPgMaRn",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0000017445549807770762,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "RpwMk5aoQHETNbGTWhcfa5v8zNtURJgwE33LdPNoXGa",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00002479755801595106,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+   "input": {
+    "noPools": false,
+    "priceUsd": 143.9972757871,
+    "liquidityUsd": 5089668.571799998,
+    "minPriceUsd": 126.7650021056458,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "Tqj8yFmagrg7oorpQkVGYR52r96RFTamvWfth9bpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0003547392503,
+    "liquidityUsd": 78159.55490000005,
+    "minPriceUsd": 0.000285740290743233,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo",
+   "input": {
+    "noPools": false,
+    "priceUsd": 230.1184704578,
+    "liquidityUsd": 915294.1296000002,
+    "minPriceUsd": 221.14072311554827,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "uaVa5ZhVvYH268mx2ithfFxLEbHaG3QK326swfoW4of",
+   "input": {
+    "noPools": false,
+    "priceUsd": 5.518366396670764e-7,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "ukHH6c7mMyiWCf1b9pnWe25TSpkDDt3H5pQZgZ74J82",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.0004133453583,
+    "liquidityUsd": 8076763.8536,
+    "minPriceUsd": 0.0003911947070409429,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "wcA1miDd8H8T2omLock2ibRA6V178LAQTzzaDzYpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000003909087451571889,
+    "liquidityUsd": 0,
+    "minPriceUsd": null,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": null,
+    "reasons": [
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "Wd77xH2MGrDQCNTtMiG5vpT9v7XpWYRG6Nq6jPUpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00002187288987,
+    "liquidityUsd": 10226.2407,
+    "minPriceUsd": 0.000013325108682588901,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "wjtfbqJa2fGybxjmL7gqft2fW8S7mBRnx6aXDNTpump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.000001595830386,
+    "liquidityUsd": 1921.9937,
+    "minPriceUsd": 0.0000014863586726572578,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": true,
+    "reasons": [
+     "price",
+     "liquidity"
+    ]
+   }
+  },
+  {
+   "mint": "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8",
+   "input": {
+    "noPools": false,
+    "priceUsd": 143.7980828038,
+    "liquidityUsd": 1008464.4673000001,
+    "minPriceUsd": 126.8767563263125,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "y1AZt42vceCmStjW4zetK3VoNarC1VxJ5iDjpiupump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.009244803649,
+    "liquidityUsd": 346182.5036,
+    "minPriceUsd": 0.00905526771462147,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "zcRvzm7gAfYGde8gRwaSYxNryL47SjLVUQLAf1bdoor",
+   "input": {
+    "noPools": false,
+    "priceUsd": 0.00002375672573,
+    "liquidityUsd": 10321.4309,
+    "minPriceUsd": 0.000018516584035714566,
+    "errors": []
+   },
+   "outcome": {
+    "status": "survived",
+    "anyTimeCrash": false,
+    "reasons": []
+   }
+  },
+  {
+   "mint": "zS2KWYorwuLvU8C4t5s4SQDwUiNw36XE4VKo9m8pump",
+   "input": {
+    "noPools": false,
+    "priceUsd": 4.06129866e-10,
+    "liquidityUsd": 0.7094,
+    "minPriceUsd": 4.061298660189541e-10,
+    "errors": []
+   },
+   "outcome": {
+    "status": "crashed",
+    "anyTimeCrash": true,
+    "reasons": [
+     "price"
+    ]
+   }
+  }
+ ]
+}

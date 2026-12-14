@@ -9,7 +9,8 @@ export const metadata: Metadata = { title: 'Are the signals right?' };
 
 const REPO = 'https://github.com/omerfarukalkilic/undertow/blob/main';
 const LEVELS = ['Critical', 'High', 'Medium', 'Low', 'Not rated'] as const;
-const cal = data as CalibrationPageData;
+// written by scripts/calibration-outcome.capture.ts with this type; JSON imports widen tuples to number[]
+const cal = data as unknown as CalibrationPageData;
 
 const utc = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' UTC' : 'unknown';
@@ -35,7 +36,7 @@ function LevelTable() {
               <>
                 <th scope="col" className="num">Crashed</th>
                 <th scope="col" className="num">95% interval</th>
-                <th scope="col" className="num">Crashed at any time</th>
+                <th scope="col" className="num">Price hit 10% at some hour</th>
               </>
             )}
           </tr>
@@ -51,7 +52,7 @@ function LevelTable() {
                 <>
                   <td className="num" data-label="Crashed">{crashCell(r.primary.byLevel[l])}</td>
                   <td className="num" data-label="95% interval">{ci(r.primary.byLevel[l])}</td>
-                  <td className="num" data-label="Crashed at any time">{crashCell(r.anyTime.byLevel[l])}</td>
+                  <td className="num" data-label="Price hit 10% at some hour">{crashCell(r.anyTime.byLevel[l])}</td>
                 </>
               )}
             </tr>
@@ -163,8 +164,12 @@ export default function CalibrationPage() {
         <ul className="list-disc space-y-1.5 pl-5">
           <li>
             <strong>Crashed</strong> means, a week later: CoinGecko lists no pool for the token, or its price or its traded liquidity is at or below{' '}
-            {Math.round(CRASH_RATIO * 100)}% of the day-0 value. <strong>Crashed at any time</strong> also counts a price at or below{' '}
-            {Math.round(CRASH_RATIO * 100)}% at any hour in between.
+            {Math.round(CRASH_RATIO * 100)}% of the day-0 value. Most crashes are liquidity that left the pool.
+          </li>
+          <li>
+            <strong>Price hit 10% at some hour</strong> is a separate, second measure, not part of Crashed: the hourly low of the day-0 pool was at or
+            below {Math.round(CRASH_RATIO * 100)}% of the day-0 price at some hour in between. It only looks at price, and a token without hourly
+            candles counts as not hit, so it is a lower bound.
           </li>
           <li>The definitions were written and committed with the day-0 record, before any outcome existed, and are not changed afterwards.</li>
           <li>A token whose outcome could not be measured is left out and counted, never counted as survived.</li>

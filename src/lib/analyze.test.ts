@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { AgentResult, RunAgentInput } from '@/lib/agent/run';
 import type { ReportDraft } from '@/lib/agent/report-schema';
 import { collectTokenData } from '@/lib/collect';
@@ -261,6 +261,12 @@ describe('analyzeToken', () => {
   });
 
   it('a code event magnitude is derived evidence on the event, citable without a path and verified', async () => {
+    // events look 7 days back from now: pin the clock to the fixture capture (2026-12-06) so the trades stay in the window
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-06T13:00:00Z'));
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     let seen: RunAgentInput | undefined;
     const agent = agentOk((input) => {
       seen = input;

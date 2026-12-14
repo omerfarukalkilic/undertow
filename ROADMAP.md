@@ -23,16 +23,19 @@ This roadmap is a plan, not a promise. Each item starts from a limit the current
 - **One design across the site,** checked at desktop width and at 390 px on a phone, with a visible keyboard focus.
 - **Sign-in and Pro:** sign in with a Solana wallet, and a Pro pass paid in USDC (currently a devnet test payment).
 
-## Running now: are the signals right?
+## Measured: are the signals right?
 
 On 2026-12-07 we recorded the code signals and levels of 300 Solana tokens: up to 150 new pools and up to 150 trending tokens. The method and the outcome code were committed with the data, before any outcome existed. We wrote the record first because CoinGecko keeps no history of holders and only a day of trades. Signals computed after a crash would "predict" what had already happened.
 
-On 2026-12-14 we measure what happened to each token:
+On 2026-12-14 we measured what happened to each token. **Crashed** means the token's pools are gone, or its price or liquidity is at or below 10% of the day-0 value. Critical tokens crashed in 126 of 190 cases (66%), High in 1 of 43, Medium in 0 of 40. Results per signal, with 95% intervals: https://undertowscan.vercel.app/calibration.
 
-- **Crashed:** the token's pools are gone, or its price or liquidity is at or below 10% of the day-0 value.
-- **Results:** the crash rate per level, and for each signal how often it fired, how often it was right and how much it raised the odds. Every rate has its 95% interval. Weak signals are shown as weak.
+Next steps from these numbers, not from intuition:
 
-Method: `calibration/METHOD.md`. The rules get tuned from these numbers, not from intuition.
+- **Weak signals:** mint and freeze authority, top-10 share and the holder spike and drop events did not raise the odds in this cohort. Re-weigh them, or explain in the report why they still matter.
+- **A Low-rated cohort:** no token was rated Low, so the next cohort adds older, established tokens.
+- **More weeks:** one cohort and one week is a first measurement. Repeat it weekly.
+
+Method: `calibration/METHOD.md`.
 
 ## Next: closing today's limits
 

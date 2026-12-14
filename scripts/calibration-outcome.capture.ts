@@ -11,7 +11,7 @@ import { UpstreamError } from '@/lib/http';
 import { mapLimit } from '@/lib/map-limit';
 
 const DIR = process.env.CAL_DIR;
-const CONCURRENCY = 4;
+const CONCURRENCY = Number(process.env.CAL_CONCURRENCY) || 4;
 const HOUR = 3_600_000;
 
 const settled = async <T,>(p: Promise<T>): Promise<{ ok: true; v: T } | { ok: false; notFound: boolean; msg: string }> => {

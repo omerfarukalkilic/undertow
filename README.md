@@ -57,9 +57,27 @@ https://github.com/user-attachments/assets/598257ca-13eb-435d-91dc-682f2c9b0019
 
 Existing token-safety demos mostly score a snapshot (GT Score, mint/freeze authority, top-10 share) or let an LLM cite its calls. Here the focus is on what happened to the token over time, with a verifier that refuses ungrounded figures.
 
-## Are the signals right? (running)
+## Are the signals right?
 
-On 2026-12-07 the code signals and levels of 300 Solana tokens (up to 150 new pools and 150 trending tokens) were recorded with the production code path and committed together with the method (`calibration/METHOD.md`) before any outcome existed. On 2026-12-14 the outcome is measured: the crash rate per level, and for each signal how often it fired, how often it was right and how much it raised the odds, each with a 95% interval. The record comes first because CoinGecko keeps no history of holders and only a day of trades, so signals computed after a crash would "predict" what had already happened. Results: https://undertowscan.vercel.app/calibration (day-0 record now; crash rates from 2026-12-14 13:13 UTC, a week after the last record; the outcome script refuses to run earlier). See `ROADMAP.md`.
+On 2026-12-07 the code signals and levels of 300 Solana tokens (150 new pools, 150 trending) were recorded with the production code path and committed together with the method (`calibration/METHOD.md`) before any outcome existed. The record comes first because CoinGecko keeps no history of holders and only a day of trades, so signals computed after a crash would "predict" what had already happened. On 2026-12-14, a week after the last record, the outcome was measured. Crashed means: no pool left, or price or traded liquidity at or below 10% of day 0.
+
+| Day-0 level | Crashed within a week | 95% interval |
+|---|---|---|
+| Critical | 126 of 190 (66%) | 59% to 73% |
+| High | 1 of 43 (2%) | 0% to 12% |
+| Medium | 0 of 40 (0%) | 0% to 9% |
+| Not rated | 17 of 19 (89%) | 69% to 97% |
+
+292 of 300 tokens were measured (5 had no day-0 price, 3 outcome fetches failed). No token was rated Low on day 0, so this cohort says nothing about Low.
+
+What it shows, and what it does not:
+- The levels separate: Critical tokens crashed far more often than High and Medium ones.
+- Most crashes are liquidity leaving the pool (139 of 144), not only price.
+- Pool age, liquidity and the GeckoTerminal score carry most of the separation. Developer sells, developer holding, liquidity drops and repeated sells also raised the odds (lift 1.6 to 2.1).
+- Some signals did not help in this cohort: mint and freeze authority, top-10 share, and the holder spike and drop events fired on tokens that crashed less often than the rest. Many new pools had no holder data, so those signals were often not checked.
+- One week and one cohort is a first measurement, not proof.
+
+Full tables: https://undertowscan.vercel.app/calibration. Data: `calibration/2026-12-07/` (`snapshot.json`, `outcome.json`, `report.json`). The first outcome run hit the API rate limit on 60 tokens and was re-run a minute later one token at a time; its files are kept unchanged in `calibration/2026-12-07/run1-rate-limited/`. See `ROADMAP.md`.
 
 ## Screenshots
 
